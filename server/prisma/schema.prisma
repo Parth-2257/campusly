@@ -15,6 +15,7 @@ enum Role {
   LIBRARIAN
   WARDEN
   PLACEMENT_OFFICER
+  ALUMNI
 }
 
 enum ClubMemberRole {
@@ -131,6 +132,7 @@ model Department {
   courses          Course[]
   timetableEntries TimetableEntry[]
   notes            Note[]
+  alumniProfiles   AlumniProfile[]  @relation("AlumniDepartment")
 }
 
 model User {
@@ -214,6 +216,16 @@ model User {
   placementApplications  PlacementApplication[]
   placementBookmarks     PlacementBookmark[]
   resumes                Resume[]
+  alumniProfile          AlumniProfile?            @relation("AlumniUser")
+  verifiedAlumniProfiles AlumniProfile[]           @relation("AlumniVerifier")
+  sentMentorships        MentorshipRequest[]       @relation("MentorshipStudent")
+  receivedMentorships    MentorshipRequest[]       @relation("MentorshipAlumni")
+  alumniPosts            AlumniPost[]              @relation("AlumniPostAuthor")
+  interviewSlots         InterviewSlot[]           @relation("InterviewMentorSlots")
+  mentorInterviewBookings InterviewBooking[]       @relation("InterviewMentorBookings")
+  studentInterviewBookings InterviewBooking[]      @relation("InterviewStudentBookings")
+  mentorInterviewFeedbacks InterviewFeedback[]     @relation("InterviewFeedbackMentor")
+  studentInterviewFeedbacks InterviewFeedback[]    @relation("InterviewFeedbackStudent")
 
   @@index([departmentId, semester, section])
 }
@@ -1439,4 +1451,175 @@ model Resume {
   applications   PlacementApplication[]
 
   @@index([userId, updatedAt])
+}
+
+// ============================================================================
+// MOCK INTERVIEWS & MENTOR BOOKING
+// ============================================================================
+
+enum InterviewTopic {
+  HR
+  TECHNICAL
+  APTITUDE
+  GROUP_DISCUSSION
+}
+
+enum InterviewSlotStatus {
+  OPEN
+  BOOKED
+  CANCELLED
+}
+
+enum InterviewBookingStatus {
+  BOOKED
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
+model InterviewSlot {
+  id          String              @id @default(cuid())
+  mentorId    String
+  startTime   DateTime
+  endTime     DateTime
+  topics      InterviewTopic[]    @default([])
+  title       String?
+  notes       String?
+  meetingLink String?
+  status      InterviewSlotStatus @default(OPEN)
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+  mentor      User                @relation("InterviewMentorSlots", fields: [mentorId], references: [id], onDelete: Cascade)
+  bookings    InterviewBooking[]
+
+  @@index([mentorId, startTime])
+  @@index([status, startTime])
+}
+
+model InterviewBooking {
+  id             String                 @id @default(cuid())
+  slotId         String
+  mentorId       String
+  studentId      String
+  topic          InterviewTopic
+  meetingLink    String?
+  studentNotes   String?
+  status         InterviewBookingStatus @default(BOOKED)
+  cancelReason   String?
+  cancelledById  String?
+  cancelledAt    DateTime?
+  reminderSentAt DateTime?
+  createdAt      DateTime               @default(now())
+  updatedAt      DateTime               @updatedAt
+  slot           InterviewSlot          @relation(fields: [slotId], references: [id], onDelete: Cascade)
+  mentor         User                   @relation("InterviewMentorBookings", fields: [mentorId], references: [id], onDelete: Cascade)
+  student        User                   @relation("InterviewStudentBookings", fields: [studentId], references: [id], onDelete: Cascade)
+  feedback       InterviewFeedback?
+
+  @@index([studentId, status])
+  @@index([mentorId, status])
+  @@index([slotId, status])
+}
+
+model InterviewFeedback {
+  id           String           @id @default(cuid())
+  bookingId    String           @unique
+  mentorId     String
+  studentId    String
+  communication Int
+  technical    Int
+  confidence   Int
+  overallScore Float
+  strengths    String?
+  improvements String?
+  comments     String
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+  booking      InterviewBooking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  mentor       User             @relation("InterviewFeedbackMentor", fields: [mentorId], references: [id], onDelete: Cascade)
+  student      User             @relation("InterviewFeedbackStudent", fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([studentId, createdAt])
+  @@index([mentorId, createdAt])
+}
+
+// ============================================================================
+// ALUMNI DIRECTORY & MENTORSHIP
+// ============================================================================
+
+enum MentorshipRequestStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+  CANCELLED
+}
+
+enum AlumniPostType {
+  REFERRAL
+  CAREER_TIP
+}
+
+model AlumniProfile {
+  id              String      @id @default(cuid())
+  userId          String      @unique
+  graduationYear  Int
+  departmentId    String?
+  company         String
+  jobRole         String
+  location        String
+  skills          String[]    @default([])
+  bio             String?
+  linkedinUrl     String?
+  openToMentoring Boolean     @default(true)
+  isVerified      Boolean     @default(false)
+  verifiedById    String?
+  verifiedAt      DateTime?
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+  user            User        @relation("AlumniUser", fields: [userId], references: [id], onDelete: Cascade)
+  department      Department? @relation("AlumniDepartment", fields: [departmentId], references: [id], onDelete: SetNull)
+  verifiedBy      User?       @relation("AlumniVerifier", fields: [verifiedById], references: [id], onDelete: SetNull)
+
+  @@index([company, graduationYear])
+  @@index([isVerified, openToMentoring])
+  @@index([departmentId])
+}
+
+model MentorshipRequest {
+  id             String                  @id @default(cuid())
+  studentId      String
+  alumniId       String
+  message        String
+  topics         String[]                @default([])
+  status         MentorshipRequestStatus @default(PENDING)
+  responseNote   String?
+  conversationId String?
+  respondedAt    DateTime?
+  createdAt      DateTime                @default(now())
+  updatedAt      DateTime                @updatedAt
+  student        User                    @relation("MentorshipStudent", fields: [studentId], references: [id], onDelete: Cascade)
+  alumni         User                    @relation("MentorshipAlumni", fields: [alumniId], references: [id], onDelete: Cascade)
+
+  @@index([alumniId, status])
+  @@index([studentId, status])
+}
+
+model AlumniPost {
+  id        String         @id @default(cuid())
+  authorId  String
+  type      AlumniPostType
+  title     String
+  content   String
+  company   String?
+  jobRole   String?
+  location  String?
+  applyUrl  String?
+  tags      String[]       @default([])
+  isActive  Boolean        @default(true)
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+  author    User           @relation("AlumniPostAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([type, createdAt])
+  @@index([authorId, createdAt])
 }
