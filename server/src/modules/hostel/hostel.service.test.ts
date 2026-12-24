@@ -8,11 +8,15 @@ describe('Hostel Service Guards', () => {
   });
 
   it('prevents over-allocation when room is at capacity', () => {
-    expect(() => assertRoomHasCapacity(2, 2, HostelRoomStatus.AVAILABLE)).toThrow('Room is already at full capacity');
+    expect(() => assertRoomHasCapacity(2, 2, HostelRoomStatus.AVAILABLE)).toThrow(
+      'Room is already at full capacity',
+    );
   });
 
   it('prevents allocation when room is under maintenance', () => {
-    expect(() => assertRoomHasCapacity(0, 2, HostelRoomStatus.MAINTENANCE)).toThrow('Room is under maintenance');
+    expect(() => assertRoomHasCapacity(0, 2, HostelRoomStatus.MAINTENANCE)).toThrow(
+      'Room is under maintenance',
+    );
   });
 
   it('allows outpass review only when pending', () => {

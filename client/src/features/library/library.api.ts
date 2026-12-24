@@ -1,5 +1,11 @@
 import { api } from '../../lib/api';
-import type { LibraryBook, LibraryDashboard, LibraryIssue, LibraryReservation, LibraryWaitlist } from './library.types';
+import type {
+  LibraryBook,
+  LibraryDashboard,
+  LibraryIssue,
+  LibraryReservation,
+  LibraryWaitlist,
+} from './library.types';
 
 export const libraryApi = {
   listBooks: async (params?: {
@@ -10,10 +16,12 @@ export const libraryApi = {
     sortOrder?: string;
     page?: number;
   }) => {
-    const res = await api.get<{ data: { items: LibraryBook[]; pagination: { total: number; page: number; totalPages: number } } }>(
-      '/library/books',
-      { params },
-    );
+    const res = await api.get<{
+      data: {
+        items: LibraryBook[];
+        pagination: { total: number; page: number; totalPages: number };
+      };
+    }>('/library/books', { params });
     return res.data.data;
   },
 
@@ -67,7 +75,11 @@ export const libraryApi = {
 
   getMyBooks: async () => {
     const res = await api.get<{
-      data: { reservations: LibraryReservation[]; issues: LibraryIssue[]; waitlists: LibraryWaitlist[] };
+      data: {
+        reservations: LibraryReservation[];
+        issues: LibraryIssue[];
+        waitlists: LibraryWaitlist[];
+      };
     }>('/library/my-books');
     return res.data.data;
   },

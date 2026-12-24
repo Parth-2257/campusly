@@ -2,7 +2,12 @@ import type { NextFunction, Request, Response } from 'express';
 import { Role } from '@prisma/client';
 import { sendSuccess } from '../../utils/apiResponse.js';
 import * as libraryService from './library.service.js';
-import type { CreateBookInput, IssueBookInput, ListBooksQuery, UpdateBookInput } from './library.validation.js';
+import type {
+  CreateBookInput,
+  IssueBookInput,
+  ListBooksQuery,
+  UpdateBookInput,
+} from './library.validation.js';
 
 export async function listBooks(req: Request, res: Response, next: NextFunction) {
   try {
@@ -33,7 +38,10 @@ export async function createBook(req: Request, res: Response, next: NextFunction
 
 export async function updateBook(req: Request, res: Response, next: NextFunction) {
   try {
-    const data = await libraryService.updateBook(req.params.id as string, req.body as UpdateBookInput);
+    const data = await libraryService.updateBook(
+      req.params.id as string,
+      req.body as UpdateBookInput,
+    );
     sendSuccess(res, { message: 'Book updated', data });
   } catch (err) {
     next(err);

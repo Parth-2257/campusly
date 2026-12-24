@@ -1,8 +1,18 @@
-import { LibraryIssueStatus, LibraryReservationStatus, LibraryWaitlistStatus, Prisma } from '@prisma/client';
+import {
+  LibraryIssueStatus,
+  LibraryReservationStatus,
+  LibraryWaitlistStatus,
+  Prisma,
+} from '@prisma/client';
 import { prisma } from '../../config/db.js';
 import { AppError } from '../../utils/AppError.js';
 import { notify } from '../notifications/notifications.service.js';
-import type { CreateBookInput, IssueBookInput, ListBooksQuery, UpdateBookInput } from './library.validation.js';
+import type {
+  CreateBookInput,
+  IssueBookInput,
+  ListBooksQuery,
+  UpdateBookInput,
+} from './library.validation.js';
 
 export const LIBRARY_CONFIG = {
   finePerDay: Number(process.env.LIBRARY_FINE_PER_DAY ?? 5),
@@ -23,11 +33,17 @@ export function calculateOverdueFine(
   return overdueDays * finePerDay;
 }
 
-export function canRenewIssue(renewalCount: number, maxRenewals: number = LIBRARY_CONFIG.maxRenewals): boolean {
+export function canRenewIssue(
+  renewalCount: number,
+  maxRenewals: number = LIBRARY_CONFIG.maxRenewals,
+): boolean {
   return renewalCount < maxRenewals;
 }
 
-export function canUserBorrowMore(activeCount: number, maxBooks: number = LIBRARY_CONFIG.maxBooksPerUser): boolean {
+export function canUserBorrowMore(
+  activeCount: number,
+  maxBooks: number = LIBRARY_CONFIG.maxBooksPerUser,
+): boolean {
   return activeCount < maxBooks;
 }
 
@@ -80,7 +96,9 @@ export async function getBookById(id: string) {
         select: {
           reservations: { where: { status: LibraryReservationStatus.PENDING } },
           waitlists: { where: { status: LibraryWaitlistStatus.WAITING } },
-          issues: { where: { status: { in: [LibraryIssueStatus.ISSUED, LibraryIssueStatus.OVERDUE] } } },
+          issues: {
+            where: { status: { in: [LibraryIssueStatus.ISSUED, LibraryIssueStatus.OVERDUE] } },
+          },
         },
       },
     },
@@ -134,7 +152,10 @@ export async function reserveBook(bookId: string, userId: string) {
     where: { userId, status: LibraryReservationStatus.PENDING },
   });
   if (!canUserBorrowMore(activeIssues + activeReservations)) {
-    throw new AppError(`Maximum limit of ${LIBRARY_CONFIG.maxBooksPerUser} active books/reservations reached`, 400);
+    throw new AppError(
+      `Maximum limit of ${LIBRARY_CONFIG.maxBooksPerUser} active books/reservations reached`,
+      400,
+    );
   }
 
   const existingRes = await prisma.libraryReservation.findFirst({
@@ -228,7 +249,10 @@ export async function issueBook(input: IssueBookInput, issuedById: string) {
     },
   });
   if (!canUserBorrowMore(activeCount)) {
-    throw new AppError(`User has reached the maximum limit of ${LIBRARY_CONFIG.maxBooksPerUser} issued books`, 400);
+    throw new AppError(
+      `User has reached the maximum limit of ${LIBRARY_CONFIG.maxBooksPerUser} issued books`,
+      400,
+    );
   }
 
   const dueDate =
@@ -316,7 +340,9 @@ export async function renewBook(issueId: string, userId: string, isStaff: boolea
     throw new AppError(`Maximum renewals (${LIBRARY_CONFIG.maxRenewals}, 400) reached`);
   }
 
-  const newDueDate = new Date(issue.dueDate.getTime() + LIBRARY_CONFIG.issueDays * 24 * 60 * 60 * 1000);
+  const newDueDate = new Date(
+    issue.dueDate.getTime() + LIBRARY_CONFIG.issueDays * 24 * 60 * 60 * 1000,
+  );
   return prisma.libraryIssue.update({
     where: { id: issueId },
     data: {
@@ -353,7 +379,10 @@ export async function getMyBooks(userId: string) {
       orderBy: { issuedAt: 'desc' },
     }),
     prisma.libraryWaitlist.findMany({
-      where: { userId, status: { in: [LibraryWaitlistStatus.WAITING, LibraryWaitlistStatus.NOTIFIED] } },
+      where: {
+        userId,
+        status: { in: [LibraryWaitlistStatus.WAITING, LibraryWaitlistStatus.NOTIFIED] },
+      },
       include: { book: true },
       orderBy: { createdAt: 'desc' },
     }),
@@ -363,42 +392,43 @@ export async function getMyBooks(userId: string) {
 }
 
 export async function getLibrarianDashboard() {
-  const [overdueIssues, pendingReservations, totalIssued, popularBooksRaw, fineHistory] = await Promise.all([
-    prisma.libraryIssue.findMany({
-      where: { status: LibraryIssueStatus.OVERDUE },
-      include: {
-        book: true,
-        user: { select: { id: true, name: true, email: true, rollNumber: true } },
-      },
-      orderBy: { dueDate: 'asc' },
-    }),
-    prisma.libraryReservation.findMany({
-      where: { status: LibraryReservationStatus.PENDING },
-      include: {
-        book: true,
-        user: { select: { id: true, name: true, email: true, rollNumber: true } },
-      },
-      orderBy: { reservedAt: 'asc' },
-    }),
-    prisma.libraryIssue.count({
-      where: { status: { in: [LibraryIssueStatus.ISSUED, LibraryIssueStatus.OVERDUE] } },
-    }),
-    prisma.libraryIssue.groupBy({
-      by: ['bookId'],
-      _count: { bookId: true },
-      orderBy: { _count: { bookId: 'desc' } },
-      take: 5,
-    }),
-    prisma.libraryIssue.findMany({
-      where: { fineAmount: { gt: 0 } },
-      include: {
-        book: { select: { title: true, isbn: true } },
-        user: { select: { id: true, name: true, email: true } },
-      },
-      orderBy: { issuedAt: 'desc' },
-      take: 50,
-    }),
-  ]);
+  const [overdueIssues, pendingReservations, totalIssued, popularBooksRaw, fineHistory] =
+    await Promise.all([
+      prisma.libraryIssue.findMany({
+        where: { status: LibraryIssueStatus.OVERDUE },
+        include: {
+          book: true,
+          user: { select: { id: true, name: true, email: true, rollNumber: true } },
+        },
+        orderBy: { dueDate: 'asc' },
+      }),
+      prisma.libraryReservation.findMany({
+        where: { status: LibraryReservationStatus.PENDING },
+        include: {
+          book: true,
+          user: { select: { id: true, name: true, email: true, rollNumber: true } },
+        },
+        orderBy: { reservedAt: 'asc' },
+      }),
+      prisma.libraryIssue.count({
+        where: { status: { in: [LibraryIssueStatus.ISSUED, LibraryIssueStatus.OVERDUE] } },
+      }),
+      prisma.libraryIssue.groupBy({
+        by: ['bookId'],
+        _count: { bookId: true },
+        orderBy: { _count: { bookId: 'desc' } },
+        take: 5,
+      }),
+      prisma.libraryIssue.findMany({
+        where: { fineAmount: { gt: 0 } },
+        include: {
+          book: { select: { title: true, isbn: true } },
+          user: { select: { id: true, name: true, email: true } },
+        },
+        orderBy: { issuedAt: 'desc' },
+        take: 50,
+      }),
+    ]);
 
   const bookIds = popularBooksRaw.map((b) => b.bookId);
   const books = bookIds.length
@@ -430,7 +460,8 @@ export async function exportDashboardCsv(): Promise<string> {
     orderBy: { issuedAt: 'desc' },
   });
 
-  const header = 'IssueID,BookTitle,ISBN,Borrower,Email,RollNumber,Status,IssuedAt,DueDate,ReturnedAt,FineAmount,FinePaid';
+  const header =
+    'IssueID,BookTitle,ISBN,Borrower,Email,RollNumber,Status,IssuedAt,DueDate,ReturnedAt,FineAmount,FinePaid';
   const rows = issues.map((i) =>
     [
       i.id,
@@ -503,9 +534,12 @@ export async function runLibraryScheduledJobs() {
 let libraryCronTimer: NodeJS.Timeout | null = null;
 export function startLibraryCron() {
   if (libraryCronTimer) return;
-  libraryCronTimer = setInterval(() => {
-    void runLibraryScheduledJobs().catch((err) => {
-      console.error('Library scheduled job error:', err);
-    });
-  }, 15 * 60 * 1000);
+  libraryCronTimer = setInterval(
+    () => {
+      void runLibraryScheduledJobs().catch((err) => {
+        console.error('Library scheduled job error:', err);
+      });
+    },
+    15 * 60 * 1000,
+  );
 }

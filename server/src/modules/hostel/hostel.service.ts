@@ -3,7 +3,11 @@ import { prisma } from '../../config/db.js';
 import { AppError } from '../../utils/AppError.js';
 import { notify } from '../notifications/notifications.service.js';
 
-export function assertRoomHasCapacity(activeOccupants: number, capacity: number, status: HostelRoomStatus) {
+export function assertRoomHasCapacity(
+  activeOccupants: number,
+  capacity: number,
+  status: HostelRoomStatus,
+) {
   if (status === HostelRoomStatus.MAINTENANCE) {
     throw new AppError('Room is under maintenance', 400);
   }
@@ -26,7 +30,12 @@ export async function listHostels() {
   });
 }
 
-export async function createHostel(data: { name: string; type: 'BOYS' | 'GIRLS' | 'COED'; wardenId?: string; rules?: string }) {
+export async function createHostel(data: {
+  name: string;
+  type: 'BOYS' | 'GIRLS' | 'COED';
+  wardenId?: string;
+  rules?: string;
+}) {
   return prisma.hostel.create({ data });
 }
 
@@ -65,7 +74,12 @@ export async function listRooms(hostelId?: string) {
   });
 }
 
-export async function allocateStudent(data: { hostelId: string; roomId: string; bedId?: string; studentId: string }) {
+export async function allocateStudent(data: {
+  hostelId: string;
+  roomId: string;
+  bedId?: string;
+  studentId: string;
+}) {
   const room = await prisma.hostelRoom.findUnique({
     where: { id: data.roomId },
     include: { hostel: true },
@@ -83,7 +97,10 @@ export async function allocateStudent(data: { hostelId: string; roomId: string; 
     where: { studentId: data.studentId, isActive: true },
   });
   if (existingActive) {
-    throw new AppError('Student already has an active room allocation. Vacate or transfer instead.', 409);
+    throw new AppError(
+      'Student already has an active room allocation. Vacate or transfer instead.',
+      409,
+    );
   }
 
   if (data.bedId) {
@@ -101,14 +118,22 @@ export async function allocateStudent(data: { hostelId: string; roomId: string; 
         bedId: data.bedId,
         studentId: data.studentId,
       },
-      include: { hostel: true, room: true, bed: true, student: { select: { id: true, name: true, email: true } } },
+      include: {
+        hostel: true,
+        room: true,
+        bed: true,
+        student: { select: { id: true, name: true, email: true } },
+      },
     });
 
     if (data.bedId) {
       await tx.hostelBed.update({ where: { id: data.bedId }, data: { isOccupied: true } });
     }
     if (activeOccupants + 1 >= room.capacity) {
-      await tx.hostelRoom.update({ where: { id: room.id }, data: { status: HostelRoomStatus.FULL } });
+      await tx.hostelRoom.update({
+        where: { id: room.id },
+        data: { status: HostelRoomStatus.FULL },
+      });
     }
     return allocation;
   });
@@ -153,7 +178,9 @@ export async function getMyHostel(studentId: string) {
   const [roommates, announcements, messMenu] = await Promise.all([
     prisma.hostelAllocation.findMany({
       where: { roomId: allocation.roomId, isActive: true, studentId: { not: studentId } },
-      include: { student: { select: { id: true, name: true, email: true, rollNumber: true, phone: true } } },
+      include: {
+        student: { select: { id: true, name: true, email: true, rollNumber: true, phone: true } },
+      },
     }),
     prisma.hostelAnnouncement.findMany({
       where: { hostelId: allocation.hostelId },
@@ -173,8 +200,13 @@ export async function getMyHostel(studentId: string) {
   };
 }
 
-export async function requestRoomChange(studentId: string, data: { requestedRoomId?: string; reason: string }) {
-  const allocation = await prisma.hostelAllocation.findFirst({ where: { studentId, isActive: true } });
+export async function requestRoomChange(
+  studentId: string,
+  data: { requestedRoomId?: string; reason: string },
+) {
+  const allocation = await prisma.hostelAllocation.findFirst({
+    where: { studentId, isActive: true },
+  });
   if (!allocation) throw new AppError('You do not have an active room allocation', 400);
 
   return prisma.hostelRoomChangeRequest.create({
@@ -187,7 +219,12 @@ export async function requestRoomChange(studentId: string, data: { requestedRoom
   });
 }
 
-export async function reviewRoomChange(id: string, reviewerId: string, status: 'APPROVED' | 'REJECTED', reviewReason?: string) {
+export async function reviewRoomChange(
+  id: string,
+  reviewerId: string,
+  status: 'APPROVED' | 'REJECTED',
+  reviewReason?: string,
+) {
   const req = await prisma.hostelRoomChangeRequest.findUnique({ where: { id } });
   if (!req || req.status !== RoomChangeStatus.PENDING) {
     throw new AppError('Pending room change request not found', 400);
@@ -200,10 +237,19 @@ export async function reviewRoomChange(id: string, reviewerId: string, status: '
 
 export async function createComplaint(
   studentId: string,
-  data: { category: 'ELECTRICITY' | 'WATER' | 'CLEANING' | 'WIFI' | 'OTHER'; priority: 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT'; title: string; description: string; photoKey?: string },
+  data: {
+    category: 'ELECTRICITY' | 'WATER' | 'CLEANING' | 'WIFI' | 'OTHER';
+    priority: 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT';
+    title: string;
+    description: string;
+    photoKey?: string;
+  },
 ) {
-  const allocation = await prisma.hostelAllocation.findFirst({ where: { studentId, isActive: true } });
-  if (!allocation) throw new AppError('You must be allocated to a hostel to raise a complaint', 400);
+  const allocation = await prisma.hostelAllocation.findFirst({
+    where: { studentId, isActive: true },
+  });
+  if (!allocation)
+    throw new AppError('You must be allocated to a hostel to raise a complaint', 400);
 
   return prisma.hostelComplaint.create({
     data: {
@@ -221,7 +267,10 @@ export async function listComplaints(userId: string, isWarden: boolean) {
     include: {
       student: { select: { id: true, name: true, email: true } },
       room: { select: { roomNumber: true } },
-      comments: { include: { author: { select: { id: true, name: true } } }, orderBy: { createdAt: 'asc' } },
+      comments: {
+        include: { author: { select: { id: true, name: true } } },
+        orderBy: { createdAt: 'asc' },
+      },
     },
     orderBy: { createdAt: 'desc' },
   });
@@ -238,21 +287,33 @@ export async function addComplaintComment(complaintId: string, authorId: string,
   });
 }
 
-export async function rateComplaint(id: string, studentId: string, rating: number, feedback?: string) {
+export async function rateComplaint(
+  id: string,
+  studentId: string,
+  rating: number,
+  feedback?: string,
+) {
   const complaint = await prisma.hostelComplaint.findUnique({ where: { id } });
-  if (!complaint || complaint.studentId !== studentId) throw new AppError('Complaint not found', 404);
+  if (!complaint || complaint.studentId !== studentId)
+    throw new AppError('Complaint not found', 404);
   if (complaint.status !== ComplaintStatus.RESOLVED) {
     throw new AppError('Only resolved complaints can be rated', 400);
   }
   return prisma.hostelComplaint.update({ where: { id }, data: { rating, feedback } });
 }
 
-export async function createOutpass(studentId: string, data: { fromDate: Date; toDate: Date; reason: string }) {
+export async function createOutpass(
+  studentId: string,
+  data: { fromDate: Date; toDate: Date; reason: string },
+) {
   if (data.toDate <= data.fromDate) {
     throw new AppError('Return date must be after departure date', 400);
   }
-  const allocation = await prisma.hostelAllocation.findFirst({ where: { studentId, isActive: true } });
-  if (!allocation) throw new AppError('You must be allocated to a hostel to apply for outpass', 400);
+  const allocation = await prisma.hostelAllocation.findFirst({
+    where: { studentId, isActive: true },
+  });
+  if (!allocation)
+    throw new AppError('You must be allocated to a hostel to apply for outpass', 400);
 
   return prisma.hostelOutpass.create({
     data: { ...data, studentId, hostelId: allocation.hostelId },
@@ -267,7 +328,12 @@ export async function listOutpasses(userId: string, isWarden: boolean) {
   });
 }
 
-export async function reviewOutpass(id: string, reviewerId: string, status: 'APPROVED' | 'REJECTED', reviewReason?: string) {
+export async function reviewOutpass(
+  id: string,
+  reviewerId: string,
+  status: 'APPROVED' | 'REJECTED',
+  reviewReason?: string,
+) {
   const outpass = await prisma.hostelOutpass.findUnique({ where: { id } });
   if (!outpass || !canReviewOutpass(outpass.status)) {
     throw new AppError('Pending outpass not found', 400);
@@ -289,7 +355,16 @@ export async function reviewOutpass(id: string, reviewerId: string, status: 'APP
   return updated;
 }
 
-export async function recordVisitor(recordedById: string, data: { hostelId: string; studentId: string; visitorName: string; phone?: string; purpose?: string }) {
+export async function recordVisitor(
+  recordedById: string,
+  data: {
+    hostelId: string;
+    studentId: string;
+    visitorName: string;
+    phone?: string;
+    purpose?: string;
+  },
+) {
   return prisma.hostelVisitor.create({
     data: { ...data, recordedById },
     include: { student: { select: { id: true, name: true } } },
@@ -311,7 +386,14 @@ export async function listVisitors(hostelId?: string) {
 
 export async function upsertMessMenu(
   updatedById: string,
-  data: { hostelId: string; dayOfWeek: 'MONDAY' | 'TUESDAY' | 'WEDNESDAY' | 'THURSDAY' | 'FRIDAY' | 'SATURDAY' | 'SUNDAY'; breakfast: string; lunch: string; snacks: string; dinner: string },
+  data: {
+    hostelId: string;
+    dayOfWeek: 'MONDAY' | 'TUESDAY' | 'WEDNESDAY' | 'THURSDAY' | 'FRIDAY' | 'SATURDAY' | 'SUNDAY';
+    breakfast: string;
+    lunch: string;
+    snacks: string;
+    dinner: string;
+  },
 ) {
   return prisma.hostelMessMenu.upsert({
     where: { hostelId_dayOfWeek: { hostelId: data.hostelId, dayOfWeek: data.dayOfWeek } },
@@ -320,18 +402,22 @@ export async function upsertMessMenu(
   });
 }
 
-export async function createAnnouncement(authorId: string, data: { hostelId: string; title: string; content: string }) {
+export async function createAnnouncement(
+  authorId: string,
+  data: { hostelId: string; title: string; content: string },
+) {
   return prisma.hostelAnnouncement.create({ data: { ...data, authorId } });
 }
 
 export async function getWardenDashboard() {
-  const [totalBeds, occupiedBeds, openComplaints, pendingOutpasses, pendingRoomChanges] = await Promise.all([
-    prisma.hostelBed.count(),
-    prisma.hostelBed.count({ where: { isOccupied: true } }),
-    prisma.hostelComplaint.count({ where: { status: { not: ComplaintStatus.RESOLVED } } }),
-    prisma.hostelOutpass.count({ where: { status: OutpassStatus.PENDING } }),
-    prisma.hostelRoomChangeRequest.count({ where: { status: RoomChangeStatus.PENDING } }),
-  ]);
+  const [totalBeds, occupiedBeds, openComplaints, pendingOutpasses, pendingRoomChanges] =
+    await Promise.all([
+      prisma.hostelBed.count(),
+      prisma.hostelBed.count({ where: { isOccupied: true } }),
+      prisma.hostelComplaint.count({ where: { status: { not: ComplaintStatus.RESOLVED } } }),
+      prisma.hostelOutpass.count({ where: { status: OutpassStatus.PENDING } }),
+      prisma.hostelRoomChangeRequest.count({ where: { status: RoomChangeStatus.PENDING } }),
+    ]);
 
   return {
     totalBeds,

@@ -1,4 +1,11 @@
-import { ComplaintCategory, ComplaintPriority, ComplaintStatus, DayOfWeek, HostelRoomStatus, HostelType } from '@prisma/client';
+import {
+  ComplaintCategory,
+  ComplaintPriority,
+  ComplaintStatus,
+  DayOfWeek,
+  HostelRoomStatus,
+  HostelType,
+} from '@prisma/client';
 import { z } from 'zod';
 
 export const idParamsSchema = z.object({ id: z.string().min(1) });

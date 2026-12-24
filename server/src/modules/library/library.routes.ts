@@ -49,7 +49,11 @@ router.delete(
 );
 
 router.post('/books/:id/reserve', validate({ params: bookIdParamsSchema }), controller.reserveBook);
-router.post('/books/:id/waitlist', validate({ params: bookIdParamsSchema }), controller.joinWaitlist);
+router.post(
+  '/books/:id/waitlist',
+  validate({ params: bookIdParamsSchema }),
+  controller.joinWaitlist,
+);
 router.delete(
   '/reservations/:id',
   validate({ params: reservationIdParamsSchema }),
