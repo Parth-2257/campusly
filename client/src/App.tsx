@@ -1,9 +1,11 @@
 import { Link, Navigate, Route, Routes } from 'react-router-dom';
 import {
   BookOpen,
+  Briefcase,
   CalendarDays,
   CalendarRange,
   ClipboardCheck,
+  FileSpreadsheet,
   FileText,
   MessageSquare,
   PackageSearch,
@@ -28,6 +30,8 @@ import LostFoundPage from './features/lostfound/LostFoundPage';
 import CanteenPage from './features/canteen/CanteenPage';
 import LibraryPage from './features/library/LibraryPage';
 import HostelPage from './features/hostel/HostelPage';
+import PlacementsPage from './features/placements/PlacementsPage';
+import ResumesPage from './features/resumes/ResumesPage';
 import ChatPage from './features/chat/ChatPage';
 import NotificationsPage from './features/notifications/NotificationsPage';
 
@@ -165,6 +169,34 @@ function OverviewPage() {
         </Link>
 
         <Link
+          to="/placements"
+          className="group rounded-2xl border border-slate-200 bg-white p-6 transition-all hover:border-indigo-300 hover:shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:hover:border-indigo-700"
+        >
+          <Briefcase className="h-8 w-8 text-indigo-600 dark:text-indigo-400" />
+          <h2 className="mt-4 text-lg font-semibold text-slate-900 group-hover:text-indigo-600 dark:text-white">
+            Placements &amp; Internships
+          </h2>
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+            Browse eligible job &amp; internship drives, track applications, save deadlines, and
+            view placement stats.
+          </p>
+        </Link>
+
+        <Link
+          to="/resumes"
+          className="group rounded-2xl border border-slate-200 bg-white p-6 transition-all hover:border-indigo-300 hover:shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:hover:border-indigo-700"
+        >
+          <FileSpreadsheet className="h-8 w-8 text-indigo-600 dark:text-indigo-400" />
+          <h2 className="mt-4 text-lg font-semibold text-slate-900 group-hover:text-indigo-600 dark:text-white">
+            Resume Builder
+          </h2>
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+            Build ATS-friendly resumes with 3 templates, live score tips, multiple versions, and PDF
+            export.
+          </p>
+        </Link>
+
+        <Link
           to="/profile"
           className="group rounded-2xl border border-slate-200 bg-white p-6 transition-all hover:border-indigo-300 hover:shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:hover:border-indigo-700"
         >
@@ -211,6 +243,8 @@ export default function App() {
         <Route path="/canteen" element={<CanteenPage />} />
         <Route path="/library" element={<LibraryPage />} />
         <Route path="/hostel" element={<HostelPage />} />
+        <Route path="/placements" element={<PlacementsPage />} />
+        <Route path="/resumes" element={<ResumesPage />} />
         <Route path="/chat" element={<ChatPage />} />
         <Route path="/notifications" element={<NotificationsPage />} />
         <Route path="/profile" element={<ProfilePage />} />
