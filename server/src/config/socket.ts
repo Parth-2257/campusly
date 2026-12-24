@@ -1,10 +1,37 @@
 import type { Server as HttpServer } from 'node:http';
-import { Server as SocketIOServer } from 'socket.io';
+import { Server as SocketIOServer, type Socket } from 'socket.io';
 import { verifyAccessToken } from '../middleware/auth.middleware.js';
+import { prisma } from './db.js';
+import { initRedis, markUserOffline, markUserOnline } from './redis.js';
 
 let io: SocketIOServer | null = null;
 
+export function authenticateSocket(socket: Socket, next: (err?: Error) => void): void {
+  const authToken =
+    typeof socket.handshake.auth?.token === 'string' ? socket.handshake.auth.token : undefined;
+  const headerAuth =
+    typeof socket.handshake.headers?.authorization === 'string' &&
+    socket.handshake.headers.authorization.startsWith('Bearer ')
+      ? socket.handshake.headers.authorization.slice(7).trim()
+      : undefined;
+
+  const token = authToken || headerAuth;
+  if (!token) {
+    next(new Error('Authentication required'));
+    return;
+  }
+
+  try {
+    socket.data.user = verifyAccessToken(token);
+    next();
+  } catch {
+    next(new Error('Invalid or expired token'));
+  }
+}
+
 export function initSocket(httpServer: HttpServer): SocketIOServer {
+  initRedis();
+
   io = new SocketIOServer(httpServer, {
     cors: {
       origin: process.env.CLIENT_URL || 'http://localhost:5173',
@@ -12,29 +39,21 @@ export function initSocket(httpServer: HttpServer): SocketIOServer {
     },
   });
 
-  io.use((socket, next) => {
-    const token =
-      typeof socket.handshake.auth?.token === 'string' ? socket.handshake.auth.token : undefined;
-
-    if (!token) {
-      next(new Error('Authentication required'));
-      return;
-    }
-
-    try {
-      socket.data.user = verifyAccessToken(token);
-      next();
-    } catch {
-      next(new Error('Invalid or expired token'));
-    }
-  });
+  io.use(authenticateSocket);
 
   io.on('connection', (socket) => {
-    const userId = socket.data.user?.id;
-    const role = socket.data.user?.role;
+    const userId = socket.data.user?.id as string | undefined;
+    const role = socket.data.user?.role as string | undefined;
+
     if (typeof userId === 'string' && userId.length > 0) {
       void socket.join(`user:${userId}`);
+      void markUserOnline(userId, socket.id).then((becameOnline) => {
+        if (becameOnline) {
+          io?.emit('presence:changed', { userId, online: true });
+        }
+      });
     }
+
     if (role === 'CANTEEN_STAFF' || role === 'ADMIN') {
       void socket.join('canteen:staff');
     }
@@ -51,6 +70,59 @@ export function initSocket(httpServer: HttpServer): SocketIOServer {
     socket.on('attendance:leave', (sessionId: unknown) => {
       if (typeof sessionId === 'string' && sessionId.length > 0) {
         void socket.leave(`attendance:${sessionId}`);
+      }
+    });
+
+    socket.on('chat:join', async (conversationId: unknown) => {
+      if (typeof conversationId !== 'string' || !conversationId || !userId) return;
+      try {
+        const member = await prisma.conversationMember.findUnique({
+          where: { conversationId_userId: { conversationId, userId } },
+          select: { id: true },
+        });
+        if (member) {
+          void socket.join(`chat:${conversationId}`);
+        }
+      } catch {
+        // Ignore transient DB errors on room join
+      }
+    });
+
+    socket.on('chat:leave', (conversationId: unknown) => {
+      if (typeof conversationId === 'string' && conversationId.length > 0) {
+        void socket.leave(`chat:${conversationId}`);
+      }
+    });
+
+    socket.on('chat:typing', (payload: unknown) => {
+      if (!userId || !payload || typeof payload !== 'object') return;
+      const conversationId = (payload as { conversationId?: unknown }).conversationId;
+      if (typeof conversationId === 'string' && socket.rooms.has(`chat:${conversationId}`)) {
+        socket.to(`chat:${conversationId}`).emit('chat:typing', {
+          conversationId,
+          userId,
+        });
+      }
+    });
+
+    socket.on('chat:stop-typing', (payload: unknown) => {
+      if (!userId || !payload || typeof payload !== 'object') return;
+      const conversationId = (payload as { conversationId?: unknown }).conversationId;
+      if (typeof conversationId === 'string' && socket.rooms.has(`chat:${conversationId}`)) {
+        socket.to(`chat:${conversationId}`).emit('chat:stop-typing', {
+          conversationId,
+          userId,
+        });
+      }
+    });
+
+    socket.on('disconnect', () => {
+      if (typeof userId === 'string' && userId.length > 0) {
+        void markUserOffline(userId, socket.id).then((becameOffline) => {
+          if (becameOffline) {
+            io?.emit('presence:changed', { userId, online: false });
+          }
+        });
       }
     });
   });
@@ -80,4 +152,9 @@ export function emitEventBroadcast(event: string, payload: unknown): void {
 export function emitCanteenStaffUpdate(event: string, payload: unknown): void {
   if (!io) return;
   io.to('canteen:staff').emit(event, payload);
+}
+
+export function emitChatEvent(conversationId: string, event: string, payload: unknown): void {
+  if (!io) return;
+  io.to(`chat:${conversationId}`).emit(event, payload);
 }
