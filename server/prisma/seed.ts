@@ -16,6 +16,10 @@ import {
   ConversationType,
   ConversationRole,
   MessageType,
+  PlacementPostingType,
+  PlacementPostingStatus,
+  PlacementApplicationStatus,
+  ResumeTemplate,
 } from '@prisma/client';
 import { hashPassword } from '../src/utils/password.util.js';
 
@@ -1271,6 +1275,369 @@ async function main() {
       content: 'Hey everyone, let us review OS scheduling algorithms before tomorrow’s quiz!',
       deliveredToIds: [student1.id],
       readByIds: [student2.id],
+    },
+  });
+
+  // ============================================================================
+  // Placements & Resume Builder Seed Data
+  // ============================================================================
+
+  const placementOfficer = await prisma.user.upsert({
+    where: { email: 'placement@campusly.local' },
+    update: {
+      passwordHash: defaultPasswordHash,
+      designation: 'Training & Placement Officer',
+      employeeId: 'EMP-TPO-001',
+    },
+    create: {
+      email: 'placement@campusly.local',
+      name: 'Vikram Deshmukh',
+      passwordHash: defaultPasswordHash,
+      role: Role.PLACEMENT_OFFICER,
+      departmentId: cse.id,
+      phone: '+91 98000 00301',
+      bio: 'Leads campus recruitment drives, corporate partnerships, and student career prep.',
+      designation: 'Training & Placement Officer',
+      employeeId: 'EMP-TPO-001',
+    },
+  });
+
+  const placementProfiles = [
+    {
+      userId: student1.id,
+      cgpa: 8.65,
+      graduationYear: 2027,
+      skills: ['TypeScript', 'React', 'Node.js', 'PostgreSQL', 'Docker', 'DSA'],
+      linkedinUrl: 'https://linkedin.com/in/aarav-patel-dev',
+      githubUrl: 'https://github.com/aarav-patel',
+    },
+    {
+      userId: student2.id,
+      cgpa: 9.1,
+      graduationYear: 2027,
+      skills: ['Python', 'Go', 'Kubernetes', 'React', 'System Design'],
+      linkedinUrl: 'https://linkedin.com/in/meera-nair-eng',
+      githubUrl: 'https://github.com/meera-nair',
+    },
+    {
+      userId: student3.id,
+      cgpa: 7.2,
+      graduationYear: 2027,
+      skills: ['C++', 'Linux', 'Networking', 'ROS2'],
+      linkedinUrl: 'https://linkedin.com/in/rohan-das-sys',
+      githubUrl: 'https://github.com/rohan-das',
+    },
+    {
+      userId: student4.id,
+      cgpa: 8.3,
+      graduationYear: 2027,
+      skills: ['MATLAB', 'Verilog', 'Embedded C', 'Python'],
+      linkedinUrl: 'https://linkedin.com/in/diya-kapoor-ece',
+      githubUrl: null,
+    },
+    {
+      userId: student5.id,
+      cgpa: 7.8,
+      graduationYear: 2028,
+      skills: ['JavaScript', 'React', 'Tailwind', 'Express'],
+      linkedinUrl: null,
+      githubUrl: 'https://github.com/kabir-singh',
+    },
+  ];
+  for (const profile of placementProfiles) {
+    await prisma.placementProfile.upsert({
+      where: { userId: profile.userId },
+      update: {},
+      create: profile,
+    });
+  }
+
+  const companyCloudScale = await prisma.company.upsert({
+    where: { name: 'CloudScale Technologies' },
+    update: {},
+    create: {
+      id: 'comp-cloudscale',
+      name: 'CloudScale Technologies',
+      industry: 'Cloud Infrastructure',
+      website: 'https://cloudscale.example.com',
+      description: 'Builds multi-region developer infrastructure and observability tooling.',
+      createdById: placementOfficer.id,
+    },
+  });
+
+  const companyFinPeak = await prisma.company.upsert({
+    where: { name: 'FinPeak Systems' },
+    update: {},
+    create: {
+      id: 'comp-finpeak',
+      name: 'FinPeak Systems',
+      industry: 'FinTech',
+      website: 'https://finpeak.example.com',
+      description: 'Real-time payment processing and risk analytics platform.',
+      createdById: placementOfficer.id,
+    },
+  });
+
+  const companySiliconCore = await prisma.company.upsert({
+    where: { name: 'SiliconCore Labs' },
+    update: {},
+    create: {
+      id: 'comp-siliconcore',
+      name: 'SiliconCore Labs',
+      industry: 'Semiconductors & Embedded',
+      website: 'https://siliconcore.example.com',
+      description: 'Edge AI chips and low-power signal processing hardware.',
+      createdById: placementOfficer.id,
+    },
+  });
+
+  const postingSde = await prisma.placementPosting.upsert({
+    where: { id: 'post-cloudscale-sde' },
+    update: {},
+    create: {
+      id: 'post-cloudscale-sde',
+      companyId: companyCloudScale.id,
+      createdById: placementOfficer.id,
+      title: 'Software Development Engineer (Full-Time)',
+      type: PlacementPostingType.JOB,
+      status: PlacementPostingStatus.OPEN,
+      location: 'Bengaluru',
+      workMode: 'HYBRID',
+      compensationLabel: '18 LPA',
+      packageLpa: 18,
+      eligibleDepartments: ['CSE', 'IT'],
+      minCgpa: 7.5,
+      graduationYears: [2027],
+      requiredSkills: ['TypeScript', 'Node.js', 'PostgreSQL', 'DSA'],
+      extraQuestions: [
+        { id: 'q-github', label: 'Share your best GitHub project URL', required: true },
+        { id: 'q-relocate', label: 'Are you open to relocating to Bengaluru?', required: false },
+      ],
+      deadline: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000),
+      description:
+        'Join our core API & distributed tracing team. Process: Online Assessment -> 2 Technical Rounds -> Hiring Manager.',
+    },
+  });
+
+  const postingIntern = await prisma.placementPosting.upsert({
+    where: { id: 'post-finpeak-intern' },
+    update: {},
+    create: {
+      id: 'post-finpeak-intern',
+      companyId: companyFinPeak.id,
+      createdById: placementOfficer.id,
+      title: 'Backend Engineering Intern (Summer)',
+      type: PlacementPostingType.INTERNSHIP,
+      status: PlacementPostingStatus.OPEN,
+      location: 'Mumbai',
+      workMode: 'REMOTE',
+      compensationLabel: '₹60,000 / month',
+      stipendMonthly: 60000,
+      packageLpa: 14,
+      eligibleDepartments: [],
+      minCgpa: 7.0,
+      graduationYears: [2027, 2028],
+      requiredSkills: ['Python', 'SQL', 'REST APIs'],
+      extraQuestions: [],
+      deadline: new Date(Date.now() + 36 * 60 * 60 * 1000), // Closing soon for reminder banner!
+      description:
+        '10-week paid engineering internship building resilient ledger APIs with high PPO conversion rate.',
+    },
+  });
+
+  const postingEmbedded = await prisma.placementPosting.upsert({
+    where: { id: 'post-siliconcore-emb' },
+    update: {},
+    create: {
+      id: 'post-siliconcore-emb',
+      companyId: companySiliconCore.id,
+      createdById: placementOfficer.id,
+      title: 'Embedded Firmware Engineer',
+      type: PlacementPostingType.JOB,
+      status: PlacementPostingStatus.OPEN,
+      location: 'Hyderabad',
+      workMode: 'ONSITE',
+      compensationLabel: '14.5 LPA',
+      packageLpa: 14.5,
+      eligibleDepartments: ['ECE', 'CSE'],
+      minCgpa: 8.0,
+      graduationYears: [2027],
+      requiredSkills: ['Embedded C', 'Verilog', 'RTOS'],
+      extraQuestions: [],
+      deadline: new Date(Date.now() + 20 * 24 * 60 * 60 * 1000),
+      description:
+        'Work on firmware bring-up and hardware-software co-design for next-gen DSP cores.',
+    },
+  });
+
+  await prisma.placementPosting.upsert({
+    where: { id: 'post-cloudscale-expired' },
+    update: {},
+    create: {
+      id: 'post-cloudscale-expired',
+      companyId: companyCloudScale.id,
+      createdById: placementOfficer.id,
+      title: 'Platform Engineering Intern (Closed)',
+      type: PlacementPostingType.INTERNSHIP,
+      status: PlacementPostingStatus.CLOSED,
+      location: 'Remote',
+      workMode: 'REMOTE',
+      compensationLabel: '₹50,000 / month',
+      stipendMonthly: 50000,
+      eligibleDepartments: ['CSE', 'IT'],
+      minCgpa: 7.0,
+      graduationYears: [2027],
+      requiredSkills: ['Docker', 'Linux'],
+      extraQuestions: [],
+      deadline: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000),
+      description: 'Past-deadline internship cohort retained for testing deadline enforcement.',
+    },
+  });
+
+  const seedResume1 = await prisma.resume.upsert({
+    where: { id: 'res-seed-aarav-1' },
+    update: {},
+    create: {
+      id: 'res-seed-aarav-1',
+      userId: student1.id,
+      title: 'SDE Full-Stack Resume',
+      template: ResumeTemplate.MODERN,
+      isDefault: true,
+      personalInfo: {
+        fullName: 'Aarav Patel',
+        headline: 'Full-Stack & Distributed Systems Undergraduate',
+        email: 'aarav.patel@campusly.local',
+        phone: '+91 98111 00001',
+        location: 'Campus',
+        department: 'Computer Science & Engineering',
+        rollNumber: 'CSE23A001',
+      },
+      summary:
+        'Third-year CSE undergraduate passionate about operating systems, cloud infrastructure, and building reliable TypeScript web applications used by 500+ students on campus.',
+      education: [
+        {
+          id: 'edu-1',
+          institution: 'Campusly Institute of Technology',
+          degree: 'B.Tech',
+          field: 'Computer Science & Engineering',
+          startYear: '2023',
+          endYear: '2027',
+          score: 'CGPA 8.65/10',
+          highlights: 'Relevant coursework: OS, DBMS, Computer Networks.',
+        },
+      ],
+      experience: [
+        {
+          id: 'exp-1',
+          company: 'Campus Tech Lab',
+          role: 'Backend Developer Intern',
+          location: 'Remote',
+          startDate: 'May 2025',
+          endDate: 'Jul 2025',
+          current: false,
+          bullets: [
+            'Built REST APIs with Express and PostgreSQL serving 15k+ weekly requests.',
+            'Reduced P95 query latency by 38% via composite indexing and Redis caching.',
+          ],
+        },
+      ],
+      projects: [
+        {
+          id: 'proj-1',
+          name: 'Campusly Super App',
+          techStack: 'React, TypeScript, Express, Prisma',
+          url: 'https://github.com/aarav-patel/campusly',
+          date: '2026',
+          bullets: ['Engineered real-time Socket.IO modules adopted by 500+ active students.'],
+        },
+      ],
+      skills: [
+        { id: 'sk-1', category: 'Languages', items: ['TypeScript', 'JavaScript', 'Python', 'SQL'] },
+        {
+          id: 'sk-2',
+          category: 'Frameworks & Tools',
+          items: ['React', 'Node.js', 'PostgreSQL', 'Docker'],
+        },
+      ],
+      certifications: [
+        {
+          id: 'cert-1',
+          name: 'AWS Cloud Practitioner',
+          issuer: 'Amazon Web Services',
+          date: '2025',
+          url: '',
+        },
+      ],
+      achievements: [
+        {
+          id: 'ach-1',
+          title: 'Finalist — Smart Campus Hackathon',
+          description: 'Ranked top 3 out of 120+ teams.',
+          date: '2025',
+        },
+      ],
+      links: [
+        { id: 'lnk-1', label: 'GitHub', url: 'https://github.com/aarav-patel' },
+        { id: 'lnk-2', label: 'LinkedIn', url: 'https://linkedin.com/in/aarav-patel-dev' },
+      ],
+    },
+  });
+
+  await prisma.placementBookmark.upsert({
+    where: { postingId_userId: { postingId: postingIntern.id, userId: student1.id } },
+    update: {},
+    create: { postingId: postingIntern.id, userId: student1.id },
+  });
+
+  await prisma.placementApplication.upsert({
+    where: { postingId_userId: { postingId: postingSde.id, userId: student1.id } },
+    update: {},
+    create: {
+      postingId: postingSde.id,
+      userId: student1.id,
+      resumeId: seedResume1.id,
+      resumeSnapshot: {
+        title: seedResume1.title,
+        template: seedResume1.template,
+        sectionOrder: seedResume1.sectionOrder,
+        personalInfo: seedResume1.personalInfo,
+        summary: seedResume1.summary,
+        education: seedResume1.education,
+        experience: seedResume1.experience,
+        projects: seedResume1.projects,
+        skills: seedResume1.skills,
+        certifications: seedResume1.certifications,
+        achievements: seedResume1.achievements,
+        links: seedResume1.links,
+      },
+      coverNote: 'Excited about distributed tracing and TypeScript backend systems.',
+      answers: { 'q-github': 'https://github.com/aarav-patel/campusly', 'q-relocate': 'Yes' },
+      status: PlacementApplicationStatus.SHORTLISTED,
+    },
+  });
+
+  await prisma.placementApplication.upsert({
+    where: { postingId_userId: { postingId: postingSde.id, userId: student2.id } },
+    update: {},
+    create: {
+      postingId: postingSde.id,
+      userId: student2.id,
+      coverNote: 'Strong systems and Kubernetes background.',
+      answers: { 'q-github': 'https://github.com/meera-nair', 'q-relocate': 'Yes' },
+      status: PlacementApplicationStatus.SELECTED,
+      offeredPackageLpa: 18,
+    },
+  });
+
+  await prisma.placementApplication.upsert({
+    where: { postingId_userId: { postingId: postingEmbedded.id, userId: student4.id } },
+    update: {},
+    create: {
+      postingId: postingEmbedded.id,
+      userId: student4.id,
+      coverNote: 'Passionate about Verilog, DSP, and RTOS bring-up.',
+      status: PlacementApplicationStatus.SELECTED,
+      offeredPackageLpa: 14.5,
     },
   });
 
