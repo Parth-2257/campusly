@@ -12,6 +12,8 @@ enum Role {
   TEACHER
   ADMIN
   CANTEEN_STAFF
+  LIBRARIAN
+  WARDEN
 }
 
 enum ClubMemberRole {
@@ -189,6 +191,22 @@ model User {
   createdConversations   Conversation[]          @relation("ConversationCreator")
   conversationMembers    ConversationMember[]
   sentMessages           Message[]               @relation("MessageSender")
+  libraryReservations    LibraryReservation[]
+  libraryWaitlists       LibraryWaitlist[]
+  libraryIssues          LibraryIssue[]          @relation("LibraryBorrower")
+  issuedLibraryBooks     LibraryIssue[]          @relation("LibraryIssuer")
+  wardenedHostels        Hostel[]                @relation("HostelWarden")
+  hostelAllocations      HostelAllocation[]
+  hostelAnnouncements    HostelAnnouncement[]
+  roomChangeRequests     HostelRoomChangeRequest[] @relation("RoomChangeStudent")
+  reviewedRoomChanges    HostelRoomChangeRequest[] @relation("RoomChangeReviewer")
+  hostelComplaints       HostelComplaint[]
+  complaintComments      HostelComplaintComment[]
+  hostelOutpasses        HostelOutpass[]         @relation("OutpassStudent")
+  reviewedOutpasses      HostelOutpass[]         @relation("OutpassReviewer")
+  hostelVisitors         HostelVisitor[]         @relation("VisitorStudent")
+  recordedVisitors       HostelVisitor[]         @relation("VisitorRecorder")
+  updatedMessMenus       HostelMessMenu[]
 
   @@index([departmentId, semester, section])
 }
@@ -906,4 +924,349 @@ model Message {
 
   @@index([conversationId, createdAt])
   @@index([senderId])
+}
+
+
+// ==========================================
+// LIBRARY MODULE
+// ==========================================
+
+enum LibraryReservationStatus {
+  PENDING
+  FULFILLED
+  EXPIRED
+  CANCELLED
+}
+
+enum LibraryWaitlistStatus {
+  WAITING
+  NOTIFIED
+  CANCELLED
+}
+
+enum LibraryIssueStatus {
+  ISSUED
+  RETURNED
+  OVERDUE
+}
+
+model LibraryBook {
+  id              String               @id @default(cuid())
+  title           String
+  author          String
+  isbn            String               @unique
+  category        String
+  publisher       String?
+  edition         String?
+  coverImageKey   String?
+  totalCopies     Int                  @default(1)
+  availableCopies Int                  @default(1)
+  shelfLocation   String
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
+  reservations    LibraryReservation[]
+  waitlists       LibraryWaitlist[]
+  issues          LibraryIssue[]
+
+  @@index([title])
+  @@index([author])
+  @@index([category])
+}
+
+model LibraryReservation {
+  id          String                   @id @default(cuid())
+  bookId      String
+  userId      String
+  status      LibraryReservationStatus @default(PENDING)
+  reservedAt  DateTime                 @default(now())
+  expiresAt   DateTime
+  fulfilledAt DateTime?
+  book        LibraryBook              @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  user        User                     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status])
+  @@index([bookId, status])
+}
+
+model LibraryWaitlist {
+  id         String                @id @default(cuid())
+  bookId     String
+  userId     String
+  status     LibraryWaitlistStatus @default(WAITING)
+  createdAt  DateTime              @default(now())
+  notifiedAt DateTime?
+  book       LibraryBook           @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  user       User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([bookId, userId])
+  @@index([bookId, status])
+}
+
+model LibraryIssue {
+  id           String             @id @default(cuid())
+  bookId       String
+  userId       String
+  issuedById   String
+  issuedAt     DateTime           @default(now())
+  dueDate      DateTime
+  returnedAt   DateTime?
+  renewalCount Int                @default(0)
+  status       LibraryIssueStatus @default(ISSUED)
+  fineAmount   Float              @default(0)
+  finePaid     Boolean            @default(false)
+  finePaidAt   DateTime?
+  book         LibraryBook        @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  user         User               @relation("LibraryBorrower", fields: [userId], references: [id], onDelete: Cascade)
+  issuedBy     User               @relation("LibraryIssuer", fields: [issuedById], references: [id], onDelete: Cascade)
+
+  @@index([userId, status])
+  @@index([bookId, status])
+  @@index([status, dueDate])
+}
+
+// ==========================================
+// HOSTEL MODULE
+// ==========================================
+
+enum HostelType {
+  BOYS
+  GIRLS
+  COED
+}
+
+enum HostelRoomStatus {
+  AVAILABLE
+  FULL
+  MAINTENANCE
+}
+
+enum RoomChangeStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum ComplaintCategory {
+  ELECTRICITY
+  WATER
+  CLEANING
+  WIFI
+  OTHER
+}
+
+enum ComplaintPriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+enum ComplaintStatus {
+  OPEN
+  ASSIGNED
+  IN_PROGRESS
+  RESOLVED
+}
+
+enum OutpassStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model Hostel {
+  id            String              @id @default(cuid())
+  name          String              @unique
+  type          HostelType
+  wardenId      String?
+  rules         String?
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+  warden        User?               @relation("HostelWarden", fields: [wardenId], references: [id], onDelete: SetNull)
+  floors        HostelFloor[]
+  rooms         HostelRoom[]
+  allocations   HostelAllocation[]
+  announcements HostelAnnouncement[]
+  complaints    HostelComplaint[]
+  outpasses     HostelOutpass[]
+  visitors      HostelVisitor[]
+  messMenus     HostelMessMenu[]
+}
+
+model HostelFloor {
+  id          String       @id @default(cuid())
+  hostelId    String
+  floorNumber Int
+  name        String?
+  hostel      Hostel       @relation(fields: [hostelId], references: [id], onDelete: Cascade)
+  rooms       HostelRoom[]
+
+  @@unique([hostelId, floorNumber])
+}
+
+model HostelRoom {
+  id                 String                    @id @default(cuid())
+  hostelId           String
+  floorId            String
+  roomNumber         String
+  capacity           Int                       @default(2)
+  type               String                    @default("DOUBLE")
+  status             HostelRoomStatus          @default(AVAILABLE)
+  hostel             Hostel                    @relation(fields: [hostelId], references: [id], onDelete: Cascade)
+  floor              HostelFloor               @relation(fields: [floorId], references: [id], onDelete: Cascade)
+  beds               HostelBed[]
+  allocations        HostelAllocation[]
+  complaints         HostelComplaint[]
+  currentChangeReqs  HostelRoomChangeRequest[] @relation("CurrentRoom")
+  requestedChangeReqs HostelRoomChangeRequest[] @relation("RequestedRoom")
+
+  @@unique([hostelId, roomNumber])
+  @@index([hostelId, status])
+}
+
+model HostelBed {
+  id          String             @id @default(cuid())
+  roomId      String
+  bedNumber   String
+  isOccupied  Boolean            @default(false)
+  room        HostelRoom         @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  allocations HostelAllocation[]
+
+  @@unique([roomId, bedNumber])
+}
+
+model HostelAllocation {
+  id          String     @id @default(cuid())
+  hostelId    String
+  roomId      String
+  bedId       String?
+  studentId   String
+  allocatedAt DateTime   @default(now())
+  vacatedAt   DateTime?
+  isActive    Boolean    @default(true)
+  hostel      Hostel     @relation(fields: [hostelId], references: [id], onDelete: Cascade)
+  room        HostelRoom @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  bed         HostelBed? @relation(fields: [bedId], references: [id], onDelete: SetNull)
+  student     User       @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([studentId, isActive])
+  @@index([roomId, isActive])
+}
+
+model HostelAnnouncement {
+  id        String   @id @default(cuid())
+  hostelId  String
+  authorId  String
+  title     String
+  content   String
+  createdAt DateTime @default(now())
+  hostel    Hostel   @relation(fields: [hostelId], references: [id], onDelete: Cascade)
+  author    User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([hostelId, createdAt])
+}
+
+model HostelRoomChangeRequest {
+  id              String           @id @default(cuid())
+  studentId       String
+  currentRoomId   String
+  requestedRoomId String?
+  reason          String
+  status          RoomChangeStatus @default(PENDING)
+  reviewReason    String?
+  reviewedById    String?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  student         User             @relation("RoomChangeStudent", fields: [studentId], references: [id], onDelete: Cascade)
+  currentRoom     HostelRoom       @relation("CurrentRoom", fields: [currentRoomId], references: [id], onDelete: Cascade)
+  requestedRoom   HostelRoom?      @relation("RequestedRoom", fields: [requestedRoomId], references: [id], onDelete: SetNull)
+  reviewedBy      User?            @relation("RoomChangeReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  @@index([studentId, status])
+}
+
+model HostelComplaint {
+  id          String                   @id @default(cuid())
+  hostelId    String
+  roomId      String?
+  studentId   String
+  category    ComplaintCategory
+  priority    ComplaintPriority        @default(MEDIUM)
+  title       String
+  description String
+  photoKey    String?
+  status      ComplaintStatus          @default(OPEN)
+  rating      Int?
+  feedback    String?
+  createdAt   DateTime                 @default(now())
+  updatedAt   DateTime                 @updatedAt
+  hostel      Hostel                   @relation(fields: [hostelId], references: [id], onDelete: Cascade)
+  room        HostelRoom?              @relation(fields: [roomId], references: [id], onDelete: SetNull)
+  student     User                     @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  comments    HostelComplaintComment[]
+
+  @@index([status])
+  @@index([studentId])
+}
+
+model HostelComplaintComment {
+  id          String          @id @default(cuid())
+  complaintId String
+  authorId    String
+  content     String
+  createdAt   DateTime        @default(now())
+  complaint   HostelComplaint @relation(fields: [complaintId], references: [id], onDelete: Cascade)
+  author      User            @relation(fields: [authorId], references: [id], onDelete: Cascade)
+}
+
+model HostelOutpass {
+  id           String        @id @default(cuid())
+  studentId    String
+  hostelId     String
+  fromDate     DateTime
+  toDate       DateTime
+  reason       String
+  status       OutpassStatus @default(PENDING)
+  reviewReason String?
+  reviewedById String?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  student      User          @relation("OutpassStudent", fields: [studentId], references: [id], onDelete: Cascade)
+  hostel       Hostel        @relation(fields: [hostelId], references: [id], onDelete: Cascade)
+  reviewedBy   User?         @relation("OutpassReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  @@index([studentId, status])
+}
+
+model HostelVisitor {
+  id           String    @id @default(cuid())
+  hostelId     String
+  studentId    String
+  visitorName  String
+  phone        String?
+  purpose      String?
+  timeIn       DateTime  @default(now())
+  timeOut      DateTime?
+  recordedById String
+  hostel       Hostel    @relation(fields: [hostelId], references: [id], onDelete: Cascade)
+  student      User      @relation("VisitorStudent", fields: [studentId], references: [id], onDelete: Cascade)
+  recordedBy   User      @relation("VisitorRecorder", fields: [recordedById], references: [id], onDelete: Cascade)
+
+  @@index([hostelId, timeIn])
+}
+
+model HostelMessMenu {
+  id          String    @id @default(cuid())
+  hostelId    String
+  dayOfWeek   DayOfWeek
+  breakfast   String
+  lunch       String
+  snacks      String
+  dinner      String
+  updatedById String
+  updatedAt   DateTime  @updatedAt
+  hostel      Hostel    @relation(fields: [hostelId], references: [id], onDelete: Cascade)
+  updatedBy   User      @relation(fields: [updatedById], references: [id], onDelete: Cascade)
+
+  @@unique([hostelId, dayOfWeek])
 }
