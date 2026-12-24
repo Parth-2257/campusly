@@ -5,6 +5,14 @@ import {
   AttendanceStatus,
   AssignmentSubmissionStatus,
   DoubtStatus,
+  ClubMemberRole,
+  EventStatus,
+  EventRegistrationStatus,
+  LostFoundType,
+  LostFoundStatus,
+  LostFoundClaimStatus,
+  CanteenOrderStatus,
+  CanteenPaymentStatus,
 } from '@prisma/client';
 import { hashPassword } from '../src/utils/password.util.js';
 
@@ -708,6 +716,449 @@ async function main() {
       voteScore: 2,
       answerCount: 0,
       status: DoubtStatus.OPEN,
+    },
+  });
+
+  // ============================================================================
+  // Campus Life: Canteen Staff User, Clubs, Events, Lost & Found, Canteen
+  // ============================================================================
+
+  const canteenStaff = await prisma.user.upsert({
+    where: { email: 'canteen@campusly.local' },
+    update: {
+      passwordHash: defaultPasswordHash,
+      designation: 'Canteen Operations Manager',
+      employeeId: 'EMP-CNT-001',
+    },
+    create: {
+      email: 'canteen@campusly.local',
+      name: 'Ramesh Kulkarni',
+      passwordHash: defaultPasswordHash,
+      role: Role.CANTEEN_STAFF,
+      phone: '+91 98000 00201',
+      bio: 'Manages daily campus canteen kitchen menu and pre-order pickup counter.',
+      designation: 'Canteen Operations Manager',
+      employeeId: 'EMP-CNT-001',
+    },
+  });
+
+  // Clubs
+  const roboticsClub = await prisma.club.upsert({
+    where: { id: 'club-robotics' },
+    update: {},
+    create: {
+      id: 'club-robotics',
+      name: 'Robotics & Automation Club',
+      description:
+        'Hands-on autonomous bots, embedded hardware, ROS2 workshops, and inter-college robotics competitions.',
+      category: 'Technical',
+      createdById: teacher1.id,
+    },
+  });
+
+  const codingClub = await prisma.club.upsert({
+    where: { id: 'club-coding' },
+    update: {},
+    create: {
+      id: 'club-coding',
+      name: 'Campus Hackers & Coding Guild',
+      description:
+        'Weekly algorithm sprints, open-source nights, full-stack hackathons, and peer code reviews.',
+      category: 'Technical',
+      createdById: admin.id,
+    },
+  });
+
+  const photoClub = await prisma.club.upsert({
+    where: { id: 'club-photography' },
+    update: {},
+    create: {
+      id: 'club-photography',
+      name: 'Shutterbug Photography Society',
+      description:
+        'Campus photo walks, darkroom editing workshops, and official coverage for cultural fests.',
+      category: 'Arts & Culture',
+      createdById: teacher3.id,
+    },
+  });
+
+  // Club memberships (including club-level LEADERs)
+  const clubMemberSeeds = [
+    { clubId: roboticsClub.id, userId: student3.id, role: ClubMemberRole.LEADER },
+    { clubId: roboticsClub.id, userId: student1.id, role: ClubMemberRole.MEMBER },
+    { clubId: roboticsClub.id, userId: student4.id, role: ClubMemberRole.MEMBER },
+    { clubId: codingClub.id, userId: student2.id, role: ClubMemberRole.LEADER },
+    { clubId: codingClub.id, userId: student1.id, role: ClubMemberRole.MEMBER },
+    { clubId: codingClub.id, userId: student5.id, role: ClubMemberRole.MEMBER },
+    { clubId: photoClub.id, userId: student4.id, role: ClubMemberRole.LEADER },
+  ];
+  for (const m of clubMemberSeeds) {
+    await prisma.clubMember.upsert({
+      where: { clubId_userId: { clubId: m.clubId, userId: m.userId } },
+      update: {},
+      create: m,
+    });
+  }
+
+  await prisma.clubAnnouncement.upsert({
+    where: { id: 'club-ann-robotics-1' },
+    update: {},
+    create: {
+      id: 'club-ann-robotics-1',
+      clubId: roboticsClub.id,
+      authorId: student3.id,
+      title: 'Line-Follower Bot Build Session This Friday',
+      content:
+        'Bring your ESP32 kits to Robotics Lab 3 at 4:30 PM. Extra IR sensor arrays are available at the club desk.',
+    },
+  });
+
+  await prisma.clubAnnouncement.upsert({
+    where: { id: 'club-ann-coding-1' },
+    update: {},
+    create: {
+      id: 'club-ann-coding-1',
+      clubId: codingClub.id,
+      authorId: student2.id,
+      title: 'Spring Hackathon Team Mixer',
+      content:
+        'Looking for frontend, backend, or UI/UX teammates? Join us Wednesday 5 PM in Auditorium Annex.',
+    },
+  });
+
+  // Events
+  const dayMs = 24 * 60 * 60 * 1000;
+  const event1 = await prisma.event.upsert({
+    where: { id: 'evt-hackathon-2026' },
+    update: {},
+    create: {
+      id: 'evt-hackathon-2026',
+      title: 'Campusly 24-Hour Buildathon',
+      description:
+        'Build practical campus tools with teammates across CSE, ECE, and IT. Mentors and midnight snacks included.',
+      category: 'Hackathon',
+      venue: 'Main Auditorium',
+      startTime: new Date(Date.now() + 2 * dayMs),
+      endTime: new Date(Date.now() + 3 * dayMs),
+      capacity: 60,
+      status: EventStatus.PUBLISHED,
+      clubId: codingClub.id,
+      organizerId: student2.id,
+    },
+  });
+
+  const event2 = await prisma.event.upsert({
+    where: { id: 'evt-ros2-workshop' },
+    update: {},
+    create: {
+      id: 'evt-ros2-workshop',
+      title: 'ROS2 & Autonomous Navigation Workshop',
+      description:
+        'Hands-on lab covering LIDAR mapping, SLAM basics, and simulated differential-drive bots. Limited seats!',
+      category: 'Workshop',
+      venue: 'Robotics Lab 3',
+      startTime: new Date(Date.now() + 4 * dayMs),
+      endTime: new Date(Date.now() + 4 * dayMs + 3 * 60 * 60 * 1000),
+      capacity: 2, // Intentionally small to demonstrate waitlist in seed data
+      status: EventStatus.PUBLISHED,
+      clubId: roboticsClub.id,
+      organizerId: student3.id,
+    },
+  });
+
+  await prisma.event.upsert({
+    where: { id: 'evt-ai-colloquium' },
+    update: {},
+    create: {
+      id: 'evt-ai-colloquium',
+      title: 'Distributed Systems & Edge AI Colloquium',
+      description:
+        'Faculty-led technical talk exploring fault-tolerant inference pipelines on campus clusters.',
+      category: 'Seminar',
+      venue: 'Seminar Hall B',
+      startTime: new Date(Date.now() + 6 * dayMs),
+      endTime: new Date(Date.now() + 6 * dayMs + 2 * 60 * 60 * 1000),
+      capacity: 120,
+      status: EventStatus.PUBLISHED,
+      organizerId: teacher1.id,
+    },
+  });
+
+  await prisma.eventRegistration.upsert({
+    where: { eventId_userId: { eventId: event1.id, userId: student1.id } },
+    update: {},
+    create: {
+      eventId: event1.id,
+      userId: student1.id,
+      status: EventRegistrationStatus.REGISTERED,
+    },
+  });
+
+  await prisma.eventRegistration.upsert({
+    where: { eventId_userId: { eventId: event2.id, userId: student1.id } },
+    update: {},
+    create: {
+      eventId: event2.id,
+      userId: student1.id,
+      status: EventRegistrationStatus.REGISTERED,
+    },
+  });
+
+  await prisma.eventRegistration.upsert({
+    where: { eventId_userId: { eventId: event2.id, userId: student2.id } },
+    update: {},
+    create: {
+      eventId: event2.id,
+      userId: student2.id,
+      status: EventRegistrationStatus.REGISTERED,
+    },
+  });
+
+  await prisma.eventRegistration.upsert({
+    where: { eventId_userId: { eventId: event2.id, userId: student4.id } },
+    update: {},
+    create: {
+      eventId: event2.id,
+      userId: student4.id,
+      status: EventRegistrationStatus.WAITLISTED,
+      waitlistPosition: 1,
+    },
+  });
+
+  // Lost & Found
+  const lf1 = await prisma.lostFoundItem.upsert({
+    where: { id: 'lf-found-calculator' },
+    update: {},
+    create: {
+      id: 'lf-found-calculator',
+      type: LostFoundType.FOUND,
+      title: 'Casio fx-991EX Scientific Calculator',
+      description:
+        'Found near the second-row desks in Block A - 301 right after the 10 AM DBMS lecture. Has a small sticker on the back cover.',
+      category: 'Electronics',
+      location: 'Block A - 301',
+      itemDate: new Date(Date.now() - 1 * dayMs),
+      status: LostFoundStatus.OPEN,
+      expiresAt: new Date(Date.now() + 29 * dayMs),
+      posterId: student2.id,
+    },
+  });
+
+  await prisma.lostFoundItem.upsert({
+    where: { id: 'lf-lost-idcard' },
+    update: {},
+    create: {
+      id: 'lf-lost-idcard',
+      type: LostFoundType.LOST,
+      title: 'Blue Campus Lanyard with Student ID Card',
+      description:
+        'Misplaced between the Central Library reading hall and the Main Canteen around 1:15 PM.',
+      category: 'ID & Cards',
+      location: 'Central Library / Canteen Path',
+      itemDate: new Date(Date.now() - 2 * dayMs),
+      status: LostFoundStatus.OPEN,
+      expiresAt: new Date(Date.now() + 28 * dayMs),
+      posterId: student1.id,
+    },
+  });
+
+  await prisma.lostFoundItem.upsert({
+    where: { id: 'lf-found-bottle' },
+    update: {},
+    create: {
+      id: 'lf-found-bottle',
+      type: LostFoundType.FOUND,
+      title: 'Matte Black Insulated Steel Bottle',
+      description: 'Left beside the Robotics Lab 3 charging bench. Returned to owner.',
+      category: 'Accessories',
+      location: 'Robotics Lab 3',
+      itemDate: new Date(Date.now() - 5 * dayMs),
+      status: LostFoundStatus.RESOLVED,
+      resolvedAt: new Date(Date.now() - 3 * dayMs),
+      expiresAt: new Date(Date.now() + 25 * dayMs),
+      posterId: student3.id,
+    },
+  });
+
+  await prisma.lostFoundClaim.upsert({
+    where: { itemId_claimantId: { itemId: lf1.id, claimantId: student1.id } },
+    update: {},
+    create: {
+      itemId: lf1.id,
+      claimantId: student1.id,
+      message: 'That might be mine—it has a blue hexagon sticker on the slide cover.',
+      contactNote: 'Usually outside Lab 2 after 2 PM',
+      status: LostFoundClaimStatus.PENDING,
+    },
+  });
+
+  // Canteen Categories, Menu Items & Sample Orders
+  const catMeals = await prisma.canteenCategory.upsert({
+    where: { id: 'cnt-cat-meals' },
+    update: {},
+    create: {
+      id: 'cnt-cat-meals',
+      name: 'Hot Meals & Bowls',
+      description: 'Freshly cooked campus lunch specials',
+      sortOrder: 1,
+    },
+  });
+
+  const catSnacks = await prisma.canteenCategory.upsert({
+    where: { id: 'cnt-cat-snacks' },
+    update: {},
+    create: {
+      id: 'cnt-cat-snacks',
+      name: 'Quick Snacks & Wraps',
+      description: 'Grab-and-go sandwiches, rolls, and chaat',
+      sortOrder: 2,
+    },
+  });
+
+  const catBeverages = await prisma.canteenCategory.upsert({
+    where: { id: 'cnt-cat-beverages' },
+    update: {},
+    create: {
+      id: 'cnt-cat-beverages',
+      name: 'Beverages',
+      description: 'Filter coffee, masala chai, and fresh coolers',
+      sortOrder: 3,
+    },
+  });
+
+  const itemDosa = await prisma.canteenMenuItem.upsert({
+    where: { id: 'cnt-item-dosa' },
+    update: {},
+    create: {
+      id: 'cnt-item-dosa',
+      categoryId: catMeals.id,
+      name: 'Crispy Masala Dosa',
+      description: 'Served with coconut chutney and hot sambar.',
+      price: 65,
+      isVeg: true,
+      isAvailable: true,
+      dailyStockLimit: 40,
+    },
+  });
+
+  const itemChickenRoll = await prisma.canteenMenuItem.upsert({
+    where: { id: 'cnt-item-chicken-roll' },
+    update: {},
+    create: {
+      id: 'cnt-item-chicken-roll',
+      categoryId: catSnacks.id,
+      name: 'Smoked Chicken Kathi Roll',
+      description: 'Chargrilled chicken tikka wrapped in flaky paratha with mint mayo.',
+      price: 95,
+      isVeg: false,
+      isAvailable: true,
+      dailyStockLimit: 30,
+    },
+  });
+
+  const itemPaneerSandwich = await prisma.canteenMenuItem.upsert({
+    where: { id: 'cnt-item-paneer-sandwich' },
+    update: {},
+    create: {
+      id: 'cnt-item-paneer-sandwich',
+      categoryId: catSnacks.id,
+      name: 'Grilled Paneer Tikka Sandwich',
+      description: 'Multigrain toast stuffed with spiced cottage cheese and peppers.',
+      price: 75,
+      isVeg: true,
+      isAvailable: true,
+      dailyStockLimit: 35,
+    },
+  });
+
+  const itemColdCoffee = await prisma.canteenMenuItem.upsert({
+    where: { id: 'cnt-item-cold-coffee' },
+    update: {},
+    create: {
+      id: 'cnt-item-cold-coffee',
+      categoryId: catBeverages.id,
+      name: 'Iced Campus Cold Coffee',
+      description: 'Double-shot espresso blended with chilled milk.',
+      price: 55,
+      isVeg: true,
+      isAvailable: true,
+      dailyStockLimit: 50,
+    },
+  });
+
+  await prisma.canteenOrder.upsert({
+    where: { id: 'cnt-order-seed-1' },
+    update: {},
+    create: {
+      id: 'cnt-order-seed-1',
+      orderNumber: 'ORD-SEED01',
+      studentId: student1.id,
+      status: CanteenOrderStatus.READY,
+      pickupSlot: '12:30 - 12:45',
+      pickupDate: new Date(),
+      notes: 'Less spicy chutney please',
+      totalAmount: 120,
+      paymentMethod: 'PAY_AT_COUNTER',
+      paymentStatus: CanteenPaymentStatus.PAY_AT_COUNTER,
+      preparingAt: new Date(Date.now() - 15 * 60 * 1000),
+      readyAt: new Date(Date.now() - 5 * 60 * 1000),
+      updatedById: canteenStaff.id,
+      items: {
+        create: [
+          {
+            menuItemId: itemDosa.id,
+            itemName: itemDosa.name,
+            unitPrice: itemDosa.price,
+            quantity: 1,
+            subtotal: 65,
+          },
+          {
+            menuItemId: itemColdCoffee.id,
+            itemName: itemColdCoffee.name,
+            unitPrice: itemColdCoffee.price,
+            quantity: 1,
+            subtotal: 55,
+          },
+        ],
+      },
+    },
+  });
+
+  await prisma.canteenOrder.upsert({
+    where: { id: 'cnt-order-seed-2' },
+    update: {},
+    create: {
+      id: 'cnt-order-seed-2',
+      orderNumber: 'ORD-SEED02',
+      studentId: student2.id,
+      status: CanteenOrderStatus.COLLECTED,
+      pickupSlot: '10:30 - 10:45',
+      pickupDate: new Date(),
+      totalAmount: 170,
+      paymentMethod: 'PAY_AT_COUNTER',
+      paymentStatus: CanteenPaymentStatus.PAID,
+      preparingAt: new Date(Date.now() - 90 * 60 * 1000),
+      readyAt: new Date(Date.now() - 80 * 60 * 1000),
+      collectedAt: new Date(Date.now() - 75 * 60 * 1000),
+      updatedById: canteenStaff.id,
+      items: {
+        create: [
+          {
+            menuItemId: itemChickenRoll.id,
+            itemName: itemChickenRoll.name,
+            unitPrice: itemChickenRoll.price,
+            quantity: 1,
+            subtotal: 95,
+          },
+          {
+            menuItemId: itemPaneerSandwich.id,
+            itemName: itemPaneerSandwich.name,
+            unitPrice: itemPaneerSandwich.price,
+            quantity: 1,
+            subtotal: 75,
+          },
+        ],
+      },
     },
   });
 

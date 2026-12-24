@@ -6,6 +6,10 @@ import adminRouter from './admin/admin.routes.js';
 import assignmentsRouter from './assignments/assignments.routes.js';
 import notesRouter from './notes/notes.routes.js';
 import doubtsRouter from './doubts/doubts.routes.js';
+import clubsRouter from './clubs/clubs.routes.js';
+import eventsRouter from './events/events.routes.js';
+import lostFoundRouter from './lostfound/lostfound.routes.js';
+import canteenRouter from './canteen/canteen.routes.js';
 
 const router = Router();
 
@@ -16,5 +20,9 @@ router.use('/admin', adminRouter);
 router.use('/assignments', assignmentsRouter);
 router.use('/notes', notesRouter);
 router.use('/doubts', doubtsRouter);
+router.use('/clubs', clubsRouter);
+router.use('/events', eventsRouter);
+router.use('/lostfound', lostFoundRouter);
+router.use('/canteen', canteenRouter);
 
 export default router;
