@@ -1,8 +1,11 @@
 import { Link, NavLink } from 'react-router-dom';
 import {
+  BookOpen,
   CalendarDays,
   ClipboardCheck,
+  FileText,
   Home,
+  MessageSquare,
   Moon,
   ShieldCheck,
   Sun,
@@ -22,6 +25,9 @@ const baseNavItems = [
   { to: '/', label: 'Overview', icon: Home, end: true },
   { to: '/timetable', label: 'Timetable', icon: CalendarDays },
   { to: '/attendance', label: 'Attendance', icon: ClipboardCheck },
+  { to: '/assignments', label: 'Assignments', icon: FileText },
+  { to: '/notes', label: 'Notes', icon: BookOpen },
+  { to: '/doubts', label: 'Doubts', icon: MessageSquare },
   { to: '/profile', label: 'Profile', icon: UserCircle },
 ];
 
