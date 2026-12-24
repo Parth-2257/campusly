@@ -85,6 +85,38 @@ export const DOUBT_IMAGE_POLICY: UploadPolicy = {
   label: 'image (PNG, JPG, WebP, or GIF)',
 };
 
+export const CLUB_LOGO_POLICY: UploadPolicy = {
+  folder: 'clubs',
+  maxBytes: 5 * 1024 * 1024, // 5 MB
+  allowedMimeTypes: ['image/png', 'image/jpeg', 'image/webp', 'image/gif'],
+  allowedExtensions: ['.png', '.jpg', '.jpeg', '.webp', '.gif'],
+  label: 'image (PNG, JPG, WebP, or GIF)',
+};
+
+export const EVENT_BANNER_POLICY: UploadPolicy = {
+  folder: 'events',
+  maxBytes: 5 * 1024 * 1024, // 5 MB
+  allowedMimeTypes: ['image/png', 'image/jpeg', 'image/webp', 'image/gif'],
+  allowedExtensions: ['.png', '.jpg', '.jpeg', '.webp', '.gif'],
+  label: 'image (PNG, JPG, WebP, or GIF)',
+};
+
+export const LOST_FOUND_IMAGE_POLICY: UploadPolicy = {
+  folder: 'lostfound',
+  maxBytes: 5 * 1024 * 1024, // 5 MB
+  allowedMimeTypes: ['image/png', 'image/jpeg', 'image/webp', 'image/gif'],
+  allowedExtensions: ['.png', '.jpg', '.jpeg', '.webp', '.gif'],
+  label: 'image (PNG, JPG, WebP, or GIF)',
+};
+
+export const CANTEEN_IMAGE_POLICY: UploadPolicy = {
+  folder: 'canteen',
+  maxBytes: 5 * 1024 * 1024, // 5 MB
+  allowedMimeTypes: ['image/png', 'image/jpeg', 'image/webp', 'image/gif'],
+  allowedExtensions: ['.png', '.jpg', '.jpeg', '.webp', '.gif'],
+  label: 'image (PNG, JPG, WebP, or GIF)',
+};
+
 export interface StoredFileMeta {
   url: string;
   name: string;
@@ -175,6 +207,69 @@ export function createSingleUploadMiddleware(fieldName: string, policy: UploadPo
               `File exceeds maximum allowed size of ${maxMb} MB.`,
               400,
               'FILE_TOO_LARGE',
+            ),
+          );
+          return;
+        }
+        next(new AppError(err.message, 400, 'UPLOAD_ERROR'));
+        return;
+      }
+      next(err);
+    });
+  };
+}
+
+export function createMultiUploadMiddleware(
+  fieldName: string,
+  policy: UploadPolicy,
+  maxFiles: number,
+) {
+  const upload = multer({
+    storage: multer.memoryStorage(),
+    limits: { fileSize: policy.maxBytes, files: maxFiles },
+    fileFilter: (_req, file, cb) => {
+      const ext = path.extname(file.originalname).toLowerCase();
+      if (
+        !policy.allowedExtensions.includes(ext) ||
+        !policy.allowedMimeTypes.includes(file.mimetype)
+      ) {
+        cb(
+          new AppError(
+            `Unsupported file type. Allowed: ${policy.label}.`,
+            400,
+            'INVALID_FILE_TYPE',
+          ),
+        );
+        return;
+      }
+      cb(null, true);
+    },
+  });
+
+  return (req: Request, res: Response, next: NextFunction): void => {
+    upload.array(fieldName, maxFiles)(req, res, (err: unknown) => {
+      if (!err) {
+        next();
+        return;
+      }
+      if (err instanceof multer.MulterError) {
+        if (err.code === 'LIMIT_FILE_SIZE') {
+          const maxMb = Math.round((policy.maxBytes / (1024 * 1024)) * 10) / 10;
+          next(
+            new AppError(
+              `File exceeds maximum allowed size of ${maxMb} MB.`,
+              400,
+              'FILE_TOO_LARGE',
+            ),
+          );
+          return;
+        }
+        if (err.code === 'LIMIT_FILE_COUNT' || err.code === 'LIMIT_UNEXPECTED_FILE') {
+          next(
+            new AppError(
+              `Maximum ${maxFiles} files allowed for "${fieldName}".`,
+              400,
+              'TOO_MANY_FILES',
             ),
           );
           return;

@@ -31,8 +31,12 @@ export function initSocket(httpServer: HttpServer): SocketIOServer {
 
   io.on('connection', (socket) => {
     const userId = socket.data.user?.id;
+    const role = socket.data.user?.role;
     if (typeof userId === 'string' && userId.length > 0) {
       void socket.join(`user:${userId}`);
+    }
+    if (role === 'CANTEEN_STAFF' || role === 'ADMIN') {
+      void socket.join('canteen:staff');
     }
 
     socket.on('attendance:join', (sessionId: unknown) => {
@@ -66,4 +70,14 @@ export function emitAttendanceUpdate(sessionId: string, event: string, payload: 
 export function emitUserNotification(userId: string, event: string, payload: unknown): void {
   if (!io) return;
   io.to(`user:${userId}`).emit(event, payload);
+}
+
+export function emitEventBroadcast(event: string, payload: unknown): void {
+  if (!io) return;
+  io.emit(event, payload);
+}
+
+export function emitCanteenStaffUpdate(event: string, payload: unknown): void {
+  if (!io) return;
+  io.to('canteen:staff').emit(event, payload);
 }
