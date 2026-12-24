@@ -1,4 +1,4 @@
-import webpush from 'web-push';
+import * as webpush from 'web-push';
 import type { Prisma } from '@prisma/client';
 import { prisma } from '../../config/db.js';
 import { emitUserNotification } from '../../config/socket.js';
