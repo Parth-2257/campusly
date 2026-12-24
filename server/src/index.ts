@@ -8,6 +8,7 @@ import { swaggerSpec } from './config/swagger.js';
 import { initSocket } from './config/socket.js';
 import { errorHandler, notFoundHandler } from './middleware/error.middleware.js';
 import { sendSuccess } from './utils/apiResponse.js';
+import { startLibraryCron } from './modules/library/library.service.js';
 
 const app = express();
 const server = http.createServer(app);
@@ -27,6 +28,7 @@ app.use(notFoundHandler);
 app.use(errorHandler);
 
 initSocket(server);
+startLibraryCron();
 
 server.listen(port, () => {
   console.log(`Server listening on http://localhost:${port}`);

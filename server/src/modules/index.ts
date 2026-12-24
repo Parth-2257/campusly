@@ -12,6 +12,8 @@ import lostFoundRouter from './lostfound/lostfound.routes.js';
 import canteenRouter from './canteen/canteen.routes.js';
 import notificationsRouter from './notifications/notifications.routes.js';
 import chatRouter from './chat/chat.routes.js';
+import libraryRouter from './library/library.routes.js';
+import hostelRouter from './hostel/hostel.routes.js';
 
 const router = Router();
 
@@ -28,5 +30,7 @@ router.use('/lostfound', lostFoundRouter);
 router.use('/canteen', canteenRouter);
 router.use('/notifications', notificationsRouter);
 router.use('/chat', chatRouter);
+router.use('/library', libraryRouter);
+router.use('/hostel', hostelRouter);
 
 export default router;
