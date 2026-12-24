@@ -551,9 +551,7 @@ export default function InterviewsPage() {
 
                     {b.feedback && (
                       <div className="rounded-xl bg-emerald-50/70 p-3 text-xs text-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-200">
-                        <p className="font-semibold">
-                          Feedback Score: {b.feedback.overallScore}/5
-                        </p>
+                        <p className="font-semibold">Feedback Score: {b.feedback.overallScore}/5</p>
                         <p className="mt-1 line-clamp-2">{b.feedback.comments}</p>
                       </div>
                     )}

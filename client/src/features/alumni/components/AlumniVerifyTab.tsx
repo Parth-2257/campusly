@@ -11,9 +11,10 @@ export default function AlumniVerifyTab() {
   const [search, setSearch] = useState('');
   const [verifiedFilter, setVerifiedFilter] = useState<'' | 'false' | 'true'>('false');
   const [page, setPage] = useState(1);
-  const [target, setTarget] = useState<{ profile: AlumniProfileItem; nextVerified: boolean } | null>(
-    null,
-  );
+  const [target, setTarget] = useState<{
+    profile: AlumniProfileItem;
+    nextVerified: boolean;
+  } | null>(null);
 
   const { data, isLoading } = useQuery({
     queryKey: ['alumni', 'admin', 'profiles', search, verifiedFilter, page],

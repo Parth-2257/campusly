@@ -1,10 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-  InterviewBookingStatus,
-  InterviewSlotStatus,
-  InterviewTopic,
-  Role,
-} from '@prisma/client';
+import { InterviewBookingStatus, InterviewSlotStatus, InterviewTopic, Role } from '@prisma/client';
 import type { NextFunction, Request, Response } from 'express';
 import { requireRole } from '../../middleware/auth.middleware.js';
 
@@ -132,12 +127,12 @@ describe('interviews cancel and reschedule cut-off enforcement', () => {
       student: { id: 'stu-1', name: 'Aarav' },
     });
 
-    await expect(cancelBooking(student, 'book-1', { reason: 'Late conflict' })).rejects.toMatchObject(
-      {
-        statusCode: 400,
-        code: 'CUTOFF_WINDOW_PASSED',
-      },
-    );
+    await expect(
+      cancelBooking(student, 'book-1', { reason: 'Late conflict' }),
+    ).rejects.toMatchObject({
+      statusCode: 400,
+      code: 'CUTOFF_WINDOW_PASSED',
+    });
   });
 
   it('blocks reschedule inside the cut-off window', async () => {

@@ -87,9 +87,9 @@ export async function getMeta(authUser: AuthUser) {
   const locations = Array.from(new Set(verifiedProfiles.map((p) => p.location))).sort((a, b) =>
     a.localeCompare(b),
   );
-  const graduationYears = Array.from(
-    new Set(verifiedProfiles.map((p) => p.graduationYear)),
-  ).sort((a, b) => b - a);
+  const graduationYears = Array.from(new Set(verifiedProfiles.map((p) => p.graduationYear))).sort(
+    (a, b) => b - a,
+  );
 
   return {
     departments,
@@ -567,18 +567,23 @@ export async function respondToMentorshipRequest(
     throw new AppError('Only the recipient alumnus can respond to this request', 403, 'FORBIDDEN');
   }
   if (existing.status !== MentorshipRequestStatus.PENDING) {
-    throw new AppError('This mentorship request has already been processed', 400, 'ALREADY_RESPONDED');
+    throw new AppError(
+      'This mentorship request has already been processed',
+      400,
+      'ALREADY_RESPONDED',
+    );
   }
 
   const nextStatus =
-    input.action === 'ACCEPT'
-      ? MentorshipRequestStatus.ACCEPTED
-      : MentorshipRequestStatus.DECLINED;
+    input.action === 'ACCEPT' ? MentorshipRequestStatus.ACCEPTED : MentorshipRequestStatus.DECLINED;
 
   let conversationId: string | null = null;
   if (nextStatus === MentorshipRequestStatus.ACCEPTED) {
     try {
-      const conversation = await createOrGetDirectConversation(existing.alumniId, existing.studentId);
+      const conversation = await createOrGetDirectConversation(
+        existing.alumniId,
+        existing.studentId,
+      );
       conversationId = conversation.id;
     } catch {
       conversationId = null;

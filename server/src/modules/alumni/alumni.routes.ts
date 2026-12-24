@@ -45,11 +45,7 @@ router.get('/meta', controller.getMeta);
  */
 router.get('/directory', validate({ query: listDirectoryQuerySchema }), controller.listDirectory);
 
-router.get(
-  '/profile/me',
-  requireRole(Role.ALUMNI, Role.ADMIN),
-  controller.getMyProfile,
-);
+router.get('/profile/me', requireRole(Role.ALUMNI, Role.ADMIN), controller.getMyProfile);
 
 router.put(
   '/profile/me',
@@ -105,11 +101,7 @@ router.get(
   controller.listMyMentorshipRequests,
 );
 
-router.get(
-  '/dashboard',
-  requireRole(Role.ALUMNI, Role.ADMIN),
-  controller.getAlumniDashboard,
-);
+router.get('/dashboard', requireRole(Role.ALUMNI, Role.ADMIN), controller.getAlumniDashboard);
 
 router.patch(
   '/mentorship/requests/:id/respond',

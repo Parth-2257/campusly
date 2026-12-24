@@ -361,11 +361,7 @@ export async function updateSlot(authUser: AuthUser, slotId: string, input: Upda
     throw new AppError('You can only update your own interview slots', 403, 'FORBIDDEN');
   }
   if (existing.status !== InterviewSlotStatus.OPEN) {
-    throw new AppError(
-      'Only open unbooked slots can be edited directly',
-      400,
-      'SLOT_NOT_EDITABLE',
-    );
+    throw new AppError('Only open unbooked slots can be edited directly', 400, 'SLOT_NOT_EDITABLE');
   }
 
   const nextStart = input.startTime ? new Date(input.startTime) : existing.startTime;
@@ -460,10 +456,18 @@ export async function createBooking(authUser: AuthUser, input: CreateBookingInpu
       throw new AppError('Mentor account is inactive', 400, 'MENTOR_INACTIVE');
     }
     if (slot.mentorId === authUser.id) {
-      throw new AppError('You cannot book your own interview slot', 400, 'SELF_BOOKING_NOT_ALLOWED');
+      throw new AppError(
+        'You cannot book your own interview slot',
+        400,
+        'SELF_BOOKING_NOT_ALLOWED',
+      );
     }
     if (slot.status !== InterviewSlotStatus.OPEN) {
-      throw new AppError('This interview slot is already booked or unavailable', 409, 'SLOT_ALREADY_BOOKED');
+      throw new AppError(
+        'This interview slot is already booked or unavailable',
+        409,
+        'SLOT_ALREADY_BOOKED',
+      );
     }
     if (slot.startTime.getTime() <= now.getTime()) {
       throw new AppError('Cannot book a slot that has already started', 400, 'SLOT_EXPIRED');
@@ -508,7 +512,11 @@ export async function createBooking(authUser: AuthUser, input: CreateBookingInpu
       data: { status: InterviewSlotStatus.BOOKED },
     });
     if (claimed.count !== 1) {
-      throw new AppError('This interview slot was just booked by someone else', 409, 'SLOT_ALREADY_BOOKED');
+      throw new AppError(
+        'This interview slot was just booked by someone else',
+        409,
+        'SLOT_ALREADY_BOOKED',
+      );
     }
 
     return tx.interviewBooking.create({
@@ -604,7 +612,8 @@ export async function getMentorDashboard(authUser: AuthUser) {
     (b) =>
       !b.feedback &&
       (b.status === InterviewBookingStatus.COMPLETED ||
-        (b.status === InterviewBookingStatus.BOOKED && b.slot.startTime.getTime() <= now.getTime())),
+        (b.status === InterviewBookingStatus.BOOKED &&
+          b.slot.startTime.getTime() <= now.getTime())),
   );
 
   return {
@@ -767,7 +776,11 @@ export async function rescheduleBooking(
       throw new AppError('Target mentor account is inactive', 400, 'MENTOR_INACTIVE');
     }
     if (newSlot.status !== InterviewSlotStatus.OPEN) {
-      throw new AppError('Target slot is already booked or unavailable', 409, 'SLOT_ALREADY_BOOKED');
+      throw new AppError(
+        'Target slot is already booked or unavailable',
+        409,
+        'SLOT_ALREADY_BOOKED',
+      );
     }
     if (newSlot.startTime.getTime() <= now.getTime()) {
       throw new AppError('Target slot must be in the future', 400, 'SLOT_EXPIRED');
@@ -862,7 +875,11 @@ export async function updateBookingByMentor(
     throw new AppError('Interview booking not found', 404, 'BOOKING_NOT_FOUND');
   }
   if (existing.mentorId !== authUser.id && authUser.role !== Role.ADMIN) {
-    throw new AppError('Only the assigned mentor or admin can update this session', 403, 'FORBIDDEN');
+    throw new AppError(
+      'Only the assigned mentor or admin can update this session',
+      403,
+      'FORBIDDEN',
+    );
   }
   if (existing.status === InterviewBookingStatus.CANCELLED) {
     throw new AppError('Cancelled bookings cannot be modified', 400, 'BOOKING_CANCELLED');
@@ -918,11 +935,7 @@ export async function submitFeedback(
     throw new AppError('Cannot submit feedback for a cancelled booking', 400, 'BOOKING_CANCELLED');
   }
 
-  const overallScore = computeOverallScore(
-    input.communication,
-    input.technical,
-    input.confidence,
-  );
+  const overallScore = computeOverallScore(input.communication, input.technical, input.confidence);
 
   const feedback = await prisma.$transaction(async (tx) => {
     if (booking.status === InterviewBookingStatus.BOOKED) {
@@ -1019,7 +1032,9 @@ export async function getMyFeedbackProgress(authUser: AuthUser) {
       avgOverall: avg((i) => i.overallScore),
       latestScore: latest?.overallScore ?? null,
       scoreDelta:
-        latest && previous ? Number((latest.overallScore - previous.overallScore).toFixed(2)) : null,
+        latest && previous
+          ? Number((latest.overallScore - previous.overallScore).toFixed(2))
+          : null,
     },
   };
 }

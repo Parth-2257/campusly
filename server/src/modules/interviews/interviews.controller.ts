@@ -51,10 +51,7 @@ export async function listSlots(req: Request, res: Response, next: NextFunction)
 
 export async function createSlot(req: Request, res: Response, next: NextFunction) {
   try {
-    const data = await interviewsService.createSlot(
-      getAuthUser(req),
-      req.body as CreateSlotInput,
-    );
+    const data = await interviewsService.createSlot(getAuthUser(req), req.body as CreateSlotInput);
     sendSuccess(res, { statusCode: 201, message: 'Interview slot created', data });
   } catch (err) {
     next(err);

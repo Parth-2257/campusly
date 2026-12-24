@@ -248,8 +248,8 @@ export default function AlumniPage() {
             Alumni Directory &amp; Mentorship
           </h1>
           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-            Connect with verified Campusly alumni for 1-on-1 mentorship, referrals, career tips,
-            and mock interviews.
+            Connect with verified Campusly alumni for 1-on-1 mentorship, referrals, career tips, and
+            mock interviews.
           </p>
         </div>
         {canPublishPost && (
@@ -768,7 +768,11 @@ export default function AlumniPage() {
                   <div className="flex justify-end gap-2 border-t border-slate-100 pt-3 dark:border-slate-800">
                     {req.status === 'ACCEPTED' && (
                       <Link
-                        to={req.conversationId ? `/chat?conversationId=${req.conversationId}` : '/chat'}
+                        to={
+                          req.conversationId
+                            ? `/chat?conversationId=${req.conversationId}`
+                            : '/chat'
+                        }
                         className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-emerald-700"
                       >
                         <MessageCircle className="h-3.5 w-3.5" />

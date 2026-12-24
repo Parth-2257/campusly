@@ -147,9 +147,7 @@ export async function cancelMentorshipRequest(req: Request, res: Response, next:
 
 export async function listPosts(req: Request, res: Response, next: NextFunction) {
   try {
-    const data = await alumniService.listAlumniPosts(
-      req.query as unknown as ListAlumniPostsQuery,
-    );
+    const data = await alumniService.listAlumniPosts(req.query as unknown as ListAlumniPostsQuery);
     sendSuccess(res, { data });
   } catch (err) {
     next(err);
