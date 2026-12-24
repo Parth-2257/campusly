@@ -8,6 +8,7 @@ import {
   ClipboardCheck,
   FileSpreadsheet,
   FileText,
+  GraduationCap,
   Home,
   MessageCircle,
   MessageSquare,
@@ -18,6 +19,7 @@ import {
   UserCircle,
   Users,
   UtensilsCrossed,
+  Video,
   X,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
@@ -44,6 +46,8 @@ const baseNavItems = [
   { to: '/hostel', label: 'Hostel', icon: Home },
   { to: '/placements', label: 'Placements', icon: Briefcase },
   { to: '/resumes', label: 'Resume Builder', icon: FileSpreadsheet },
+  { to: '/interviews', label: 'Mock Interviews', icon: Video },
+  { to: '/alumni', label: 'Alumni', icon: GraduationCap },
   { to: '/chat', label: 'Chat', icon: MessageCircle },
   { to: '/notifications', label: 'Notifications', icon: Bell },
   { to: '/profile', label: 'Profile', icon: UserCircle },

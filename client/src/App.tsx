@@ -7,12 +7,14 @@ import {
   ClipboardCheck,
   FileSpreadsheet,
   FileText,
+  GraduationCap,
   MessageSquare,
   PackageSearch,
   ShieldCheck,
   UserCircle,
   Users,
   UtensilsCrossed,
+  Video,
 } from 'lucide-react';
 import DashboardLayout from './components/layout/DashboardLayout';
 import TimetablePage from './features/timetable/TimetablePage';
@@ -32,6 +34,8 @@ import LibraryPage from './features/library/LibraryPage';
 import HostelPage from './features/hostel/HostelPage';
 import PlacementsPage from './features/placements/PlacementsPage';
 import ResumesPage from './features/resumes/ResumesPage';
+import InterviewsPage from './features/interviews/InterviewsPage';
+import AlumniPage from './features/alumni/AlumniPage';
 import ChatPage from './features/chat/ChatPage';
 import NotificationsPage from './features/notifications/NotificationsPage';
 
@@ -197,6 +201,32 @@ function OverviewPage() {
         </Link>
 
         <Link
+          to="/interviews"
+          className="group rounded-2xl border border-slate-200 bg-white p-6 transition-all hover:border-indigo-300 hover:shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:hover:border-indigo-700"
+        >
+          <Video className="h-8 w-8 text-indigo-600 dark:text-indigo-400" />
+          <h2 className="mt-4 text-lg font-semibold text-slate-900 group-hover:text-indigo-600 dark:text-white">
+            Mock Interviews
+          </h2>
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+            Book HR, Technical, Aptitude, and GD practice sessions with mentors and track feedback.
+          </p>
+        </Link>
+
+        <Link
+          to="/alumni"
+          className="group rounded-2xl border border-slate-200 bg-white p-6 transition-all hover:border-indigo-300 hover:shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:hover:border-indigo-700"
+        >
+          <GraduationCap className="h-8 w-8 text-indigo-600 dark:text-indigo-400" />
+          <h2 className="mt-4 text-lg font-semibold text-slate-900 group-hover:text-indigo-600 dark:text-white">
+            Alumni &amp; Mentorship
+          </h2>
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+            Explore verified alumni profiles, request 1-on-1 mentorship, and browse referrals.
+          </p>
+        </Link>
+
+        <Link
           to="/profile"
           className="group rounded-2xl border border-slate-200 bg-white p-6 transition-all hover:border-indigo-300 hover:shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:hover:border-indigo-700"
         >
@@ -245,6 +275,8 @@ export default function App() {
         <Route path="/hostel" element={<HostelPage />} />
         <Route path="/placements" element={<PlacementsPage />} />
         <Route path="/resumes" element={<ResumesPage />} />
+        <Route path="/interviews" element={<InterviewsPage />} />
+        <Route path="/alumni" element={<AlumniPage />} />
         <Route path="/chat" element={<ChatPage />} />
         <Route path="/notifications" element={<NotificationsPage />} />
         <Route path="/profile" element={<ProfilePage />} />

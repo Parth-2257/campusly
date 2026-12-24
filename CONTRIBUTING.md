@@ -76,8 +76,8 @@ Fill in your team name in the **Owner Team** column before starting work.
 | `hostel`             | Phase 3 | `server/src/modules/hostel`        | `client/src/features/hostel`        |            |
 | `placements`         | Phase 3 | `server/src/modules/placements`    | `client/src/features/placements`    | Placements |
 | `resume`             | Phase 3 | `server/src/modules/resumes`       | `client/src/features/resumes`       | Resume     |
-| `interviews`         | Phase 3 | `server/src/modules/interviews`    | `client/src/features/interviews`    |            |
-| `alumni`             | Phase 3 | `server/src/modules/alumni`        | `client/src/features/alumni`        |            |
+| `interviews`         | Phase 3 | `server/src/modules/interviews`    | `client/src/features/interviews`    | Rach       |
+| `alumni`             | Phase 3 | `server/src/modules/alumni`        | `client/src/features/alumni`        | Rach       |
 | `marketplace`        | Phase 3 | `server/src/modules/marketplace`   | `client/src/features/marketplace`   |            |
 | `carpooling`         | Phase 3 | `server/src/modules/carpooling`    | `client/src/features/carpooling`    |            |
 | `feedback`           | Phase 3 | `server/src/modules/feedback`      | `client/src/features/feedback`      |            |
