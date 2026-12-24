@@ -20,6 +20,11 @@ import {
   PlacementPostingStatus,
   PlacementApplicationStatus,
   ResumeTemplate,
+  InterviewTopic,
+  InterviewSlotStatus,
+  InterviewBookingStatus,
+  MentorshipRequestStatus,
+  AlumniPostType,
 } from '@prisma/client';
 import { hashPassword } from '../src/utils/password.util.js';
 
@@ -1638,6 +1643,425 @@ async function main() {
       coverNote: 'Passionate about Verilog, DSP, and RTOS bring-up.',
       status: PlacementApplicationStatus.SELECTED,
       offeredPackageLpa: 14.5,
+    },
+  });
+
+  // ============================================================================
+  // Alumni Directory & Mentorship + Mock Interviews
+  // ============================================================================
+
+  const alumni1 = await prisma.user.upsert({
+    where: { email: 'rohan.kapoor@campusly.local' },
+    update: {
+      passwordHash: defaultPasswordHash,
+      designation: 'Senior Software Engineer @ Google',
+    },
+    create: {
+      email: 'rohan.kapoor@campusly.local',
+      name: 'Rohan Kapoor',
+      passwordHash: defaultPasswordHash,
+      role: Role.ALUMNI,
+      departmentId: cse.id,
+      phone: '+91 98222 00001',
+      bio: 'Class of 2021 CSE alumnus working on distributed cloud systems at Google.',
+      designation: 'Senior Software Engineer @ Google',
+    },
+  });
+
+  const alumni2 = await prisma.user.upsert({
+    where: { email: 'sneha.iyer@campusly.local' },
+    update: {
+      passwordHash: defaultPasswordHash,
+      designation: 'Product Manager @ Microsoft',
+    },
+    create: {
+      email: 'sneha.iyer@campusly.local',
+      name: 'Sneha Iyer',
+      passwordHash: defaultPasswordHash,
+      role: Role.ALUMNI,
+      departmentId: ece.id,
+      phone: '+91 98222 00002',
+      bio: 'Class of 2022 ECE alumna helping students with PM & tech interviews.',
+      designation: 'Product Manager @ Microsoft',
+    },
+  });
+
+  const alumniUnverified = await prisma.user.upsert({
+    where: { email: 'vikram.joshi@campusly.local' },
+    update: {
+      passwordHash: defaultPasswordHash,
+      designation: 'Software Engineer II @ Flipkart',
+    },
+    create: {
+      email: 'vikram.joshi@campusly.local',
+      name: 'Vikram Joshi',
+      passwordHash: defaultPasswordHash,
+      role: Role.ALUMNI,
+      departmentId: it.id,
+      phone: '+91 98222 00003',
+      bio: 'Class of 2023 IT alumnus working on payments infrastructure.',
+      designation: 'Software Engineer II @ Flipkart',
+    },
+  });
+
+  await prisma.alumniProfile.upsert({
+    where: { userId: alumni1.id },
+    update: {},
+    create: {
+      id: 'alumni-prof-rohan',
+      userId: alumni1.id,
+      graduationYear: 2021,
+      departmentId: cse.id,
+      company: 'Google',
+      jobRole: 'Senior Software Engineer',
+      location: 'Bengaluru',
+      skills: ['System Design', 'Go', 'Distributed Systems', 'Kubernetes'],
+      bio: 'Happy to mentor CSE/IT students on backend architecture, DSA, and cloud careers.',
+      linkedinUrl: 'https://linkedin.com/in/rohan-kapoor-demo',
+      openToMentoring: true,
+      isVerified: true,
+      verifiedById: admin.id,
+      verifiedAt: new Date(Date.now() - 10 * 24 * 60 * 60 * 1000),
+    },
+  });
+
+  await prisma.alumniProfile.upsert({
+    where: { userId: alumni2.id },
+    update: {},
+    create: {
+      id: 'alumni-prof-sneha',
+      userId: alumni2.id,
+      graduationYear: 2022,
+      departmentId: ece.id,
+      company: 'Microsoft',
+      jobRole: 'Product Manager',
+      location: 'Hyderabad',
+      skills: ['Product Strategy', 'SQL', 'A/B Testing', 'Resume Review'],
+      bio: 'Mentor for product thinking, behavioral interviews, and engineering-to-PM transitions.',
+      linkedinUrl: 'https://linkedin.com/in/sneha-iyer-demo',
+      openToMentoring: true,
+      isVerified: true,
+      verifiedById: admin.id,
+      verifiedAt: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000),
+    },
+  });
+
+  await prisma.alumniProfile.upsert({
+    where: { userId: alumniUnverified.id },
+    update: {},
+    create: {
+      id: 'alumni-prof-vikram',
+      userId: alumniUnverified.id,
+      graduationYear: 2023,
+      departmentId: it.id,
+      company: 'Flipkart',
+      jobRole: 'Software Engineer II',
+      location: 'Bengaluru',
+      skills: ['Java', 'Spring Boot', 'Kafka', 'Redis'],
+      bio: 'Pending admin verification demo account.',
+      linkedinUrl: 'https://linkedin.com/in/vikram-joshi-demo',
+      openToMentoring: true,
+      isVerified: false,
+    },
+  });
+
+  // Direct chat conversation for accepted mentorship
+  const mentorshipDirectKey = [alumni1.id, student1.id].sort().join(':');
+  const mentorshipConv = await prisma.conversation.upsert({
+    where: { directKey: mentorshipDirectKey },
+    update: {},
+    create: {
+      type: ConversationType.DIRECT,
+      directKey: mentorshipDirectKey,
+      createdById: alumni1.id,
+      lastMessageAt: new Date(Date.now() - 3 * 60 * 60 * 1000),
+      members: {
+        create: [
+          { userId: alumni1.id, role: ConversationRole.MEMBER },
+          { userId: student1.id, role: ConversationRole.MEMBER },
+        ],
+      },
+    },
+  });
+
+  const existingMentorshipMsg = await prisma.message.findFirst({
+    where: { conversationId: mentorshipConv.id },
+    select: { id: true },
+  });
+  if (!existingMentorshipMsg) {
+    await prisma.message.create({
+      data: {
+        conversationId: mentorshipConv.id,
+        senderId: alumni1.id,
+        type: MessageType.TEXT,
+        content:
+          'Hi Aarav! Happy to mentor you this semester. Share your resume before our mock interview.',
+      },
+    });
+  }
+
+  await prisma.mentorshipRequest.upsert({
+    where: { id: 'mentorship-seed-1' },
+    update: {},
+    create: {
+      id: 'mentorship-seed-1',
+      studentId: student1.id,
+      alumniId: alumni1.id,
+      message:
+        'Hi Rohan, I am a 3rd-year CSE student preparing for backend internships and would love guidance on system design.',
+      topics: ['System Design', 'Backend Careers'],
+      status: MentorshipRequestStatus.ACCEPTED,
+      responseNote: 'Glad to help! Let us connect in chat and book a mock interview.',
+      conversationId: mentorshipConv.id,
+      respondedAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000),
+    },
+  });
+
+  await prisma.mentorshipRequest.upsert({
+    where: { id: 'mentorship-seed-2' },
+    update: {},
+    create: {
+      id: 'mentorship-seed-2',
+      studentId: student2.id,
+      alumniId: alumni2.id,
+      message:
+        'Hello Sneha! I am interested in product management roles and would appreciate advice on portfolio building.',
+      topics: ['Product Management', 'Resume Review'],
+      status: MentorshipRequestStatus.PENDING,
+    },
+  });
+
+  await prisma.alumniPost.upsert({
+    where: { id: 'alumni-post-seed-1' },
+    update: {},
+    create: {
+      id: 'alumni-post-seed-1',
+      authorId: alumni1.id,
+      type: AlumniPostType.REFERRAL,
+      title: 'Backend Engineering Intern & New Grad Referral — Google Cloud',
+      content:
+        'Our Cloud Storage team in Bengaluru has openings for 2027 Summer Interns and New Grads. Send me a mentorship request or prepare your ATS resume before applying via the link.',
+      company: 'Google',
+      jobRole: 'Software Engineer Intern / New Grad',
+      location: 'Bengaluru',
+      applyUrl: 'https://careers.google.com',
+      tags: ['referral', 'backend', 'cloud', 'internship'],
+    },
+  });
+
+  await prisma.alumniPost.upsert({
+    where: { id: 'alumni-post-seed-2' },
+    update: {},
+    create: {
+      id: 'alumni-post-seed-2',
+      authorId: alumni2.id,
+      type: AlumniPostType.CAREER_TIP,
+      title: 'How to Ace Behavioral & Product Sense Interviews',
+      content:
+        'Structure every behavioral answer using STAR (Situation, Task, Action, Result) and quantify your impact. Focus on why you made a trade-off, not just what you built.',
+      tags: ['career-tip', 'interviews', 'hr', 'product'],
+    },
+  });
+
+  // Mock Interview Slots, Bookings & Feedback
+  const interviewDayMs = 24 * 60 * 60 * 1000;
+  const interviewHourMs = 60 * 60 * 1000;
+
+  await prisma.interviewSlot.upsert({
+    where: { id: 'slot-open-alumni-1' },
+    update: {},
+    create: {
+      id: 'slot-open-alumni-1',
+      mentorId: alumni1.id,
+      startTime: new Date(Date.now() + 2 * interviewDayMs),
+      endTime: new Date(Date.now() + 2 * interviewDayMs + 45 * 60 * 1000),
+      topics: [InterviewTopic.TECHNICAL, InterviewTopic.HR],
+      title: 'Backend & System Design Mock',
+      notes: 'Keep a clean IDE or whiteboard ready.',
+      meetingLink: 'https://meet.google.com/campusly-rohan-01',
+      status: InterviewSlotStatus.OPEN,
+    },
+  });
+
+  await prisma.interviewSlot.upsert({
+    where: { id: 'slot-open-teacher-1' },
+    update: {},
+    create: {
+      id: 'slot-open-teacher-1',
+      mentorId: teacher1.id,
+      startTime: new Date(Date.now() + 3 * interviewDayMs),
+      endTime: new Date(Date.now() + 3 * interviewDayMs + 45 * 60 * 1000),
+      topics: [InterviewTopic.TECHNICAL, InterviewTopic.APTITUDE],
+      title: 'Core CS Fundamentals & OS Mock',
+      notes: 'Covers OS, DBMS, and problem solving.',
+      meetingLink: 'https://meet.google.com/campusly-anita-01',
+      status: InterviewSlotStatus.OPEN,
+    },
+  });
+
+  await prisma.interviewSlot.upsert({
+    where: { id: 'slot-open-po-1' },
+    update: {},
+    create: {
+      id: 'slot-open-po-1',
+      mentorId: placementOfficer.id,
+      startTime: new Date(Date.now() + 4 * interviewDayMs),
+      endTime: new Date(Date.now() + 4 * interviewDayMs + 60 * 60 * 1000),
+      topics: [InterviewTopic.HR, InterviewTopic.GROUP_DISCUSSION],
+      title: 'HR & Group Discussion Readiness',
+      notes: 'Focus on communication clarity and structured arguments.',
+      meetingLink: 'https://meet.google.com/campusly-po-01',
+      status: InterviewSlotStatus.OPEN,
+    },
+  });
+
+  const bookedSlotUpcoming = await prisma.interviewSlot.upsert({
+    where: { id: 'slot-booked-upcoming-1' },
+    update: {},
+    create: {
+      id: 'slot-booked-upcoming-1',
+      mentorId: alumni1.id,
+      startTime: new Date(Date.now() + 1 * interviewDayMs + 3 * interviewHourMs),
+      endTime: new Date(Date.now() + 1 * interviewDayMs + 3 * interviewHourMs + 45 * 60 * 1000),
+      topics: [InterviewTopic.TECHNICAL],
+      title: 'DSA & Distributed Caching Mock',
+      meetingLink: 'https://meet.google.com/campusly-upcoming-01',
+      status: InterviewSlotStatus.BOOKED,
+    },
+  });
+
+  await prisma.interviewBooking.upsert({
+    where: { id: 'booking-upcoming-1' },
+    update: {},
+    create: {
+      id: 'booking-upcoming-1',
+      slotId: bookedSlotUpcoming.id,
+      mentorId: alumni1.id,
+      studentId: student1.id,
+      topic: InterviewTopic.TECHNICAL,
+      meetingLink: 'https://meet.google.com/campusly-upcoming-01',
+      studentNotes: 'Focusing on graph algorithms and Redis caching strategies.',
+      status: InterviewBookingStatus.BOOKED,
+    },
+  });
+
+  // Past completed slots + feedback for student1 progress chart
+  const pastSlot1 = await prisma.interviewSlot.upsert({
+    where: { id: 'slot-past-1' },
+    update: {},
+    create: {
+      id: 'slot-past-1',
+      mentorId: teacher1.id,
+      startTime: new Date(Date.now() - 14 * interviewDayMs),
+      endTime: new Date(Date.now() - 14 * interviewDayMs + 45 * 60 * 1000),
+      topics: [InterviewTopic.TECHNICAL],
+      title: 'Baseline Technical Mock',
+      status: InterviewSlotStatus.BOOKED,
+    },
+  });
+
+  const pastBooking1 = await prisma.interviewBooking.upsert({
+    where: { id: 'booking-past-1' },
+    update: {},
+    create: {
+      id: 'booking-past-1',
+      slotId: pastSlot1.id,
+      mentorId: teacher1.id,
+      studentId: student1.id,
+      topic: InterviewTopic.TECHNICAL,
+      meetingLink: 'https://meet.google.com/campusly-past-01',
+      status: InterviewBookingStatus.COMPLETED,
+    },
+  });
+
+  await prisma.interviewFeedback.upsert({
+    where: { bookingId: pastBooking1.id },
+    update: {},
+    create: {
+      bookingId: pastBooking1.id,
+      mentorId: teacher1.id,
+      studentId: student1.id,
+      communication: 3,
+      technical: 4,
+      confidence: 3,
+      overallScore: 3.33,
+      strengths: 'Strong grasp of concurrency primitives and SQL indexing.',
+      improvements: 'Speak aloud while deriving time complexity before coding.',
+      comments: 'Good baseline technical depth; practice thinking out loud more consistently.',
+    },
+  });
+
+  const pastSlot2 = await prisma.interviewSlot.upsert({
+    where: { id: 'slot-past-2' },
+    update: {},
+    create: {
+      id: 'slot-past-2',
+      mentorId: alumni1.id,
+      startTime: new Date(Date.now() - 5 * interviewDayMs),
+      endTime: new Date(Date.now() - 5 * interviewDayMs + 45 * 60 * 1000),
+      topics: [InterviewTopic.TECHNICAL, InterviewTopic.HR],
+      title: 'Follow-up Backend Mock',
+      status: InterviewSlotStatus.BOOKED,
+    },
+  });
+
+  const pastBooking2 = await prisma.interviewBooking.upsert({
+    where: { id: 'booking-past-2' },
+    update: {},
+    create: {
+      id: 'booking-past-2',
+      slotId: pastSlot2.id,
+      mentorId: alumni1.id,
+      studentId: student1.id,
+      topic: InterviewTopic.TECHNICAL,
+      meetingLink: 'https://meet.google.com/campusly-past-02',
+      status: InterviewBookingStatus.COMPLETED,
+    },
+  });
+
+  await prisma.interviewFeedback.upsert({
+    where: { bookingId: pastBooking2.id },
+    update: {},
+    create: {
+      bookingId: pastBooking2.id,
+      mentorId: alumni1.id,
+      studentId: student1.id,
+      communication: 4,
+      technical: 5,
+      confidence: 4,
+      overallScore: 4.33,
+      strengths: 'Clear API trade-offs, solid edge-case handling, calm pacing.',
+      improvements: 'Add quantitative estimates when discussing QPS and storage sizing.',
+      comments: 'Noticeable improvement in communication clarity and system design rigor!',
+    },
+  });
+
+  // Feedback pending session for alumni1 mentor dashboard
+  const pendingFeedbackSlot = await prisma.interviewSlot.upsert({
+    where: { id: 'slot-pending-fb-1' },
+    update: {},
+    create: {
+      id: 'slot-pending-fb-1',
+      mentorId: alumni1.id,
+      startTime: new Date(Date.now() - 1 * interviewDayMs),
+      endTime: new Date(Date.now() - 1 * interviewDayMs + 45 * 60 * 1000),
+      topics: [InterviewTopic.HR],
+      title: 'Behavioral Mock Session',
+      status: InterviewSlotStatus.BOOKED,
+    },
+  });
+
+  await prisma.interviewBooking.upsert({
+    where: { id: 'booking-pending-fb-1' },
+    update: {},
+    create: {
+      id: 'booking-pending-fb-1',
+      slotId: pendingFeedbackSlot.id,
+      mentorId: alumni1.id,
+      studentId: student2.id,
+      topic: InterviewTopic.HR,
+      meetingLink: 'https://meet.google.com/campusly-pending-fb',
+      status: InterviewBookingStatus.COMPLETED,
     },
   });
 
