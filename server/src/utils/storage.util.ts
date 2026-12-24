@@ -117,6 +117,36 @@ export const CANTEEN_IMAGE_POLICY: UploadPolicy = {
   label: 'image (PNG, JPG, WebP, or GIF)',
 };
 
+export const CHAT_ATTACHMENT_POLICY: UploadPolicy = {
+  folder: 'chat',
+  maxBytes: 10 * 1024 * 1024, // 10 MB
+  allowedMimeTypes: [
+    'image/png',
+    'image/jpeg',
+    'image/webp',
+    'image/gif',
+    'application/pdf',
+    'application/msword',
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    'text/plain',
+    'application/zip',
+    'application/x-zip-compressed',
+  ],
+  allowedExtensions: [
+    '.png',
+    '.jpg',
+    '.jpeg',
+    '.webp',
+    '.gif',
+    '.pdf',
+    '.doc',
+    '.docx',
+    '.txt',
+    '.zip',
+  ],
+  label: 'image (PNG/JPG/WebP/GIF), PDF, DOC/DOCX, TXT, or ZIP',
+};
+
 export interface StoredFileMeta {
   url: string;
   name: string;
