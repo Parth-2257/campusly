@@ -14,6 +14,8 @@ import notificationsRouter from './notifications/notifications.routes.js';
 import chatRouter from './chat/chat.routes.js';
 import libraryRouter from './library/library.routes.js';
 import hostelRouter from './hostel/hostel.routes.js';
+import placementsRouter from './placements/placements.routes.js';
+import resumesRouter from './resumes/resumes.routes.js';
 
 const router = Router();
 
@@ -32,5 +34,7 @@ router.use('/notifications', notificationsRouter);
 router.use('/chat', chatRouter);
 router.use('/library', libraryRouter);
 router.use('/hostel', hostelRouter);
+router.use('/placements', placementsRouter);
+router.use('/resumes', resumesRouter);
 
 export default router;
