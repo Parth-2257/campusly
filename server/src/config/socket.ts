@@ -30,6 +30,11 @@ export function initSocket(httpServer: HttpServer): SocketIOServer {
   });
 
   io.on('connection', (socket) => {
+    const userId = socket.data.user?.id;
+    if (typeof userId === 'string' && userId.length > 0) {
+      void socket.join(`user:${userId}`);
+    }
+
     socket.on('attendance:join', (sessionId: unknown) => {
       if (typeof sessionId === 'string' && sessionId.length > 0) {
         const user = socket.data.user;
@@ -56,4 +61,9 @@ export function getIO(): SocketIOServer | null {
 export function emitAttendanceUpdate(sessionId: string, event: string, payload: unknown): void {
   if (!io) return;
   io.to(`attendance:${sessionId}`).emit(event, payload);
+}
+
+export function emitUserNotification(userId: string, event: string, payload: unknown): void {
+  if (!io) return;
+  io.to(`user:${userId}`).emit(event, payload);
 }

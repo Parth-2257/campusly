@@ -11,3 +11,7 @@ export function createAttendanceSocket(): Socket {
     transports: ['websocket', 'polling'],
   });
 }
+
+export function createCampuslySocket(): Socket {
+  return createAttendanceSocket();
+}

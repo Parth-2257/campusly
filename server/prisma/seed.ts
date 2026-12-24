@@ -1,4 +1,11 @@
-import { PrismaClient, Role, DayOfWeek, AttendanceStatus } from '@prisma/client';
+import {
+  PrismaClient,
+  Role,
+  DayOfWeek,
+  AttendanceStatus,
+  AssignmentSubmissionStatus,
+  DoubtStatus,
+} from '@prisma/client';
 import { hashPassword } from '../src/utils/password.util.js';
 
 const prisma = new PrismaClient();
@@ -485,6 +492,222 @@ async function main() {
       entityId: cse.id,
       summary: 'Initialized baseline departments, courses, faculty, and student enrollments.',
       metadata: { departments: ['CSE', 'ECE', 'ME', 'IT'] },
+    },
+  });
+
+  // Academics Core: Assignments seed data (idempotent)
+  const assignment1 = await prisma.assignment.upsert({
+    where: { id: 'asgn-cs501-deadlock' },
+    update: {},
+    create: {
+      id: 'asgn-cs501-deadlock',
+      courseId: cs501.id,
+      teacherId: teacher1.id,
+      title: 'Banker’s Algorithm Implementation',
+      description:
+        'Implement the safety check and resource-request algorithm in C/C++ or Python and include two test traces.',
+      dueDate: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000),
+      maxMarks: 50,
+      allowLateSubmission: true,
+    },
+  });
+
+  const assignment2 = await prisma.assignment.upsert({
+    where: { id: 'asgn-cs502-normalization' },
+    update: {},
+    create: {
+      id: 'asgn-cs502-normalization',
+      courseId: cs502.id,
+      teacherId: teacher2.id,
+      title: 'Schema Normalization up to BCNF',
+      description:
+        'Decompose the provided hospital billing relation into 1NF, 2NF, 3NF, and BCNF showing functional dependencies.',
+      dueDate: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000),
+      maxMarks: 40,
+      allowLateSubmission: false,
+    },
+  });
+
+  await prisma.assignment.upsert({
+    where: { id: 'asgn-cs503-subnetting' },
+    update: {},
+    create: {
+      id: 'asgn-cs503-subnetting',
+      courseId: cs503.id,
+      teacherId: teacher1.id,
+      title: 'VLSM Subnetting Worksheet',
+      description: 'Design an IPv4 addressing plan for four campus buildings using VLSM.',
+      dueDate: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000),
+      maxMarks: 30,
+      allowLateSubmission: true,
+    },
+  });
+
+  await prisma.assignmentSubmission.upsert({
+    where: { assignmentId_studentId: { assignmentId: assignment1.id, studentId: student2.id } },
+    update: {},
+    create: {
+      assignmentId: assignment1.id,
+      studentId: student2.id,
+      textContent: 'Implemented safety check with allocation/max/need matrices and two edge cases.',
+      status: AssignmentSubmissionStatus.SUBMITTED,
+      isLate: false,
+    },
+  });
+
+  await prisma.assignmentSubmission.upsert({
+    where: { assignmentId_studentId: { assignmentId: assignment2.id, studentId: student1.id } },
+    update: {},
+    create: {
+      assignmentId: assignment2.id,
+      studentId: student1.id,
+      textContent:
+        'Normalized billing relation into Patient, Invoice, Doctor, and LineItem tables.',
+      status: AssignmentSubmissionStatus.GRADED,
+      isLate: false,
+      marks: 37,
+      feedback: 'Clear functional dependencies and lossless-join proof. Minor typo on step 3.',
+      gradedById: teacher2.id,
+      gradedAt: new Date(Date.now() - 12 * 60 * 60 * 1000),
+    },
+  });
+
+  // Academics Core: Notes Sharing seed data (idempotent)
+  const note1 = await prisma.note.upsert({
+    where: { id: 'note-cs501-sync' },
+    update: {},
+    create: {
+      id: 'note-cs501-sync',
+      title: 'Process Synchronization Summary',
+      description:
+        'Concise cheat sheet covering mutexes, semaphores, monitors, and classic problems.',
+      subject: 'Process Synchronization',
+      semester: 5,
+      tags: ['os', 'semaphores', 'midterm'],
+      courseId: cs501.id,
+      departmentId: cse.id,
+      authorId: student1.id,
+      fileUrl: 'local:notes/seed-os-sync.pdf',
+      fileName: 'os-synchronization-notes.pdf',
+      fileMimeType: 'application/pdf',
+      fileSize: 245760,
+      downloadCount: 18,
+      averageRating: 4.5,
+      ratingCount: 2,
+    },
+  });
+
+  const note2 = await prisma.note.upsert({
+    where: { id: 'note-cs502-indexing' },
+    update: {},
+    create: {
+      id: 'note-cs502-indexing',
+      title: 'B+ Trees & Indexing Slides',
+      description: 'Illustrated slides explaining B+ tree inserts, splits, and clustered indexes.',
+      subject: 'Indexing & Hashing',
+      semester: 5,
+      tags: ['dbms', 'btree', 'slides'],
+      courseId: cs502.id,
+      departmentId: cse.id,
+      authorId: teacher2.id,
+      fileUrl: 'local:notes/seed-dbms-btree.pptx',
+      fileName: 'dbms-bplus-trees.pptx',
+      fileMimeType: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+      fileSize: 512000,
+      downloadCount: 31,
+      averageRating: 5,
+      ratingCount: 1,
+    },
+  });
+
+  await prisma.noteRating.upsert({
+    where: { noteId_userId: { noteId: note1.id, userId: student2.id } },
+    update: {},
+    create: { noteId: note1.id, userId: student2.id, rating: 5 },
+  });
+
+  await prisma.noteRating.upsert({
+    where: { noteId_userId: { noteId: note1.id, userId: student3.id } },
+    update: {},
+    create: { noteId: note1.id, userId: student3.id, rating: 4 },
+  });
+
+  await prisma.noteRating.upsert({
+    where: { noteId_userId: { noteId: note2.id, userId: student1.id } },
+    update: {},
+    create: { noteId: note2.id, userId: student1.id, rating: 5 },
+  });
+
+  await prisma.noteBookmark.upsert({
+    where: { noteId_userId: { noteId: note2.id, userId: student1.id } },
+    update: {},
+    create: { noteId: note2.id, userId: student1.id },
+  });
+
+  // Academics Core: Doubt Forum seed data (idempotent)
+  const doubt1 = await prisma.doubtQuestion.upsert({
+    where: { id: 'doubt-cs501-mutex-semaphore' },
+    update: {},
+    create: {
+      id: 'doubt-cs501-mutex-semaphore',
+      title: 'When should I use a binary semaphore instead of a mutex?',
+      description:
+        'Both seem to allow only one thread at a time. Are there practical cases in OS assignments where a binary semaphore is strictly better?',
+      courseId: cs501.id,
+      authorId: student1.id,
+      tags: ['os', 'concurrency', 'mutex'],
+      voteScore: 4,
+      answerCount: 1,
+      status: DoubtStatus.SOLVED,
+    },
+  });
+
+  const answer1 = await prisma.doubtAnswer.upsert({
+    where: { id: 'doubt-ans-1' },
+    update: {},
+    create: {
+      id: 'doubt-ans-1',
+      questionId: doubt1.id,
+      authorId: teacher1.id,
+      content:
+        'A mutex enforces ownership: only the thread that locked it may unlock it. Use a binary semaphore for signaling between two different threads (producer/consumer style).',
+      voteScore: 3,
+      isVerified: true,
+      verifiedById: teacher1.id,
+      verifiedAt: new Date(Date.now() - 24 * 60 * 60 * 1000),
+    },
+  });
+
+  await prisma.doubtQuestion.update({
+    where: { id: doubt1.id },
+    data: { bestAnswerId: answer1.id },
+  });
+
+  await prisma.doubtComment.upsert({
+    where: { id: 'doubt-cmt-1' },
+    update: {},
+    create: {
+      id: 'doubt-cmt-1',
+      answerId: answer1.id,
+      authorId: student1.id,
+      content: 'That ownership distinction makes total sense, thank you!',
+    },
+  });
+
+  await prisma.doubtQuestion.upsert({
+    where: { id: 'doubt-cs502-bcnf-3nf' },
+    update: {},
+    create: {
+      id: 'doubt-cs502-bcnf-3nf',
+      title: 'How do you handle a dependency that is lost when decomposing to BCNF?',
+      description:
+        'In our DBMS practice problem, achieving BCNF broke dependency preservation. Should we stop at 3NF instead?',
+      courseId: cs502.id,
+      authorId: student3.id,
+      tags: ['dbms', 'normalization', 'bcnf'],
+      voteScore: 2,
+      answerCount: 0,
+      status: DoubtStatus.OPEN,
     },
   });
 

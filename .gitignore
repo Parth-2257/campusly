@@ -24,3 +24,7 @@ npm-debug.log*
 
 # Prisma
 server/prisma/migrations/*.sql.bak
+
+# Local file uploads
+server/uploads/
+uploads/
