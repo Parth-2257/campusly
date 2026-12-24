@@ -2,14 +2,18 @@ import { Link, NavLink } from 'react-router-dom';
 import {
   BookOpen,
   CalendarDays,
+  CalendarRange,
   ClipboardCheck,
   FileText,
   Home,
   MessageSquare,
   Moon,
+  PackageSearch,
   ShieldCheck,
   Sun,
   UserCircle,
+  Users,
+  UtensilsCrossed,
   X,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
@@ -28,6 +32,10 @@ const baseNavItems = [
   { to: '/assignments', label: 'Assignments', icon: FileText },
   { to: '/notes', label: 'Notes', icon: BookOpen },
   { to: '/doubts', label: 'Doubts', icon: MessageSquare },
+  { to: '/clubs', label: 'Clubs', icon: Users },
+  { to: '/events', label: 'Events', icon: CalendarRange },
+  { to: '/lostfound', label: 'Lost & Found', icon: PackageSearch },
+  { to: '/canteen', label: 'Canteen', icon: UtensilsCrossed },
   { to: '/profile', label: 'Profile', icon: UserCircle },
 ];
 

@@ -2,11 +2,15 @@ import { Link, Navigate, Route, Routes } from 'react-router-dom';
 import {
   BookOpen,
   CalendarDays,
+  CalendarRange,
   ClipboardCheck,
   FileText,
   MessageSquare,
+  PackageSearch,
   ShieldCheck,
   UserCircle,
+  Users,
+  UtensilsCrossed,
 } from 'lucide-react';
 import DashboardLayout from './components/layout/DashboardLayout';
 import TimetablePage from './features/timetable/TimetablePage';
@@ -17,6 +21,11 @@ import AssignmentsPage from './features/assignments/AssignmentsPage';
 import AssignmentsDashboardWidget from './features/assignments/components/AssignmentsDashboardWidget';
 import NotesPage from './features/notes/NotesPage';
 import DoubtsPage from './features/doubts/DoubtsPage';
+import ClubsPage from './features/clubs/ClubsPage';
+import EventsPage from './features/events/EventsPage';
+import EventsDashboardWidget from './features/events/components/EventsDashboardWidget';
+import LostFoundPage from './features/lostfound/LostFoundPage';
+import CanteenPage from './features/canteen/CanteenPage';
 
 function OverviewPage() {
   return (
@@ -29,6 +38,7 @@ function OverviewPage() {
       </div>
 
       <AssignmentsDashboardWidget />
+      <EventsDashboardWidget />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Link
@@ -99,6 +109,58 @@ function OverviewPage() {
         </Link>
 
         <Link
+          to="/clubs"
+          className="group rounded-2xl border border-slate-200 bg-white p-6 transition-all hover:border-indigo-300 hover:shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:hover:border-indigo-700"
+        >
+          <Users className="h-8 w-8 text-indigo-600 dark:text-indigo-400" />
+          <h2 className="mt-4 text-lg font-semibold text-slate-900 group-hover:text-indigo-600 dark:text-white">
+            Campus Clubs
+          </h2>
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+            Join student clubs, follow club announcements, and manage members as a club leader.
+          </p>
+        </Link>
+
+        <Link
+          to="/events"
+          className="group rounded-2xl border border-slate-200 bg-white p-6 transition-all hover:border-indigo-300 hover:shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:hover:border-indigo-700"
+        >
+          <CalendarRange className="h-8 w-8 text-indigo-600 dark:text-indigo-400" />
+          <h2 className="mt-4 text-lg font-semibold text-slate-900 group-hover:text-indigo-600 dark:text-white">
+            Events
+          </h2>
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+            List &amp; calendar views, seat capacity with auto-waitlist, CSV export, and check-ins.
+          </p>
+        </Link>
+
+        <Link
+          to="/lostfound"
+          className="group rounded-2xl border border-slate-200 bg-white p-6 transition-all hover:border-indigo-300 hover:shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:hover:border-indigo-700"
+        >
+          <PackageSearch className="h-8 w-8 text-indigo-600 dark:text-indigo-400" />
+          <h2 className="mt-4 text-lg font-semibold text-slate-900 group-hover:text-indigo-600 dark:text-white">
+            Lost &amp; Found
+          </h2>
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+            Post items with up to 3 photos, send private in-app claim requests, and resolve matches.
+          </p>
+        </Link>
+
+        <Link
+          to="/canteen"
+          className="group rounded-2xl border border-slate-200 bg-white p-6 transition-all hover:border-indigo-300 hover:shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:hover:border-indigo-700"
+        >
+          <UtensilsCrossed className="h-8 w-8 text-indigo-600 dark:text-indigo-400" />
+          <h2 className="mt-4 text-lg font-semibold text-slate-900 group-hover:text-indigo-600 dark:text-white">
+            Canteen Pre-Order
+          </h2>
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+            Browse the daily menu, reserve pickup slots, track live order status, and re-order.
+          </p>
+        </Link>
+
+        <Link
           to="/profile"
           className="group rounded-2xl border border-slate-200 bg-white p-6 transition-all hover:border-indigo-300 hover:shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:hover:border-indigo-700"
         >
@@ -139,6 +201,10 @@ export default function App() {
         <Route path="/assignments" element={<AssignmentsPage />} />
         <Route path="/notes" element={<NotesPage />} />
         <Route path="/doubts" element={<DoubtsPage />} />
+        <Route path="/clubs" element={<ClubsPage />} />
+        <Route path="/events" element={<EventsPage />} />
+        <Route path="/lostfound" element={<LostFoundPage />} />
+        <Route path="/canteen" element={<CanteenPage />} />
         <Route path="/profile" element={<ProfilePage />} />
         <Route path="/admin" element={<AdminPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />

@@ -11,6 +11,60 @@ enum Role {
   STUDENT
   TEACHER
   ADMIN
+  CANTEEN_STAFF
+}
+
+enum ClubMemberRole {
+  MEMBER
+  LEADER
+}
+
+enum EventStatus {
+  PUBLISHED
+  CANCELLED
+}
+
+enum EventRegistrationStatus {
+  REGISTERED
+  WAITLISTED
+  CANCELLED
+}
+
+enum LostFoundType {
+  LOST
+  FOUND
+}
+
+enum LostFoundStatus {
+  OPEN
+  RESOLVED
+  ARCHIVED
+}
+
+enum LostFoundClaimStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum LostFoundReportStatus {
+  OPEN
+  REVIEWED
+  DISMISSED
+}
+
+enum CanteenOrderStatus {
+  PLACED
+  PREPARING
+  READY
+  COLLECTED
+  CANCELLED
+}
+
+enum CanteenPaymentStatus {
+  PAY_AT_COUNTER
+  PAID
+  REFUNDED
 }
 
 enum DayOfWeek {
@@ -101,6 +155,17 @@ model User {
   doubtComments         DoubtComment[]         @relation("DoubtCommentAuthor")
   doubtQuestionVotes    DoubtQuestionVote[]
   doubtAnswerVotes      DoubtAnswerVote[]
+  createdClubs          Club[]                 @relation("ClubCreator")
+  clubMemberships       ClubMember[]
+  clubAnnouncements     ClubAnnouncement[]     @relation("ClubAnnouncementAuthor")
+  organizedEvents       Event[]                @relation("EventOrganizer")
+  eventRegistrations    EventRegistration[]    @relation("EventAttendee")
+  checkedInEvents       EventRegistration[]    @relation("EventChecker")
+  lostFoundItems        LostFoundItem[]        @relation("LostFoundPoster")
+  lostFoundClaims       LostFoundClaim[]       @relation("LostFoundClaimant")
+  lostFoundReports      LostFoundReport[]      @relation("LostFoundReporter")
+  canteenOrders         CanteenOrder[]         @relation("CanteenStudent")
+  updatedCanteenOrders  CanteenOrder[]         @relation("CanteenStaffUpdater")
 
   @@index([departmentId, semester, section])
 }
@@ -451,4 +516,266 @@ model DoubtAnswerVote {
 
   @@unique([answerId, userId])
   @@index([answerId])
+}
+
+// ============================================================================
+// Campus Life: Clubs & Events
+// ============================================================================
+
+model Club {
+  id            String             @id @default(cuid())
+  name          String             @unique
+  description   String
+  category      String
+  logoUrl       String?
+  logoName      String?
+  logoMimeType  String?
+  logoSize      Int?
+  createdById   String
+  isActive      Boolean            @default(true)
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+  createdBy     User               @relation("ClubCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  members       ClubMember[]
+  announcements ClubAnnouncement[]
+  events        Event[]
+
+  @@index([category, isActive])
+  @@index([createdAt])
+}
+
+model ClubMember {
+  id        String         @id @default(cuid())
+  clubId    String
+  userId    String
+  role      ClubMemberRole @default(MEMBER)
+  joinedAt  DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+  club      Club           @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([clubId, userId])
+  @@index([userId])
+  @@index([clubId, role])
+}
+
+model ClubAnnouncement {
+  id        String   @id @default(cuid())
+  clubId    String
+  authorId  String
+  title     String
+  content   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  club      Club     @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  author    User     @relation("ClubAnnouncementAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([clubId, createdAt])
+}
+
+model Event {
+  id             String              @id @default(cuid())
+  title          String
+  description    String
+  category       String
+  venue          String
+  startTime      DateTime
+  endTime        DateTime
+  capacity       Int
+  status         EventStatus         @default(PUBLISHED)
+  bannerUrl      String?
+  bannerName     String?
+  bannerMimeType String?
+  bannerSize     Int?
+  clubId         String?
+  organizerId    String
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+  club           Club?               @relation(fields: [clubId], references: [id], onDelete: SetNull)
+  organizer      User                @relation("EventOrganizer", fields: [organizerId], references: [id], onDelete: Restrict)
+  registrations  EventRegistration[]
+
+  @@index([startTime, status])
+  @@index([category, startTime])
+  @@index([clubId, startTime])
+  @@index([organizerId])
+}
+
+model EventRegistration {
+  id               String                  @id @default(cuid())
+  eventId          String
+  userId           String
+  status           EventRegistrationStatus @default(REGISTERED)
+  waitlistPosition Int?
+  checkedInAt      DateTime?
+  checkedInById    String?
+  registeredAt     DateTime                @default(now())
+  updatedAt        DateTime                @updatedAt
+  event            Event                   @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  user             User                    @relation("EventAttendee", fields: [userId], references: [id], onDelete: Cascade)
+  checkedInBy      User?                   @relation("EventChecker", fields: [checkedInById], references: [id], onDelete: SetNull)
+
+  @@unique([eventId, userId])
+  @@index([eventId, status, registeredAt])
+  @@index([userId, status])
+}
+
+// ============================================================================
+// Campus Life: Lost & Found
+// ============================================================================
+
+model LostFoundItem {
+  id          String            @id @default(cuid())
+  type        LostFoundType
+  title       String
+  description String
+  category    String
+  location    String
+  itemDate    DateTime
+  status      LostFoundStatus   @default(OPEN)
+  expiresAt   DateTime
+  resolvedAt  DateTime?
+  posterId    String
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+  poster      User              @relation("LostFoundPoster", fields: [posterId], references: [id], onDelete: Cascade)
+  photos      LostFoundPhoto[]
+  claims      LostFoundClaim[]
+  reports     LostFoundReport[]
+
+  @@index([type, status, createdAt])
+  @@index([category, status])
+  @@index([posterId, createdAt])
+  @@index([expiresAt, status])
+}
+
+model LostFoundPhoto {
+  id        String        @id @default(cuid())
+  itemId    String
+  url       String
+  name      String
+  mimeType  String
+  size      Int
+  sortOrder Int           @default(0)
+  createdAt DateTime      @default(now())
+  item      LostFoundItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@index([itemId, sortOrder])
+}
+
+model LostFoundClaim {
+  id           String               @id @default(cuid())
+  itemId       String
+  claimantId   String
+  message      String
+  contactNote  String?
+  status       LostFoundClaimStatus @default(PENDING)
+  reviewerNote String?
+  reviewedAt   DateTime?
+  createdAt    DateTime             @default(now())
+  updatedAt    DateTime             @updatedAt
+  item         LostFoundItem        @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  claimant     User                 @relation("LostFoundClaimant", fields: [claimantId], references: [id], onDelete: Cascade)
+
+  @@unique([itemId, claimantId])
+  @@index([itemId, status])
+  @@index([claimantId, createdAt])
+}
+
+model LostFoundReport {
+  id         String                @id @default(cuid())
+  itemId     String
+  reporterId String
+  reason     String
+  status     LostFoundReportStatus @default(OPEN)
+  createdAt  DateTime              @default(now())
+  updatedAt  DateTime              @updatedAt
+  item       LostFoundItem         @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  reporter   User                  @relation("LostFoundReporter", fields: [reporterId], references: [id], onDelete: Cascade)
+
+  @@index([itemId, status])
+  @@index([reporterId])
+}
+
+// ============================================================================
+// Campus Life: Canteen Pre-Order
+// ============================================================================
+
+model CanteenCategory {
+  id          String            @id @default(cuid())
+  name        String            @unique
+  description String?
+  sortOrder   Int               @default(0)
+  isActive    Boolean           @default(true)
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+  items       CanteenMenuItem[]
+
+  @@index([sortOrder, isActive])
+}
+
+model CanteenMenuItem {
+  id              String             @id @default(cuid())
+  categoryId      String
+  name            String
+  description     String?
+  price           Float
+  photoUrl        String?
+  photoName       String?
+  photoMimeType   String?
+  photoSize       Int?
+  isVeg           Boolean            @default(true)
+  isAvailable     Boolean            @default(true)
+  dailyStockLimit Int?
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+  category        CanteenCategory    @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  orderItems      CanteenOrderItem[]
+
+  @@index([categoryId, isAvailable])
+  @@index([isVeg, isAvailable])
+}
+
+model CanteenOrder {
+  id               String               @id @default(cuid())
+  orderNumber      String               @unique
+  studentId        String
+  status           CanteenOrderStatus   @default(PLACED)
+  pickupSlot       String
+  pickupDate       DateTime             @default(now())
+  notes            String?
+  totalAmount      Float
+  paymentMethod    String               @default("PAY_AT_COUNTER")
+  paymentStatus    CanteenPaymentStatus @default(PAY_AT_COUNTER)
+  paymentReference String?
+  placedAt         DateTime             @default(now())
+  preparingAt      DateTime?
+  readyAt          DateTime?
+  collectedAt      DateTime?
+  cancelledAt      DateTime?
+  updatedById      String?
+  createdAt        DateTime             @default(now())
+  updatedAt        DateTime             @updatedAt
+  student          User                 @relation("CanteenStudent", fields: [studentId], references: [id], onDelete: Cascade)
+  updatedBy        User?                @relation("CanteenStaffUpdater", fields: [updatedById], references: [id], onDelete: SetNull)
+  items            CanteenOrderItem[]
+
+  @@index([studentId, createdAt])
+  @@index([status, createdAt])
+  @@index([pickupDate, status])
+}
+
+model CanteenOrderItem {
+  id         String          @id @default(cuid())
+  orderId    String
+  menuItemId String
+  itemName   String
+  unitPrice  Float
+  quantity   Int
+  subtotal   Float
+  order      CanteenOrder    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  menuItem   CanteenMenuItem @relation(fields: [menuItemId], references: [id], onDelete: Restrict)
+
+  @@index([orderId])
+  @@index([menuItemId])
 }
