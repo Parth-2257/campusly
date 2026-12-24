@@ -30,6 +30,23 @@ enum AttendanceStatus {
   EXCUSED
 }
 
+enum AssignmentSubmissionStatus {
+  SUBMITTED
+  LATE
+  GRADED
+}
+
+enum NoteReportStatus {
+  OPEN
+  REVIEWED
+  DISMISSED
+}
+
+enum DoubtStatus {
+  OPEN
+  SOLVED
+}
+
 model Department {
   id               String           @id @default(cuid())
   code             String           @unique
@@ -39,6 +56,7 @@ model Department {
   users            User[]
   courses          Course[]
   timetableEntries TimetableEntry[]
+  notes            Note[]
 }
 
 model User {
@@ -68,8 +86,21 @@ model User {
   enrollments       Enrollment[]
   timetableEntries  TimetableEntry[]    @relation("TimetableTeacher")
   startedSessions   AttendanceSession[] @relation("SessionTeacher")
-  attendanceRecords AttendanceRecord[]  @relation("StudentAttendance")
-  adminAuditLogs    AdminAuditLog[]     @relation("AdminAuditActor")
+  attendanceRecords     AttendanceRecord[]     @relation("StudentAttendance")
+  adminAuditLogs        AdminAuditLog[]        @relation("AdminAuditActor")
+  createdAssignments    Assignment[]           @relation("AssignmentTeacher")
+  assignmentSubmissions AssignmentSubmission[] @relation("AssignmentStudent")
+  gradedSubmissions     AssignmentSubmission[] @relation("AssignmentGrader")
+  notes                 Note[]                 @relation("NoteAuthor")
+  noteRatings           NoteRating[]
+  noteBookmarks         NoteBookmark[]
+  noteReports           NoteReport[]           @relation("NoteReporter")
+  doubtQuestions        DoubtQuestion[]        @relation("DoubtQuestionAuthor")
+  doubtAnswers          DoubtAnswer[]          @relation("DoubtAnswerAuthor")
+  verifiedDoubtAnswers  DoubtAnswer[]          @relation("DoubtAnswerVerifier")
+  doubtComments         DoubtComment[]         @relation("DoubtCommentAuthor")
+  doubtQuestionVotes    DoubtQuestionVote[]
+  doubtAnswerVotes      DoubtAnswerVote[]
 
   @@index([departmentId, semester, section])
 }
@@ -105,6 +136,9 @@ model Course {
   enrollments        Enrollment[]
   timetableEntries   TimetableEntry[]
   attendanceSessions AttendanceSession[]
+  assignments        Assignment[]
+  notes              Note[]
+  doubtQuestions     DoubtQuestion[]
 
   @@index([departmentId, semester])
   @@index([teacherId])
@@ -192,4 +226,229 @@ model AttendanceRecord {
   @@unique([sessionId, studentId])
   @@index([studentId, checkedInAt])
   @@index([sessionId, status])
+}
+
+model Assignment {
+  id                  String                 @id @default(cuid())
+  courseId            String
+  teacherId           String
+  title               String
+  description         String
+  dueDate             DateTime
+  maxMarks            Int
+  allowLateSubmission Boolean                @default(false)
+  attachmentUrl       String?
+  attachmentName      String?
+  attachmentMimeType  String?
+  attachmentSize      Int?
+  createdAt           DateTime               @default(now())
+  updatedAt           DateTime               @updatedAt
+  course              Course                 @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  teacher             User                   @relation("AssignmentTeacher", fields: [teacherId], references: [id], onDelete: Restrict)
+  submissions         AssignmentSubmission[]
+
+  @@index([courseId, dueDate])
+  @@index([teacherId, dueDate])
+}
+
+model AssignmentSubmission {
+  id           String                     @id @default(cuid())
+  assignmentId String
+  studentId    String
+  textContent  String?
+  fileUrl      String?
+  fileName     String?
+  fileMimeType String?
+  fileSize     Int?
+  status       AssignmentSubmissionStatus @default(SUBMITTED)
+  isLate       Boolean                    @default(false)
+  submittedAt  DateTime                   @default(now())
+  marks        Int?
+  feedback     String?
+  gradedById   String?
+  gradedAt     DateTime?
+  createdAt    DateTime                   @default(now())
+  updatedAt    DateTime                   @updatedAt
+  assignment   Assignment                 @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  student      User                       @relation("AssignmentStudent", fields: [studentId], references: [id], onDelete: Cascade)
+  gradedBy     User?                      @relation("AssignmentGrader", fields: [gradedById], references: [id], onDelete: SetNull)
+
+  @@unique([assignmentId, studentId])
+  @@index([studentId, submittedAt])
+  @@index([assignmentId, status])
+}
+
+model Note {
+  id            String         @id @default(cuid())
+  title         String
+  description   String?
+  subject       String
+  semester      Int
+  tags          String[]       @default([])
+  courseId      String
+  departmentId  String
+  authorId      String
+  fileUrl       String
+  fileName      String
+  fileMimeType  String
+  fileSize      Int
+  downloadCount Int            @default(0)
+  averageRating Float          @default(0)
+  ratingCount   Int            @default(0)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  course        Course         @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  department    Department     @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  author        User           @relation("NoteAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  ratings       NoteRating[]
+  bookmarks     NoteBookmark[]
+  reports       NoteReport[]
+
+  @@index([courseId, semester])
+  @@index([departmentId, semester])
+  @@index([authorId, createdAt])
+  @@index([createdAt])
+  @@index([downloadCount])
+  @@index([averageRating])
+}
+
+model NoteRating {
+  id        String   @id @default(cuid())
+  noteId    String
+  userId    String
+  rating    Int
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  note      Note     @relation(fields: [noteId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([noteId, userId])
+  @@index([noteId])
+}
+
+model NoteBookmark {
+  id        String   @id @default(cuid())
+  noteId    String
+  userId    String
+  createdAt DateTime @default(now())
+  note      Note     @relation(fields: [noteId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([noteId, userId])
+  @@index([userId, createdAt])
+}
+
+model NoteReport {
+  id         String           @id @default(cuid())
+  noteId     String
+  reporterId String
+  reason     String
+  status     NoteReportStatus @default(OPEN)
+  createdAt  DateTime         @default(now())
+  updatedAt  DateTime         @updatedAt
+  note       Note             @relation(fields: [noteId], references: [id], onDelete: Cascade)
+  reporter   User             @relation("NoteReporter", fields: [reporterId], references: [id], onDelete: Cascade)
+
+  @@index([noteId, status])
+  @@index([reporterId])
+}
+
+model DoubtQuestion {
+  id            String              @id @default(cuid())
+  title         String
+  description   String
+  courseId      String
+  authorId      String
+  tags          String[]            @default([])
+  imageUrl      String?
+  imageName     String?
+  imageMimeType String?
+  imageSize     Int?
+  voteScore     Int                 @default(0)
+  answerCount   Int                 @default(0)
+  bestAnswerId  String?             @unique
+  status        DoubtStatus         @default(OPEN)
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+  course        Course              @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  author        User                @relation("DoubtQuestionAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  bestAnswer    DoubtAnswer?        @relation("BestAnswer", fields: [bestAnswerId], references: [id], onDelete: SetNull)
+  answers       DoubtAnswer[]       @relation("QuestionAnswers")
+  votes         DoubtQuestionVote[]
+  comments      DoubtComment[]
+
+  @@index([courseId, createdAt])
+  @@index([authorId, createdAt])
+  @@index([status, createdAt])
+  @@index([voteScore])
+}
+
+model DoubtAnswer {
+  id              String            @id @default(cuid())
+  questionId      String
+  authorId        String
+  content         String
+  voteScore       Int               @default(0)
+  isVerified      Boolean           @default(false)
+  verifiedById    String?
+  verifiedAt      DateTime?
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+  question        DoubtQuestion     @relation("QuestionAnswers", fields: [questionId], references: [id], onDelete: Cascade)
+  author          User              @relation("DoubtAnswerAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  verifiedBy      User?             @relation("DoubtAnswerVerifier", fields: [verifiedById], references: [id], onDelete: SetNull)
+  bestForQuestion DoubtQuestion?    @relation("BestAnswer")
+  votes           DoubtAnswerVote[]
+  comments        DoubtComment[]
+
+  @@index([questionId, createdAt])
+  @@index([authorId])
+}
+
+model DoubtComment {
+  id         String         @id @default(cuid())
+  questionId String?
+  answerId   String?
+  parentId   String?
+  authorId   String
+  content    String
+  createdAt  DateTime       @default(now())
+  updatedAt  DateTime       @updatedAt
+  question   DoubtQuestion? @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  answer     DoubtAnswer?   @relation(fields: [answerId], references: [id], onDelete: Cascade)
+  parent     DoubtComment?  @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies    DoubtComment[] @relation("CommentReplies")
+  author     User           @relation("DoubtCommentAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([questionId, createdAt])
+  @@index([answerId, createdAt])
+  @@index([parentId])
+}
+
+model DoubtQuestionVote {
+  id         String        @id @default(cuid())
+  questionId String
+  userId     String
+  value      Int
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+  question   DoubtQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  user       User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([questionId, userId])
+  @@index([questionId])
+}
+
+model DoubtAnswerVote {
+  id        String      @id @default(cuid())
+  answerId  String
+  userId    String
+  value     Int
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+  answer    DoubtAnswer @relation(fields: [answerId], references: [id], onDelete: Cascade)
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([answerId, userId])
+  @@index([answerId])
 }

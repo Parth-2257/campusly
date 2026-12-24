@@ -30,3 +30,26 @@ export function extractApiErrorMessage(err: unknown, fallback = 'Something went 
   if (err instanceof Error) return err.message;
   return fallback;
 }
+
+export async function downloadProtectedFile(path: string, fallbackName: string): Promise<void> {
+  const response = await api.get<Blob>(path, { responseType: 'blob' });
+  const disposition = response.headers['content-disposition'] as string | undefined;
+  let filename = fallbackName;
+  if (disposition) {
+    const match = disposition.match(/filename="?([^";]+)"?/i);
+    if (match?.[1]) filename = match[1];
+  }
+  const objectUrl = URL.createObjectURL(response.data);
+  const link = document.createElement('a');
+  link.href = objectUrl;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(objectUrl);
+}
+
+export async function fetchProtectedImageUrl(path: string): Promise<string> {
+  const response = await api.get<Blob>(path, { responseType: 'blob' });
+  return URL.createObjectURL(response.data);
+}
