@@ -133,6 +133,8 @@ export async function getAdminDashboard() {
     TEACHER: 0,
     ADMIN: 0,
     CANTEEN_STAFF: 0,
+    LIBRARIAN: 0,
+    WARDEN: 0,
   };
   for (const row of roleGroups) {
     usersByRole[row.role] = row._count._all;

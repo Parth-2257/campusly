@@ -1,6 +1,6 @@
 import { LibraryIssueStatus, LibraryReservationStatus, LibraryWaitlistStatus, Prisma } from '@prisma/client';
 import { prisma } from '../../config/db.js';
-import { AppError } from '../../utils/appError.js';
+import { AppError } from '../../utils/AppError.js';
 import { notify } from '../notifications/notifications.service.js';
 import type { CreateBookInput, IssueBookInput, ListBooksQuery, UpdateBookInput } from './library.validation.js';
 
@@ -85,7 +85,7 @@ export async function getBookById(id: string) {
       },
     },
   });
-  if (!book) throw new AppError(404, 'Book not found');
+  if (!book) throw new AppError('Book not found', 404);
   return book;
 }
 
@@ -100,7 +100,7 @@ export async function createBook(input: CreateBookInput) {
 
 export async function updateBook(id: string, input: UpdateBookInput) {
   const existing = await prisma.libraryBook.findUnique({ where: { id } });
-  if (!existing) throw new AppError(404, 'Book not found');
+  if (!existing) throw new AppError('Book not found', 404);
 
   let availableCopies = existing.availableCopies;
   if (input.totalCopies !== undefined) {
@@ -116,15 +116,15 @@ export async function updateBook(id: string, input: UpdateBookInput) {
 
 export async function deleteBook(id: string) {
   const existing = await prisma.libraryBook.findUnique({ where: { id } });
-  if (!existing) throw new AppError(404, 'Book not found');
+  if (!existing) throw new AppError('Book not found', 404);
   await prisma.libraryBook.delete({ where: { id } });
 }
 
 export async function reserveBook(bookId: string, userId: string) {
   const book = await prisma.libraryBook.findUnique({ where: { id: bookId } });
-  if (!book) throw new AppError(404, 'Book not found');
+  if (!book) throw new AppError('Book not found', 404);
   if (book.availableCopies <= 0) {
-    throw new AppError(400, 'No copies available. You can join the waitlist instead.');
+    throw new AppError('No copies available. You can join the waitlist instead.', 400);
   }
 
   const activeIssues = await prisma.libraryIssue.count({
@@ -134,14 +134,14 @@ export async function reserveBook(bookId: string, userId: string) {
     where: { userId, status: LibraryReservationStatus.PENDING },
   });
   if (!canUserBorrowMore(activeIssues + activeReservations)) {
-    throw new AppError(400, `Maximum limit of ${LIBRARY_CONFIG.maxBooksPerUser} active books/reservations reached`);
+    throw new AppError(`Maximum limit of ${LIBRARY_CONFIG.maxBooksPerUser} active books/reservations reached`, 400);
   }
 
   const existingRes = await prisma.libraryReservation.findFirst({
     where: { bookId, userId, status: LibraryReservationStatus.PENDING },
   });
   if (existingRes) {
-    throw new AppError(409, 'You already have a pending reservation for this book');
+    throw new AppError('You already have a pending reservation for this book', 409);
   }
 
   const expiresAt = new Date(Date.now() + LIBRARY_CONFIG.reservationHoldHours * 60 * 60 * 1000);
@@ -160,10 +160,10 @@ export async function reserveBook(bookId: string, userId: string) {
 
 export async function cancelReservation(reservationId: string, userId: string, isStaff: boolean) {
   const res = await prisma.libraryReservation.findUnique({ where: { id: reservationId } });
-  if (!res) throw new AppError(404, 'Reservation not found');
-  if (!isStaff && res.userId !== userId) throw new AppError(403, 'Forbidden');
+  if (!res) throw new AppError('Reservation not found', 404);
+  if (!isStaff && res.userId !== userId) throw new AppError('Forbidden', 403);
   if (res.status !== LibraryReservationStatus.PENDING) {
-    throw new AppError(400, 'Only pending reservations can be cancelled');
+    throw new AppError('Only pending reservations can be cancelled', 400);
   }
 
   await prisma.$transaction(async (tx) => {
@@ -182,9 +182,9 @@ export async function cancelReservation(reservationId: string, userId: string, i
 
 export async function joinWaitlist(bookId: string, userId: string) {
   const book = await prisma.libraryBook.findUnique({ where: { id: bookId } });
-  if (!book) throw new AppError(404, 'Book not found');
+  if (!book) throw new AppError('Book not found', 404);
   if (book.availableCopies > 0) {
-    throw new AppError(400, 'Copies are available; please reserve the book directly');
+    throw new AppError('Copies are available; please reserve the book directly', 400);
   }
 
   return prisma.libraryWaitlist.upsert({
@@ -219,7 +219,7 @@ async function notifyNextWaitlistUser(bookId: string) {
 
 export async function issueBook(input: IssueBookInput, issuedById: string) {
   const book = await prisma.libraryBook.findUnique({ where: { id: input.bookId } });
-  if (!book) throw new AppError(404, 'Book not found');
+  if (!book) throw new AppError('Book not found', 404);
 
   const activeCount = await prisma.libraryIssue.count({
     where: {
@@ -228,7 +228,7 @@ export async function issueBook(input: IssueBookInput, issuedById: string) {
     },
   });
   if (!canUserBorrowMore(activeCount)) {
-    throw new AppError(400, `User has reached the maximum limit of ${LIBRARY_CONFIG.maxBooksPerUser} issued books`);
+    throw new AppError(`User has reached the maximum limit of ${LIBRARY_CONFIG.maxBooksPerUser} issued books`, 400);
   }
 
   const dueDate =
@@ -240,7 +240,7 @@ export async function issueBook(input: IssueBookInput, issuedById: string) {
         where: { id: input.reservationId },
       });
       if (!reservation || reservation.status !== LibraryReservationStatus.PENDING) {
-        throw new AppError(400, 'Invalid or non-pending reservation');
+        throw new AppError('Invalid or non-pending reservation', 400);
       }
       await tx.libraryReservation.update({
         where: { id: reservation.id },
@@ -248,7 +248,7 @@ export async function issueBook(input: IssueBookInput, issuedById: string) {
       });
     } else {
       if (book.availableCopies <= 0) {
-        throw new AppError(400, 'No copies available to issue');
+        throw new AppError('No copies available to issue', 400);
       }
       await tx.libraryBook.update({
         where: { id: input.bookId },
@@ -276,9 +276,9 @@ export async function returnBook(issueId: string) {
     where: { id: issueId },
     include: { book: true },
   });
-  if (!issue) throw new AppError(404, 'Issue record not found');
+  if (!issue) throw new AppError('Issue record not found', 404);
   if (issue.status === LibraryIssueStatus.RETURNED) {
-    throw new AppError(400, 'Book already returned');
+    throw new AppError('Book already returned', 400);
   }
 
   const now = new Date();
@@ -307,13 +307,13 @@ export async function returnBook(issueId: string) {
 
 export async function renewBook(issueId: string, userId: string, isStaff: boolean) {
   const issue = await prisma.libraryIssue.findUnique({ where: { id: issueId } });
-  if (!issue) throw new AppError(404, 'Issue record not found');
-  if (!isStaff && issue.userId !== userId) throw new AppError(403, 'Forbidden');
+  if (!issue) throw new AppError('Issue record not found', 404);
+  if (!isStaff && issue.userId !== userId) throw new AppError('Forbidden', 403);
   if (issue.status !== LibraryIssueStatus.ISSUED) {
-    throw new AppError(400, 'Only currently issued (non-overdue) books can be renewed');
+    throw new AppError('Only currently issued (non-overdue, 400) books can be renewed');
   }
   if (!canRenewIssue(issue.renewalCount)) {
-    throw new AppError(400, `Maximum renewals (${LIBRARY_CONFIG.maxRenewals}) reached`);
+    throw new AppError(`Maximum renewals (${LIBRARY_CONFIG.maxRenewals}, 400) reached`);
   }
 
   const newDueDate = new Date(issue.dueDate.getTime() + LIBRARY_CONFIG.issueDays * 24 * 60 * 60 * 1000);
@@ -329,9 +329,9 @@ export async function renewBook(issueId: string, userId: string, isStaff: boolea
 
 export async function markFinePaid(issueId: string) {
   const issue = await prisma.libraryIssue.findUnique({ where: { id: issueId } });
-  if (!issue) throw new AppError(404, 'Issue record not found');
-  if (issue.fineAmount <= 0) throw new AppError(400, 'No fine on this issue');
-  if (issue.finePaid) throw new AppError(400, 'Fine is already paid');
+  if (!issue) throw new AppError('Issue record not found', 404);
+  if (issue.fineAmount <= 0) throw new AppError('No fine on this issue', 400);
+  if (issue.finePaid) throw new AppError('Fine is already paid', 400);
 
   return prisma.libraryIssue.update({
     where: { id: issueId },

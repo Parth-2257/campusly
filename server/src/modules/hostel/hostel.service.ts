@@ -1,14 +1,14 @@
 import { ComplaintStatus, HostelRoomStatus, OutpassStatus, RoomChangeStatus } from '@prisma/client';
 import { prisma } from '../../config/db.js';
-import { AppError } from '../../utils/appError.js';
+import { AppError } from '../../utils/AppError.js';
 import { notify } from '../notifications/notifications.service.js';
 
 export function assertRoomHasCapacity(activeOccupants: number, capacity: number, status: HostelRoomStatus) {
   if (status === HostelRoomStatus.MAINTENANCE) {
-    throw new AppError(400, 'Room is under maintenance');
+    throw new AppError('Room is under maintenance', 400);
   }
   if (activeOccupants >= capacity) {
-    throw new AppError(400, 'Room is already at full capacity');
+    throw new AppError('Room is already at full capacity', 400);
   }
 }
 
@@ -71,7 +71,7 @@ export async function allocateStudent(data: { hostelId: string; roomId: string; 
     include: { hostel: true },
   });
   if (!room || room.hostelId !== data.hostelId) {
-    throw new AppError(404, 'Room not found in specified hostel');
+    throw new AppError('Room not found in specified hostel', 404);
   }
 
   const activeOccupants = await prisma.hostelAllocation.count({
@@ -83,13 +83,13 @@ export async function allocateStudent(data: { hostelId: string; roomId: string; 
     where: { studentId: data.studentId, isActive: true },
   });
   if (existingActive) {
-    throw new AppError(409, 'Student already has an active room allocation. Vacate or transfer instead.');
+    throw new AppError('Student already has an active room allocation. Vacate or transfer instead.', 409);
   }
 
   if (data.bedId) {
     const bed = await prisma.hostelBed.findUnique({ where: { id: data.bedId } });
     if (!bed || bed.roomId !== data.roomId || bed.isOccupied) {
-      throw new AppError(400, 'Selected bed is unavailable');
+      throw new AppError('Selected bed is unavailable', 400);
     }
   }
 
@@ -117,7 +117,7 @@ export async function allocateStudent(data: { hostelId: string; roomId: string; 
 export async function vacateStudent(allocationId: string) {
   const allocation = await prisma.hostelAllocation.findUnique({ where: { id: allocationId } });
   if (!allocation || !allocation.isActive) {
-    throw new AppError(404, 'Active allocation not found');
+    throw new AppError('Active allocation not found', 404);
   }
 
   return prisma.$transaction(async (tx) => {
@@ -175,7 +175,7 @@ export async function getMyHostel(studentId: string) {
 
 export async function requestRoomChange(studentId: string, data: { requestedRoomId?: string; reason: string }) {
   const allocation = await prisma.hostelAllocation.findFirst({ where: { studentId, isActive: true } });
-  if (!allocation) throw new AppError(400, 'You do not have an active room allocation');
+  if (!allocation) throw new AppError('You do not have an active room allocation', 400);
 
   return prisma.hostelRoomChangeRequest.create({
     data: {
@@ -190,7 +190,7 @@ export async function requestRoomChange(studentId: string, data: { requestedRoom
 export async function reviewRoomChange(id: string, reviewerId: string, status: 'APPROVED' | 'REJECTED', reviewReason?: string) {
   const req = await prisma.hostelRoomChangeRequest.findUnique({ where: { id } });
   if (!req || req.status !== RoomChangeStatus.PENDING) {
-    throw new AppError(400, 'Pending room change request not found');
+    throw new AppError('Pending room change request not found', 400);
   }
   return prisma.hostelRoomChangeRequest.update({
     where: { id },
@@ -203,7 +203,7 @@ export async function createComplaint(
   data: { category: 'ELECTRICITY' | 'WATER' | 'CLEANING' | 'WIFI' | 'OTHER'; priority: 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT'; title: string; description: string; photoKey?: string },
 ) {
   const allocation = await prisma.hostelAllocation.findFirst({ where: { studentId, isActive: true } });
-  if (!allocation) throw new AppError(400, 'You must be allocated to a hostel to raise a complaint');
+  if (!allocation) throw new AppError('You must be allocated to a hostel to raise a complaint', 400);
 
   return prisma.hostelComplaint.create({
     data: {
@@ -240,19 +240,19 @@ export async function addComplaintComment(complaintId: string, authorId: string,
 
 export async function rateComplaint(id: string, studentId: string, rating: number, feedback?: string) {
   const complaint = await prisma.hostelComplaint.findUnique({ where: { id } });
-  if (!complaint || complaint.studentId !== studentId) throw new AppError(404, 'Complaint not found');
+  if (!complaint || complaint.studentId !== studentId) throw new AppError('Complaint not found', 404);
   if (complaint.status !== ComplaintStatus.RESOLVED) {
-    throw new AppError(400, 'Only resolved complaints can be rated');
+    throw new AppError('Only resolved complaints can be rated', 400);
   }
   return prisma.hostelComplaint.update({ where: { id }, data: { rating, feedback } });
 }
 
 export async function createOutpass(studentId: string, data: { fromDate: Date; toDate: Date; reason: string }) {
   if (data.toDate <= data.fromDate) {
-    throw new AppError(400, 'Return date must be after departure date');
+    throw new AppError('Return date must be after departure date', 400);
   }
   const allocation = await prisma.hostelAllocation.findFirst({ where: { studentId, isActive: true } });
-  if (!allocation) throw new AppError(400, 'You must be allocated to a hostel to apply for outpass');
+  if (!allocation) throw new AppError('You must be allocated to a hostel to apply for outpass', 400);
 
   return prisma.hostelOutpass.create({
     data: { ...data, studentId, hostelId: allocation.hostelId },
@@ -270,7 +270,7 @@ export async function listOutpasses(userId: string, isWarden: boolean) {
 export async function reviewOutpass(id: string, reviewerId: string, status: 'APPROVED' | 'REJECTED', reviewReason?: string) {
   const outpass = await prisma.hostelOutpass.findUnique({ where: { id } });
   if (!outpass || !canReviewOutpass(outpass.status)) {
-    throw new AppError(400, 'Pending outpass not found');
+    throw new AppError('Pending outpass not found', 400);
   }
 
   const updated = await prisma.hostelOutpass.update({
