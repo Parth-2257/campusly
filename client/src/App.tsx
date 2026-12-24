@@ -26,6 +26,8 @@ import EventsPage from './features/events/EventsPage';
 import EventsDashboardWidget from './features/events/components/EventsDashboardWidget';
 import LostFoundPage from './features/lostfound/LostFoundPage';
 import CanteenPage from './features/canteen/CanteenPage';
+import ChatPage from './features/chat/ChatPage';
+import NotificationsPage from './features/notifications/NotificationsPage';
 
 function OverviewPage() {
   return (
@@ -205,6 +207,8 @@ export default function App() {
         <Route path="/events" element={<EventsPage />} />
         <Route path="/lostfound" element={<LostFoundPage />} />
         <Route path="/canteen" element={<CanteenPage />} />
+        <Route path="/chat" element={<ChatPage />} />
+        <Route path="/notifications" element={<NotificationsPage />} />
         <Route path="/profile" element={<ProfilePage />} />
         <Route path="/admin" element={<AdminPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />

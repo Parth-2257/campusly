@@ -10,6 +10,8 @@ import clubsRouter from './clubs/clubs.routes.js';
 import eventsRouter from './events/events.routes.js';
 import lostFoundRouter from './lostfound/lostfound.routes.js';
 import canteenRouter from './canteen/canteen.routes.js';
+import notificationsRouter from './notifications/notifications.routes.js';
+import chatRouter from './chat/chat.routes.js';
 
 const router = Router();
 
@@ -24,5 +26,7 @@ router.use('/clubs', clubsRouter);
 router.use('/events', eventsRouter);
 router.use('/lostfound', lostFoundRouter);
 router.use('/canteen', canteenRouter);
+router.use('/notifications', notificationsRouter);
+router.use('/chat', chatRouter);
 
 export default router;

@@ -13,6 +13,9 @@ import {
   LostFoundClaimStatus,
   CanteenOrderStatus,
   CanteenPaymentStatus,
+  ConversationType,
+  ConversationRole,
+  MessageType,
 } from '@prisma/client';
 import { hashPassword } from '../src/utils/password.util.js';
 
@@ -1159,6 +1162,115 @@ async function main() {
           },
         ],
       },
+    },
+  });
+
+  // Notifications & Chat seed data
+  await prisma.notification.upsert({
+    where: { id: 'notif-seed-1' },
+    update: {},
+    create: {
+      id: 'notif-seed-1',
+      userId: student1.id,
+      type: 'CLUB',
+      title: 'Coding & AI Club: Welcome!',
+      body: 'Weekly DSA & AI workshop starts this Friday at 4:00 PM in Lab 3.',
+      link: '/clubs',
+      read: false,
+    },
+  });
+
+  await prisma.notification.upsert({
+    where: { id: 'notif-seed-2' },
+    update: {},
+    create: {
+      id: 'notif-seed-2',
+      userId: student1.id,
+      type: 'SYSTEM',
+      title: 'Welcome to Campusly',
+      body: 'Your academic workspace, real-time chat, and notifications are ready.',
+      link: '/chat',
+      read: true,
+      readAt: new Date(),
+    },
+  });
+
+  const directKey = [student1.id, teacher1.id].sort().join(':');
+  const dmConv = await prisma.conversation.upsert({
+    where: { directKey },
+    update: {},
+    create: {
+      id: 'conv-seed-dm-1',
+      type: ConversationType.DIRECT,
+      directKey,
+      createdById: student1.id,
+      lastMessageAt: new Date(),
+      members: {
+        create: [
+          { userId: student1.id, role: ConversationRole.MEMBER },
+          { userId: teacher1.id, role: ConversationRole.MEMBER },
+        ],
+      },
+    },
+  });
+
+  await prisma.message.upsert({
+    where: { id: 'msg-seed-1' },
+    update: {},
+    create: {
+      id: 'msg-seed-1',
+      conversationId: dmConv.id,
+      senderId: student1.id,
+      type: MessageType.TEXT,
+      content: 'Good morning Ma’am, could you share the reference slides for Module 3?',
+      deliveredToIds: [teacher1.id],
+      readByIds: [student1.id, teacher1.id],
+    },
+  });
+
+  await prisma.message.upsert({
+    where: { id: 'msg-seed-2' },
+    update: {},
+    create: {
+      id: 'msg-seed-2',
+      conversationId: dmConv.id,
+      senderId: teacher1.id,
+      type: MessageType.TEXT,
+      content: 'Sure! I have uploaded them in the Notes section.',
+      deliveredToIds: [student1.id],
+      readByIds: [teacher1.id],
+    },
+  });
+
+  const groupConv = await prisma.conversation.upsert({
+    where: { id: 'conv-seed-group-1' },
+    update: {},
+    create: {
+      id: 'conv-seed-group-1',
+      type: ConversationType.GROUP,
+      name: 'CSE Sem 5 Study Group',
+      createdById: student1.id,
+      lastMessageAt: new Date(),
+      members: {
+        create: [
+          { userId: student1.id, role: ConversationRole.ADMIN },
+          { userId: student2.id, role: ConversationRole.MEMBER },
+        ],
+      },
+    },
+  });
+
+  await prisma.message.upsert({
+    where: { id: 'msg-seed-3' },
+    update: {},
+    create: {
+      id: 'msg-seed-3',
+      conversationId: groupConv.id,
+      senderId: student2.id,
+      type: MessageType.TEXT,
+      content: 'Hey everyone, let us review OS scheduling algorithms before tomorrow’s quiz!',
+      deliveredToIds: [student1.id],
+      readByIds: [student2.id],
     },
   });
 

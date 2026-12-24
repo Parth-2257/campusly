@@ -1,11 +1,13 @@
 import { Link, NavLink } from 'react-router-dom';
 import {
+  Bell,
   BookOpen,
   CalendarDays,
   CalendarRange,
   ClipboardCheck,
   FileText,
   Home,
+  MessageCircle,
   MessageSquare,
   Moon,
   PackageSearch,
@@ -36,6 +38,8 @@ const baseNavItems = [
   { to: '/events', label: 'Events', icon: CalendarRange },
   { to: '/lostfound', label: 'Lost & Found', icon: PackageSearch },
   { to: '/canteen', label: 'Canteen', icon: UtensilsCrossed },
+  { to: '/chat', label: 'Chat', icon: MessageCircle },
+  { to: '/notifications', label: 'Notifications', icon: Bell },
   { to: '/profile', label: 'Profile', icon: UserCircle },
 ];
 

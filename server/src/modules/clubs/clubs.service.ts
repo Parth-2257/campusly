@@ -1,6 +1,7 @@
 import { ClubMemberRole, Prisma, Role } from '@prisma/client';
 import { prisma } from '../../config/db.js';
 import { emitUserNotification } from '../../config/socket.js';
+import { notify } from '../notifications/notifications.service.js';
 import type { AuthUser } from '../../types/express.js';
 import { AppError } from '../../utils/AppError.js';
 import {
@@ -466,8 +467,10 @@ export async function createClubAnnouncement(
     },
   });
 
+  const recipientIds: string[] = [];
   for (const member of club.members) {
     if (member.userId !== actor.id) {
+      recipientIds.push(member.userId);
       emitUserNotification(member.userId, 'club:announcement:created', {
         clubId: club.id,
         clubName: club.name,
@@ -475,6 +478,18 @@ export async function createClubAnnouncement(
         title: announcement.title,
       });
     }
+  }
+
+  if (recipientIds.length > 0) {
+    void notify(recipientIds, {
+      type: 'CLUB',
+      title: `${club.name}: ${announcement.title}`,
+      body: input.content.slice(0, 160),
+      link: `/clubs?clubId=${club.id}`,
+      metadata: { clubId: club.id, announcementId: announcement.id },
+    }).catch(() => {
+      // Non-blocking notification dispatch
+    });
   }
 
   return announcement;
