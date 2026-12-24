@@ -117,6 +117,37 @@ export const CANTEEN_IMAGE_POLICY: UploadPolicy = {
   label: 'image (PNG, JPG, WebP, or GIF)',
 };
 
+export const COMPANY_LOGO_POLICY: UploadPolicy = {
+  folder: 'companies',
+  maxBytes: 3 * 1024 * 1024, // 3 MB
+  allowedMimeTypes: ['image/png', 'image/jpeg', 'image/webp', 'image/gif'],
+  allowedExtensions: ['.png', '.jpg', '.jpeg', '.webp', '.gif'],
+  label: 'image (PNG, JPG, WebP, or GIF)',
+};
+
+export const PLACEMENT_ATTACHMENT_POLICY: UploadPolicy = {
+  folder: 'placements',
+  maxBytes: 10 * 1024 * 1024, // 10 MB
+  allowedMimeTypes: [
+    'application/pdf',
+    'application/msword',
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    'image/png',
+    'image/jpeg',
+    'image/webp',
+  ],
+  allowedExtensions: ['.pdf', '.doc', '.docx', '.png', '.jpg', '.jpeg', '.webp'],
+  label: 'PDF, DOC/DOCX, or image (PNG/JPG/WebP)',
+};
+
+export const RESUME_PDF_POLICY: UploadPolicy = {
+  folder: 'resumes',
+  maxBytes: 5 * 1024 * 1024, // 5 MB
+  allowedMimeTypes: ['application/pdf'],
+  allowedExtensions: ['.pdf'],
+  label: 'PDF file',
+};
+
 export const CHAT_ATTACHMENT_POLICY: UploadPolicy = {
   folder: 'chat',
   maxBytes: 10 * 1024 * 1024, // 10 MB

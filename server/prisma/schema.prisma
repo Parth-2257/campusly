@@ -14,6 +14,7 @@ enum Role {
   CANTEEN_STAFF
   LIBRARIAN
   WARDEN
+  PLACEMENT_OFFICER
 }
 
 enum ClubMemberRole {
@@ -207,6 +208,12 @@ model User {
   hostelVisitors         HostelVisitor[]         @relation("VisitorStudent")
   recordedVisitors       HostelVisitor[]         @relation("VisitorRecorder")
   updatedMessMenus       HostelMessMenu[]
+  placementProfile       PlacementProfile?
+  createdCompanies       Company[]               @relation("CompanyCreator")
+  createdPostings        PlacementPosting[]      @relation("PlacementPostingCreator")
+  placementApplications  PlacementApplication[]
+  placementBookmarks     PlacementBookmark[]
+  resumes                Resume[]
 
   @@index([departmentId, semester, section])
 }
@@ -1269,4 +1276,167 @@ model HostelMessMenu {
   updatedBy   User      @relation(fields: [updatedById], references: [id], onDelete: Cascade)
 
   @@unique([hostelId, dayOfWeek])
+}
+
+// ============================================================================
+// PLACEMENTS & RESUME BUILDER
+// ============================================================================
+
+enum PlacementPostingType {
+  JOB
+  INTERNSHIP
+}
+
+enum PlacementPostingStatus {
+  DRAFT
+  OPEN
+  CLOSED
+}
+
+enum PlacementApplicationStatus {
+  APPLIED
+  SHORTLISTED
+  INTERVIEW_SCHEDULED
+  SELECTED
+  REJECTED
+}
+
+enum ResumeTemplate {
+  CLASSIC
+  MODERN
+  MINIMAL
+}
+
+model PlacementProfile {
+  id             String   @id @default(cuid())
+  userId         String   @unique
+  cgpa           Float?
+  graduationYear Int?
+  skills         String[] @default([])
+  linkedinUrl    String?
+  githubUrl      String?
+  portfolioUrl   String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Company {
+  id           String             @id @default(cuid())
+  name         String             @unique
+  logoUrl      String?
+  logoName     String?
+  logoMimeType String?
+  logoSize     Int?
+  website      String?
+  industry     String?
+  description  String?
+  createdById  String
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+  createdBy    User               @relation("CompanyCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  postings     PlacementPosting[]
+
+  @@index([name])
+}
+
+model PlacementPosting {
+  id                  String                 @id @default(cuid())
+  companyId           String
+  createdById         String
+  title               String
+  type                PlacementPostingType
+  status              PlacementPostingStatus @default(OPEN)
+  location            String
+  workMode            String?
+  compensationLabel   String
+  packageLpa          Float?
+  stipendMonthly      Float?
+  eligibleDepartments String[]               @default([])
+  minCgpa             Float?
+  graduationYears     Int[]                  @default([])
+  requiredSkills      String[]               @default([])
+  extraQuestions      Json?
+  deadline            DateTime
+  description         String
+  attachmentUrl       String?
+  attachmentName      String?
+  attachmentMimeType  String?
+  attachmentSize      Int?
+  createdAt           DateTime               @default(now())
+  updatedAt           DateTime               @updatedAt
+  company             Company                @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  createdBy           User                   @relation("PlacementPostingCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  applications        PlacementApplication[]
+  bookmarks           PlacementBookmark[]
+
+  @@index([deadline, type])
+  @@index([status, deadline])
+  @@index([companyId])
+  @@index([type, status])
+}
+
+model PlacementApplication {
+  id                 String                     @id @default(cuid())
+  postingId          String
+  userId             String
+  resumeId           String?
+  resumeSnapshot     Json?
+  resumeFileUrl      String?
+  resumeFileName     String?
+  resumeFileMimeType String?
+  resumeFileSize     Int?
+  coverNote          String?
+  answers            Json?
+  status             PlacementApplicationStatus @default(APPLIED)
+  interviewAt        DateTime?
+  interviewNotes     String?
+  officerNotes       String?
+  offeredPackageLpa  Float?
+  appliedAt          DateTime                   @default(now())
+  updatedAt          DateTime                   @updatedAt
+  posting            PlacementPosting           @relation(fields: [postingId], references: [id], onDelete: Cascade)
+  user               User                       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  resume             Resume?                    @relation(fields: [resumeId], references: [id], onDelete: SetNull)
+
+  @@unique([postingId, userId])
+  @@index([userId, status])
+  @@index([postingId, status])
+  @@index([status])
+}
+
+model PlacementBookmark {
+  id        String           @id @default(cuid())
+  postingId String
+  userId    String
+  createdAt DateTime         @default(now())
+  posting   PlacementPosting @relation(fields: [postingId], references: [id], onDelete: Cascade)
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([postingId, userId])
+  @@index([userId, createdAt])
+}
+
+model Resume {
+  id             String                 @id @default(cuid())
+  userId         String
+  title          String
+  template       ResumeTemplate         @default(MODERN)
+  isDefault      Boolean                @default(false)
+  sectionOrder   String[]               @default(["summary", "education", "experience", "projects", "skills", "certifications", "achievements", "links"])
+  personalInfo   Json
+  summary        String                 @default("")
+  education      Json                   @default("[]")
+  experience     Json                   @default("[]")
+  projects       Json                   @default("[]")
+  skills         Json                   @default("[]")
+  certifications Json                   @default("[]")
+  achievements   Json                   @default("[]")
+  links          Json                   @default("[]")
+  createdAt      DateTime               @default(now())
+  updatedAt      DateTime               @updatedAt
+  user           User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  applications   PlacementApplication[]
+
+  @@index([userId, updatedAt])
 }

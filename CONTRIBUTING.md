@@ -74,8 +74,8 @@ Fill in your team name in the **Owner Team** column before starting work.
 | `chat`               | Phase 2 | `server/src/modules/chat`          | `client/src/features/chat`          |            |
 | `notifications`      | Phase 2 | `server/src/modules/notifications` | `client/src/features/notifications` |            |
 | `hostel`             | Phase 3 | `server/src/modules/hostel`        | `client/src/features/hostel`        |            |
-| `placements`         | Phase 3 | `server/src/modules/placements`    | `client/src/features/placements`    |            |
-| `resume`             | Phase 3 | `server/src/modules/resume`        | `client/src/features/resume`        |            |
+| `placements`         | Phase 3 | `server/src/modules/placements`    | `client/src/features/placements`    | Placements |
+| `resume`             | Phase 3 | `server/src/modules/resumes`       | `client/src/features/resumes`       | Resume     |
 | `interviews`         | Phase 3 | `server/src/modules/interviews`    | `client/src/features/interviews`    |            |
 | `alumni`             | Phase 3 | `server/src/modules/alumni`        | `client/src/features/alumni`        |            |
 | `marketplace`        | Phase 3 | `server/src/modules/marketplace`   | `client/src/features/marketplace`   |            |

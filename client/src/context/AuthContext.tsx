@@ -1,7 +1,8 @@
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
 import { AUTH_TOKEN_KEY, AUTH_USER_KEY } from '../lib/api';
 
-export type UserRole = 'STUDENT' | 'TEACHER' | 'ADMIN' | 'CANTEEN_STAFF' | 'LIBRARIAN' | 'WARDEN';
+export type UserRole =
+  'STUDENT' | 'TEACHER' | 'ADMIN' | 'CANTEEN_STAFF' | 'LIBRARIAN' | 'WARDEN' | 'PLACEMENT_OFFICER';
 
 export interface CurrentUser {
   id: string;
