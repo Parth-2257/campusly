@@ -38,6 +38,8 @@ const baseNavItems = [
   { to: '/events', label: 'Events', icon: CalendarRange },
   { to: '/lostfound', label: 'Lost & Found', icon: PackageSearch },
   { to: '/canteen', label: 'Canteen', icon: UtensilsCrossed },
+  { to: '/library', label: 'Library', icon: BookOpen },
+  { to: '/hostel', label: 'Hostel', icon: Home },
   { to: '/chat', label: 'Chat', icon: MessageCircle },
   { to: '/notifications', label: 'Notifications', icon: Bell },
   { to: '/profile', label: 'Profile', icon: UserCircle },

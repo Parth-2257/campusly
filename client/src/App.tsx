@@ -26,6 +26,8 @@ import EventsPage from './features/events/EventsPage';
 import EventsDashboardWidget from './features/events/components/EventsDashboardWidget';
 import LostFoundPage from './features/lostfound/LostFoundPage';
 import CanteenPage from './features/canteen/CanteenPage';
+import LibraryPage from './features/library/LibraryPage';
+import HostelPage from './features/hostel/HostelPage';
 import ChatPage from './features/chat/ChatPage';
 import NotificationsPage from './features/notifications/NotificationsPage';
 
@@ -207,6 +209,8 @@ export default function App() {
         <Route path="/events" element={<EventsPage />} />
         <Route path="/lostfound" element={<LostFoundPage />} />
         <Route path="/canteen" element={<CanteenPage />} />
+        <Route path="/library" element={<LibraryPage />} />
+        <Route path="/hostel" element={<HostelPage />} />
         <Route path="/chat" element={<ChatPage />} />
         <Route path="/notifications" element={<NotificationsPage />} />
         <Route path="/profile" element={<ProfilePage />} />
