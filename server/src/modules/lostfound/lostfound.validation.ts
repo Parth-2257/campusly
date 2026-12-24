@@ -30,8 +30,14 @@ export const listLostFoundQuerySchema = z.object({
   category: z.string().trim().max(60).optional(),
   location: z.string().trim().max(100).optional(),
   status: z.nativeEnum(LostFoundStatus).optional(),
-  dateFrom: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
-  dateTo: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  dateFrom: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .optional(),
+  dateTo: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .optional(),
   mineOnly: z
     .enum(['true', 'false'])
     .optional()

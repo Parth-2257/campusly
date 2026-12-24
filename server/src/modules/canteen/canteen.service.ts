@@ -1,9 +1,5 @@
 import crypto from 'node:crypto';
-import {
-  CanteenOrderStatus,
-  CanteenPaymentStatus,
-  Prisma,
-} from '@prisma/client';
+import { CanteenOrderStatus, CanteenPaymentStatus, Prisma } from '@prisma/client';
 import { prisma } from '../../config/db.js';
 import { emitCanteenStaffUpdate, emitUserNotification } from '../../config/socket.js';
 import type { AuthUser } from '../../types/express.js';
@@ -235,10 +231,7 @@ export async function deleteCategory(categoryId: string) {
   return { id: categoryId, deleted: true };
 }
 
-export async function createMenuItem(
-  input: CreateMenuItemInput,
-  file?: Express.Multer.File,
-) {
+export async function createMenuItem(input: CreateMenuItemInput, file?: Express.Multer.File) {
   const category = await prisma.canteenCategory.findUnique({
     where: { id: input.categoryId },
     select: { id: true },
@@ -378,11 +371,7 @@ export async function placeOrder(actor: AuthUser, input: CreateOrderInput) {
         throw new AppError(`Menu item "${itemId}" not found`, 404, 'MENU_ITEM_NOT_FOUND');
       }
       if (!menuItem.isAvailable) {
-        throw new AppError(
-          `"${menuItem.name}" is currently unavailable`,
-          409,
-          'ITEM_UNAVAILABLE',
-        );
+        throw new AppError(`"${menuItem.name}" is currently unavailable`, 409, 'ITEM_UNAVAILABLE');
       }
     }
 
@@ -397,9 +386,7 @@ export async function placeOrder(actor: AuthUser, input: CreateOrderInput) {
       },
       _sum: { quantity: true },
     });
-    const orderedMap = new Map(
-      orderedToday.map((r) => [r.menuItemId, r._sum.quantity ?? 0]),
-    );
+    const orderedMap = new Map(orderedToday.map((r) => [r.menuItemId, r._sum.quantity ?? 0]));
 
     const lineRecords: Array<{
       menuItemId: string;

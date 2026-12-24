@@ -142,10 +142,7 @@ export async function getAdminDashboard() {
     usersByRole: {
       ...usersByRole,
       total:
-        usersByRole.STUDENT +
-        usersByRole.TEACHER +
-        usersByRole.ADMIN +
-        usersByRole.CANTEEN_STAFF,
+        usersByRole.STUDENT + usersByRole.TEACHER + usersByRole.ADMIN + usersByRole.CANTEEN_STAFF,
       active: activeCount,
       inactive: inactiveCount,
     },

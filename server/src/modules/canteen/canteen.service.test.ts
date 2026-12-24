@@ -31,9 +31,8 @@ vi.mock('../../config/socket.js', () => ({
   emitCanteenStaffUpdate,
 }));
 
-const { assertValidOrderTransition, placeOrder, updateOrderStatus } = await import(
-  './canteen.service.js'
-);
+const { assertValidOrderTransition, placeOrder, updateOrderStatus } =
+  await import('./canteen.service.js');
 const { requireRole } = await import('../../middleware/auth.middleware.js');
 const { AppError } = await import('../../utils/AppError.js');
 
@@ -144,11 +143,7 @@ describe('canteen order status transitions and role permissions', () => {
     });
 
     expect(updated.paymentStatus).toBe(CanteenPaymentStatus.PAID);
-    expect(emitUserNotification).toHaveBeenCalledWith(
-      student.id,
-      'canteen:order:updated',
-      updated,
-    );
+    expect(emitUserNotification).toHaveBeenCalledWith(student.id, 'canteen:order:updated', updated);
     expect(emitCanteenStaffUpdate).toHaveBeenCalledWith('canteen:order:updated', updated);
   });
 });

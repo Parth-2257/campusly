@@ -22,10 +22,7 @@ export async function getMeta(req: Request, res: Response, next: NextFunction) {
 
 export async function list(req: Request, res: Response, next: NextFunction) {
   try {
-    const data = await clubsService.listClubs(
-      req.user!,
-      req.query as unknown as ListClubsQuery,
-    );
+    const data = await clubsService.listClubs(req.user!, req.query as unknown as ListClubsQuery);
     sendSuccess(res, { data });
   } catch (err) {
     next(err);
@@ -52,11 +49,7 @@ export async function getLogo(req: Request, res: Response, next: NextFunction) {
 
 export async function create(req: Request, res: Response, next: NextFunction) {
   try {
-    const data = await clubsService.createClub(
-      req.user!,
-      req.body as CreateClubInput,
-      req.file,
-    );
+    const data = await clubsService.createClub(req.user!, req.body as CreateClubInput, req.file);
     sendSuccess(res, { statusCode: 201, message: 'Club created', data });
   } catch (err) {
     next(err);

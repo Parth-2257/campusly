@@ -30,13 +30,8 @@ vi.mock('../../config/socket.js', () => ({
   emitUserNotification,
 }));
 
-const {
-  assertCanModifyItem,
-  computeExpiryDate,
-  publicPosterSelect,
-  reviewClaim,
-  submitClaim,
-} = await import('./lostfound.service.js');
+const { assertCanModifyItem, computeExpiryDate, publicPosterSelect, reviewClaim, submitClaim } =
+  await import('./lostfound.service.js');
 
 const poster = { id: 'stu-poster', email: 'poster@campusly.local', role: Role.STUDENT };
 const claimant = { id: 'stu-claimant', email: 'claim@campusly.local', role: Role.STUDENT };

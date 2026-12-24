@@ -65,10 +65,7 @@ export async function deleteCategory(req: Request, res: Response, next: NextFunc
 
 export async function createMenuItem(req: Request, res: Response, next: NextFunction) {
   try {
-    const data = await canteenService.createMenuItem(
-      req.body as CreateMenuItemInput,
-      req.file,
-    );
+    const data = await canteenService.createMenuItem(req.body as CreateMenuItemInput, req.file);
     sendSuccess(res, { statusCode: 201, message: 'Menu item created', data });
   } catch (err) {
     next(err);

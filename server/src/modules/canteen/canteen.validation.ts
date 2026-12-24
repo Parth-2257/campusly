@@ -117,11 +117,17 @@ export const updateOrderStatusSchema = z.object({
 
 export const listQueueQuerySchema = z.object({
   status: z.nativeEnum(CanteenOrderStatus).optional(),
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  date: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .optional(),
 });
 
 export const salesSummaryQuerySchema = z.object({
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  date: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .optional(),
 });
 
 export type ListMenuQuery = z.infer<typeof listMenuQuerySchema>;

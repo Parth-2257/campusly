@@ -1,10 +1,4 @@
-import {
-  ClubMemberRole,
-  EventRegistrationStatus,
-  EventStatus,
-  Prisma,
-  Role,
-} from '@prisma/client';
+import { ClubMemberRole, EventRegistrationStatus, EventStatus, Prisma, Role } from '@prisma/client';
 import { prisma } from '../../config/db.js';
 import { emitEventBroadcast, emitUserNotification } from '../../config/socket.js';
 import type { AuthUser } from '../../types/express.js';
@@ -93,7 +87,11 @@ export async function assertCanManageEvent(
     if (membership?.role === ClubMemberRole.LEADER) return;
   }
 
-  throw new AppError('Only event organizers, club leaders, or admins can manage this event', 403, 'FORBIDDEN');
+  throw new AppError(
+    'Only event organizers, club leaders, or admins can manage this event',
+    403,
+    'FORBIDDEN',
+  );
 }
 
 export async function getEventsMeta(actor: AuthUser) {
@@ -122,8 +120,7 @@ export async function getEventsMeta(actor: AuthUser) {
     categories: events.map((e) => e.category),
     clubs,
     ledClubs,
-    canCreate:
-      actor.role === Role.ADMIN || actor.role === Role.TEACHER || ledClubs.length > 0,
+    canCreate: actor.role === Role.ADMIN || actor.role === Role.TEACHER || ledClubs.length > 0,
   };
 }
 
@@ -140,7 +137,11 @@ export async function getEventsDashboard(userId: string) {
       include: {
         club: { select: { id: true, name: true } },
         registrations: {
-          where: { status: { in: [EventRegistrationStatus.REGISTERED, EventRegistrationStatus.WAITLISTED] } },
+          where: {
+            status: {
+              in: [EventRegistrationStatus.REGISTERED, EventRegistrationStatus.WAITLISTED],
+            },
+          },
           select: { userId: true, status: true, waitlistPosition: true },
         },
       },
@@ -241,9 +242,17 @@ export async function listEvents(actor: AuthUser, query: ListEventsQuery) {
         organizer: { select: { id: true, name: true, role: true } },
         registrations: {
           where: {
-            status: { in: [EventRegistrationStatus.REGISTERED, EventRegistrationStatus.WAITLISTED] },
+            status: {
+              in: [EventRegistrationStatus.REGISTERED, EventRegistrationStatus.WAITLISTED],
+            },
           },
-          select: { id: true, userId: true, status: true, waitlistPosition: true, checkedInAt: true },
+          select: {
+            id: true,
+            userId: true,
+            status: true,
+            waitlistPosition: true,
+            checkedInAt: true,
+          },
         },
       },
     }),

@@ -30,10 +30,7 @@ export async function getDashboard(req: Request, res: Response, next: NextFuncti
 
 export async function list(req: Request, res: Response, next: NextFunction) {
   try {
-    const data = await eventsService.listEvents(
-      req.user!,
-      req.query as unknown as ListEventsQuery,
-    );
+    const data = await eventsService.listEvents(req.user!, req.query as unknown as ListEventsQuery);
     sendSuccess(res, { data });
   } catch (err) {
     next(err);
@@ -60,11 +57,7 @@ export async function getBanner(req: Request, res: Response, next: NextFunction)
 
 export async function create(req: Request, res: Response, next: NextFunction) {
   try {
-    const data = await eventsService.createEvent(
-      req.user!,
-      req.body as CreateEventInput,
-      req.file,
-    );
+    const data = await eventsService.createEvent(req.user!, req.body as CreateEventInput, req.file);
     sendSuccess(res, { statusCode: 201, message: 'Event published', data });
   } catch (err) {
     next(err);

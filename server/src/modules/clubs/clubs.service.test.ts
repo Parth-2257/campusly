@@ -27,9 +27,8 @@ vi.mock('../../config/socket.js', () => ({
   emitUserNotification: vi.fn(),
 }));
 
-const { assertCanManageClub, createClub, createClubAnnouncement } = await import(
-  './clubs.service.js'
-);
+const { assertCanManageClub, createClub, createClubAnnouncement } =
+  await import('./clubs.service.js');
 const { requireRole } = await import('../../middleware/auth.middleware.js');
 const { AppError } = await import('../../utils/AppError.js');
 

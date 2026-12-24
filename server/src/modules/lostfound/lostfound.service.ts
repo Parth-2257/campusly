@@ -1,9 +1,4 @@
-import {
-  LostFoundClaimStatus,
-  LostFoundStatus,
-  Prisma,
-  Role,
-} from '@prisma/client';
+import { LostFoundClaimStatus, LostFoundStatus, Prisma, Role } from '@prisma/client';
 import { prisma } from '../../config/db.js';
 import { emitUserNotification } from '../../config/socket.js';
 import type { AuthUser } from '../../types/express.js';
@@ -66,11 +61,7 @@ export function assertCanModifyItem(
   item: { posterId: string },
 ): void {
   if (actor.role === Role.ADMIN || item.posterId === actor.id) return;
-  throw new AppError(
-    'Only the post author or an admin can modify this item',
-    403,
-    'FORBIDDEN',
-  );
+  throw new AppError('Only the post author or an admin can modify this item', 403, 'FORBIDDEN');
 }
 
 function serializeItem(
@@ -348,7 +339,7 @@ export async function updateLostFoundItem(
   const nextStatus = input.status;
   const resolvedAt =
     nextStatus === LostFoundStatus.RESOLVED
-      ? existing.resolvedAt ?? new Date()
+      ? (existing.resolvedAt ?? new Date())
       : nextStatus === LostFoundStatus.OPEN
         ? null
         : existing.resolvedAt;
@@ -395,11 +386,7 @@ export async function deleteLostFoundItem(actor: AuthUser, itemId: string) {
   return { id: itemId, deleted: true };
 }
 
-export async function submitClaim(
-  actor: AuthUser,
-  itemId: string,
-  input: CreateClaimInput,
-) {
+export async function submitClaim(actor: AuthUser, itemId: string, input: CreateClaimInput) {
   await archiveExpiredItems();
 
   const item = await prisma.lostFoundItem.findUnique({
@@ -608,10 +595,7 @@ export async function listLostFoundReports() {
   });
 }
 
-export async function resolveLostFoundReport(
-  reportId: string,
-  input: ResolveLostFoundReportInput,
-) {
+export async function resolveLostFoundReport(reportId: string, input: ResolveLostFoundReportInput) {
   const report = await prisma.lostFoundReport.findUnique({ where: { id: reportId } });
   if (!report) {
     throw new AppError('Report not found', 404, 'REPORT_NOT_FOUND');
