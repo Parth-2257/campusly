@@ -109,6 +109,14 @@ export const LOST_FOUND_IMAGE_POLICY: UploadPolicy = {
   label: 'image (PNG, JPG, WebP, or GIF)',
 };
 
+export const MARKETPLACE_IMAGE_POLICY: UploadPolicy = {
+  folder: 'marketplace',
+  maxBytes: 5 * 1024 * 1024, // 5 MB
+  allowedMimeTypes: ['image/png', 'image/jpeg', 'image/webp', 'image/gif'],
+  allowedExtensions: ['.png', '.jpg', '.jpeg', '.webp', '.gif'],
+  label: 'image (PNG, JPG, WebP, or GIF)',
+};
+
 export const CANTEEN_IMAGE_POLICY: UploadPolicy = {
   folder: 'canteen',
   maxBytes: 5 * 1024 * 1024, // 5 MB
