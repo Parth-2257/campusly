@@ -32,6 +32,13 @@ import {
   CarpoolRideStatus,
   CarpoolRequestStatus,
   CarpoolVehicleType,
+  FeedbackCategory,
+  FeedbackStatus,
+  CounsellingTopic,
+  CounsellingMode,
+  CounsellingBookingStatus,
+  WellbeingMood,
+  CampusPlaceCategory,
 } from '@prisma/client';
 import { hashPassword } from '../src/utils/password.util.js';
 
@@ -2293,6 +2300,414 @@ async function main() {
       review: 'Smooth drive and right on schedule.',
     },
   });
+
+  // =========================================================================
+  // Feedback & Course Evaluation Seed Data
+  // =========================================================================
+  await prisma.feedbackCommitteeMember.upsert({
+    where: { userId: teacher2.id },
+    update: {},
+    create: {
+      userId: teacher2.id,
+      addedById: admin.id,
+      note: 'Faculty representative for student welfare feedback committee',
+    },
+  });
+
+  await prisma.feedbackItem.upsert({
+    where: { trackingCode: 'CMP-DEMO-1001' },
+    update: {},
+    create: {
+      trackingCode: 'CMP-DEMO-1001',
+      isAnonymous: true,
+      submitterId: null,
+      category: FeedbackCategory.INFRASTRUCTURE,
+      title: 'Wi-Fi dead zone on 2nd floor of Academic Block B',
+      description:
+        'Signal drops frequently near lecture halls B-204 and B-205 during afternoon lab sessions.',
+      status: FeedbackStatus.UNDER_REVIEW,
+      assignedToId: teacher2.id,
+      officialResponse: 'Network team has been notified and is surveying access point placement.',
+      respondedById: admin.id,
+      respondedAt: new Date(Date.now() - 12 * 60 * 60 * 1000),
+    },
+  });
+
+  await prisma.feedbackItem.upsert({
+    where: { trackingCode: 'CMP-DEMO-1002' },
+    update: {},
+    create: {
+      trackingCode: 'CMP-DEMO-1002',
+      isAnonymous: true,
+      submitterId: null,
+      category: FeedbackCategory.CANTEEN,
+      title: 'Add more evening snack options after 5 PM',
+      description:
+        'Students staying late for lab work and club meetings would appreciate healthier warm snacks.',
+      status: FeedbackStatus.RESOLVED,
+      assignedToId: admin.id,
+      officialResponse: 'Extended evening menu starts Monday with sprouts, sandwiches, and soups.',
+      respondedById: admin.id,
+      respondedAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000),
+      resolvedAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000),
+    },
+  });
+
+  await prisma.feedbackItem.upsert({
+    where: { trackingCode: 'CMP-DEMO-1003' },
+    update: {},
+    create: {
+      trackingCode: 'CMP-DEMO-1003',
+      isAnonymous: false,
+      submitterId: student1.id,
+      category: FeedbackCategory.OTHER,
+      title: 'Request extended reading room hours during exams',
+      description: 'Keeping the quiet reading hall open until midnight helps exam prep.',
+      status: FeedbackStatus.SUBMITTED,
+    },
+  });
+
+  const existingCourseFb = await prisma.courseFeedback.count({
+    where: { courseId: cs501.id, semesterLabel: '2026-ODD' },
+  });
+  if (existingCourseFb === 0) {
+    const seedDay = new Date(Date.UTC(2026, 11, 20));
+    await prisma.courseFeedback.createMany({
+      data: [
+        {
+          courseId: cs501.id,
+          semesterLabel: '2026-ODD',
+          teachingRating: 5,
+          contentRating: 5,
+          communicationRating: 4,
+          overallRating: 5,
+          comment: 'Real-world query optimization examples made DBMS very engaging.',
+          submittedDay: seedDay,
+        },
+        {
+          courseId: cs501.id,
+          semesterLabel: '2026-ODD',
+          teachingRating: 4,
+          contentRating: 4,
+          communicationRating: 5,
+          overallRating: 4,
+          comment: 'Great lab exercises; more time on indexing internals would be helpful.',
+          submittedDay: seedDay,
+        },
+      ],
+    });
+  }
+
+  // =========================================================================
+  // Counselling & Wellbeing Seed Data
+  // =========================================================================
+  const counsellor = await prisma.user.upsert({
+    where: { email: 'counsellor@campusly.local' },
+    update: {
+      passwordHash: defaultPasswordHash,
+      role: Role.COUNSELLOR,
+      designation: 'Senior Campus Counsellor',
+      employeeId: 'EMP-CNS-001',
+    },
+    create: {
+      email: 'counsellor@campusly.local',
+      name: 'Dr. Meera Nair',
+      passwordHash: defaultPasswordHash,
+      role: Role.COUNSELLOR,
+      departmentId: cse.id,
+      phone: '+91 98000 00901',
+      bio: 'Licensed student wellness counsellor specializing in stress, academic balance, and transitions.',
+      designation: 'Senior Campus Counsellor',
+      employeeId: 'EMP-CNS-001',
+    },
+  });
+
+  const avDays = [DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY, DayOfWeek.FRIDAY] as const;
+  for (const day of avDays) {
+    await prisma.counsellingAvailability.upsert({
+      where: { id: `seed-cns-av-${day.toLowerCase()}` },
+      update: {},
+      create: {
+        id: `seed-cns-av-${day.toLowerCase()}`,
+        counsellorId: counsellor.id,
+        dayOfWeek: day,
+        startTime: '10:00',
+        endTime: '13:00',
+        slotDurationMinutes: 45,
+        defaultMode:
+          day === DayOfWeek.WEDNESDAY ? CounsellingMode.ONLINE : CounsellingMode.IN_PERSON,
+        defaultRoom: day === DayOfWeek.WEDNESDAY ? null : 'Student Wellness Room 204',
+        defaultMeetingLink:
+          day === DayOfWeek.WEDNESDAY ? 'https://meet.google.com/campusly-wellness' : null,
+      },
+    });
+  }
+
+  const upcomingCnsDate = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000);
+  upcomingCnsDate.setUTCHours(10, 0, 0, 0);
+  const upcomingCnsEnd = new Date(upcomingCnsDate.getTime() + 45 * 60 * 1000);
+
+  await prisma.counsellingBooking.upsert({
+    where: { id: 'seed-cns-booking-1' },
+    update: {},
+    create: {
+      id: 'seed-cns-booking-1',
+      counsellorId: counsellor.id,
+      studentId: student1.id,
+      startTime: upcomingCnsDate,
+      endTime: upcomingCnsEnd,
+      topic: CounsellingTopic.STRESS,
+      mode: CounsellingMode.IN_PERSON,
+      room: 'Student Wellness Room 204',
+      studentNote: 'Looking for strategies to manage exam stress and sleep.',
+      status: CounsellingBookingStatus.BOOKED,
+    },
+  });
+
+  const pastCnsDate = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+  pastCnsDate.setUTCHours(11, 0, 0, 0);
+  const pastCnsBooking = await prisma.counsellingBooking.upsert({
+    where: { id: 'seed-cns-booking-past-1' },
+    update: {},
+    create: {
+      id: 'seed-cns-booking-past-1',
+      counsellorId: counsellor.id,
+      studentId: student1.id,
+      startTime: pastCnsDate,
+      endTime: new Date(pastCnsDate.getTime() + 45 * 60 * 1000),
+      topic: CounsellingTopic.ACADEMICS,
+      mode: CounsellingMode.ONLINE,
+      meetingLink: 'https://meet.google.com/campusly-wellness',
+      status: CounsellingBookingStatus.COMPLETED,
+    },
+  });
+
+  await prisma.counsellingSessionNote.upsert({
+    where: { bookingId: pastCnsBooking.id },
+    update: {},
+    create: {
+      bookingId: pastCnsBooking.id,
+      counsellorId: counsellor.id,
+      content: 'Discussed Pomodoro study blocks and sleep hygiene. Check in next week.',
+      followUpRecommended: true,
+    },
+  });
+
+  await prisma.counsellingResource.upsert({
+    where: { id: 'seed-cns-res-1' },
+    update: {},
+    create: {
+      id: 'seed-cns-res-1',
+      title: '5-Minute Grounding Exercise for Exam Anxiety',
+      summary: 'Simple sensory technique to calm racing thoughts before tests or presentations.',
+      content:
+        'Try the 5-4-3-2-1 method: notice 5 things you see, 4 things you can touch, 3 things you hear, 2 things you smell, and 1 thing you taste. Pair this with slow box breathing (4s inhale, 4s hold, 4s exhale, 4s hold).',
+      category: 'stress',
+      resourceType: 'ARTICLE',
+      isUrgent: false,
+      sortOrder: 1,
+      authorId: counsellor.id,
+    },
+  });
+
+  await prisma.counsellingResource.upsert({
+    where: { id: 'seed-cns-res-2' },
+    update: {},
+    create: {
+      id: 'seed-cns-res-2',
+      title: '24/7 Mental Health Support Helpline (Tele-MANAS)',
+      summary: 'Free, confidential round-the-clock phone support across India.',
+      content:
+        'Call 14416 anytime to speak directly with a trained mental health professional in your preferred language.',
+      category: 'crisis',
+      resourceType: 'HELPLINE',
+      phone: '14416',
+      isUrgent: true,
+      sortOrder: 0,
+      authorId: admin.id,
+    },
+  });
+
+  await prisma.counsellingResource.upsert({
+    where: { id: 'seed-cns-res-3' },
+    update: {},
+    create: {
+      id: 'seed-cns-res-3',
+      title: 'Building Sustainable Sleep Habits During Finals',
+      summary: 'Evidence-based sleep hygiene steps that improve memory retention.',
+      content:
+        'Keep a consistent wake time, dim screens 45 minutes before bed, avoid caffeine after 4 PM, and use short 20-minute afternoon naps only when needed.',
+      category: 'sleep',
+      resourceType: 'ARTICLE',
+      isUrgent: false,
+      sortOrder: 2,
+      authorId: counsellor.id,
+    },
+  });
+
+  const moodWeeks = [
+    { offsetWeeks: -3, score: 3, mood: WellbeingMood.NEUTRAL, energy: 3 },
+    { offsetWeeks: -2, score: 2, mood: WellbeingMood.LOW, energy: 2 },
+    { offsetWeeks: -1, score: 4, mood: WellbeingMood.GOOD, energy: 4 },
+    { offsetWeeks: 0, score: 4, mood: WellbeingMood.GOOD, energy: 4 },
+  ];
+  for (const w of moodWeeks) {
+    const now = new Date();
+    const utcDay = now.getUTCDay();
+    const diffToMonday = utcDay === 0 ? -6 : 1 - utcDay;
+    const weekStart = new Date(
+      Date.UTC(
+        now.getUTCFullYear(),
+        now.getUTCMonth(),
+        now.getUTCDate() + diffToMonday + w.offsetWeeks * 7,
+      ),
+    );
+    await prisma.wellbeingCheckIn.upsert({
+      where: { studentId_weekStart: { studentId: student1.id, weekStart } },
+      update: {},
+      create: {
+        studentId: student1.id,
+        moodScore: w.score,
+        moodLabel: w.mood,
+        energyScore: w.energy,
+        reflection: w.offsetWeeks === 0 ? 'Feeling steadier after planning my week.' : null,
+        weekStart,
+      },
+    });
+  }
+
+  // =========================================================================
+  // Campus Map Seed Data
+  // =========================================================================
+  const baseLat = Number.parseFloat(process.env.CAMPUS_MAP_DEFAULT_LAT || '28.545');
+  const baseLng = Number.parseFloat(process.env.CAMPUS_MAP_DEFAULT_LNG || '77.1926');
+
+  const seedPlaces: Array<{
+    id: string;
+    name: string;
+    category: CampusPlaceCategory;
+    description: string;
+    dLat: number;
+    dLng: number;
+    openingHours: string;
+    buildingCode?: string;
+  }> = [
+    {
+      id: 'seed-place-main-gate',
+      name: 'Main Campus Entrance (Gate 1)',
+      category: CampusPlaceCategory.ENTRANCE,
+      description: 'Primary entry gate with 24/7 security and visitor pass desk.',
+      dLat: -0.0022,
+      dLng: -0.0012,
+      openingHours: 'Open 24 hours',
+      buildingCode: 'GATE-1',
+    },
+    {
+      id: 'seed-place-admin',
+      name: 'Administration Building',
+      category: CampusPlaceCategory.ADMIN_OFFICE,
+      description: 'Registrar, fee counter, academic affairs, and student ID office.',
+      dLat: -0.0008,
+      dLng: -0.0004,
+      openingHours: 'Mon–Fri, 9:00 AM – 5:30 PM',
+      buildingCode: 'ADM-01',
+    },
+    {
+      id: 'seed-place-library',
+      name: 'Central Library',
+      category: CampusPlaceCategory.LIBRARY,
+      description: 'Multi-floor library with digital archive, study pods, and quiet reading hall.',
+      dLat: 0.0003,
+      dLng: -0.0009,
+      openingHours: 'Mon–Sun, 8:00 AM – 10:00 PM',
+      buildingCode: 'LIB-01',
+    },
+    {
+      id: 'seed-place-cse',
+      name: 'CSE & IT Department Block',
+      category: CampusPlaceCategory.DEPARTMENT,
+      description: 'Computer Science labs, faculty cabins, seminar halls, and lecture rooms.',
+      dLat: 0.0011,
+      dLng: 0.0005,
+      openingHours: 'Mon–Sat, 8:00 AM – 7:00 PM',
+      buildingCode: 'ACAD-A',
+    },
+    {
+      id: 'seed-place-canteen',
+      name: 'Main Campus Canteen',
+      category: CampusPlaceCategory.CANTEEN,
+      description: 'Central dining court with pre-order pickup counter and coffee bar.',
+      dLat: -0.0002,
+      dLng: 0.0014,
+      openingHours: 'Daily, 7:30 AM – 9:30 PM',
+      buildingCode: 'CAF-01',
+    },
+    {
+      id: 'seed-place-hostel-a',
+      name: 'Hostel Block A (Nilgiri)',
+      category: CampusPlaceCategory.HOSTEL,
+      description: 'Residential hostel with common room, laundry, and mess hall.',
+      dLat: 0.0018,
+      dLng: -0.0016,
+      openingHours: 'Open 24 hours (Curfew 10:30 PM)',
+      buildingCode: 'HST-A',
+    },
+    {
+      id: 'seed-place-ground',
+      name: 'Central Sports Ground',
+      category: CampusPlaceCategory.GROUND,
+      description: 'Athletics track, football field, cricket pitch, and floodlit courts.',
+      dLat: 0.0009,
+      dLng: 0.0024,
+      openingHours: 'Daily, 5:30 AM – 9:00 PM',
+    },
+    {
+      id: 'seed-place-medical',
+      name: 'Campus Medical Room',
+      category: CampusPlaceCategory.MEDICAL_ROOM,
+      description: 'Primary health clinic, first aid, and on-call nurse and doctor.',
+      dLat: -0.0011,
+      dLng: 0.0008,
+      openingHours: 'Daily, 8:00 AM – 8:00 PM (24/7 Emergency)',
+      buildingCode: 'MED-01',
+    },
+    {
+      id: 'seed-place-atm',
+      name: 'Campus ATM Kiosk',
+      category: CampusPlaceCategory.ATM,
+      description: '24/7 multi-bank ATM next to the Admin Plaza.',
+      dLat: -0.0014,
+      dLng: -0.0002,
+      openingHours: 'Open 24 hours',
+    },
+    {
+      id: 'seed-place-parking',
+      name: 'Student & Visitor Parking Lot',
+      category: CampusPlaceCategory.PARKING,
+      description: 'Covered bicycle racks and designated two/four-wheeler parking.',
+      dLat: -0.0019,
+      dLng: -0.0019,
+      openingHours: 'Daily, 6:00 AM – 10:00 PM',
+    },
+  ];
+
+  for (const p of seedPlaces) {
+    await prisma.campusPlace.upsert({
+      where: { id: p.id },
+      update: {},
+      create: {
+        id: p.id,
+        name: p.name,
+        category: p.category,
+        description: p.description,
+        latitude: Number((baseLat + p.dLat).toFixed(6)),
+        longitude: Number((baseLng + p.dLng).toFixed(6)),
+        openingHours: p.openingHours,
+        buildingCode: p.buildingCode ?? null,
+        createdById: admin.id,
+      },
+    });
+  }
 
   console.log('Seed completed.');
 }

@@ -9,7 +9,10 @@ import {
   FileSpreadsheet,
   FileText,
   GraduationCap,
+  HeartHandshake,
+  MapPin,
   MessageSquare,
+  MessageSquareWarning,
   PackageSearch,
   ShieldCheck,
   ShoppingBag,
@@ -40,6 +43,9 @@ import InterviewsPage from './features/interviews/InterviewsPage';
 import AlumniPage from './features/alumni/AlumniPage';
 import MarketplacePage from './features/marketplace/MarketplacePage';
 import CarpoolPage from './features/carpool/CarpoolPage';
+import FeedbackPage from './features/feedback/FeedbackPage';
+import CounsellingPage from './features/counselling/CounsellingPage';
+import CampusMapPage from './features/campusmap/CampusMapPage';
 import ChatPage from './features/chat/ChatPage';
 import NotificationsPage from './features/notifications/NotificationsPage';
 
@@ -258,6 +264,46 @@ function OverviewPage() {
         </Link>
 
         <Link
+          to="/feedback"
+          className="group rounded-2xl border border-slate-200 bg-white p-6 transition-all hover:border-indigo-300 hover:shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:hover:border-indigo-700"
+        >
+          <MessageSquareWarning className="h-8 w-8 text-indigo-600 dark:text-indigo-400" />
+          <h2 className="mt-4 text-lg font-semibold text-slate-900 group-hover:text-indigo-600 dark:text-white">
+            Anonymous Feedback
+          </h2>
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+            Submit confidential complaints with tracking codes and anonymous course evaluations.
+          </p>
+        </Link>
+
+        <Link
+          to="/counselling"
+          className="group rounded-2xl border border-slate-200 bg-white p-6 transition-all hover:border-indigo-300 hover:shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:hover:border-indigo-700"
+        >
+          <HeartHandshake className="h-8 w-8 text-indigo-600 dark:text-indigo-400" />
+          <h2 className="mt-4 text-lg font-semibold text-slate-900 group-hover:text-indigo-600 dark:text-white">
+            Counselling &amp; Wellbeing
+          </h2>
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+            Book confidential sessions, track your private mood check-ins, and access helplines.
+          </p>
+        </Link>
+
+        <Link
+          to="/map"
+          className="group rounded-2xl border border-slate-200 bg-white p-6 transition-all hover:border-indigo-300 hover:shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:hover:border-indigo-700"
+        >
+          <MapPin className="h-8 w-8 text-indigo-600 dark:text-indigo-400" />
+          <h2 className="mt-4 text-lg font-semibold text-slate-900 group-hover:text-indigo-600 dark:text-white">
+            Campus Map
+          </h2>
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+            Interactive Leaflet map with departments, hostels, canteens, geolocation, and
+            directions.
+          </p>
+        </Link>
+
+        <Link
           to="/profile"
           className="group rounded-2xl border border-slate-200 bg-white p-6 transition-all hover:border-indigo-300 hover:shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:hover:border-indigo-700"
         >
@@ -310,6 +356,9 @@ export default function App() {
         <Route path="/alumni" element={<AlumniPage />} />
         <Route path="/marketplace" element={<MarketplacePage />} />
         <Route path="/carpool" element={<CarpoolPage />} />
+        <Route path="/feedback" element={<FeedbackPage />} />
+        <Route path="/counselling" element={<CounsellingPage />} />
+        <Route path="/map" element={<CampusMapPage />} />
         <Route path="/chat" element={<ChatPage />} />
         <Route path="/notifications" element={<NotificationsPage />} />
         <Route path="/profile" element={<ProfilePage />} />

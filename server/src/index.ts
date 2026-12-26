@@ -11,6 +11,7 @@ import { sendSuccess } from './utils/apiResponse.js';
 import { startLibraryCron } from './modules/library/library.service.js';
 import { startInterviewReminderCron } from './modules/interviews/interviews.service.js';
 import { startMarketplaceExpiryCron } from './modules/marketplace/marketplace.service.js';
+import { startCounsellingReminderCron } from './modules/counselling/counselling.service.js';
 
 const app = express();
 const server = http.createServer(app);
@@ -33,6 +34,7 @@ initSocket(server);
 startLibraryCron();
 startInterviewReminderCron();
 startMarketplaceExpiryCron();
+startCounsellingReminderCron();
 
 server.listen(port, () => {
   console.log(`Server listening on http://localhost:${port}`);

@@ -9,7 +9,8 @@ export type UserRole =
   | 'LIBRARIAN'
   | 'WARDEN'
   | 'PLACEMENT_OFFICER'
-  | 'ALUMNI';
+  | 'ALUMNI'
+  | 'COUNSELLOR';
 
 export interface CurrentUser {
   id: string;
