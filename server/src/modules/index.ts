@@ -18,6 +18,8 @@ import placementsRouter from './placements/placements.routes.js';
 import resumesRouter from './resumes/resumes.routes.js';
 import interviewsRouter from './interviews/interviews.routes.js';
 import alumniRouter from './alumni/alumni.routes.js';
+import marketplaceRouter from './marketplace/marketplace.routes.js';
+import carpoolRouter from './carpool/carpool.routes.js';
 
 const router = Router();
 
@@ -40,5 +42,7 @@ router.use('/placements', placementsRouter);
 router.use('/resumes', resumesRouter);
 router.use('/interviews', interviewsRouter);
 router.use('/alumni', alumniRouter);
+router.use('/marketplace', marketplaceRouter);
+router.use('/carpool', carpoolRouter);
 
 export default router;
