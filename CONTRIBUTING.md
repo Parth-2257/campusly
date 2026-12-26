@@ -78,8 +78,8 @@ Fill in your team name in the **Owner Team** column before starting work.
 | `resume`             | Phase 3 | `server/src/modules/resumes`       | `client/src/features/resumes`       | Resume     |
 | `interviews`         | Phase 3 | `server/src/modules/interviews`    | `client/src/features/interviews`    | Rach       |
 | `alumni`             | Phase 3 | `server/src/modules/alumni`        | `client/src/features/alumni`        | Rach       |
-| `marketplace`        | Phase 3 | `server/src/modules/marketplace`   | `client/src/features/marketplace`   |            |
-| `carpooling`         | Phase 3 | `server/src/modules/carpooling`    | `client/src/features/carpooling`    |            |
+| `marketplace`        | Phase 3 | `server/src/modules/marketplace`   | `client/src/features/marketplace`   | Aditya     |
+| `carpooling`         | Phase 3 | `server/src/modules/carpool`       | `client/src/features/carpool`       | Aditya     |
 | `feedback`           | Phase 3 | `server/src/modules/feedback`      | `client/src/features/feedback`      |            |
 | `counselling`        | Phase 3 | `server/src/modules/counselling`   | `client/src/features/counselling`   |            |
 | `campus-map`         | Phase 3 | `server/src/modules/campus-map`    | `client/src/features/campus-map`    |            |

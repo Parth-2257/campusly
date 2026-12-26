@@ -25,6 +25,13 @@ import {
   InterviewBookingStatus,
   MentorshipRequestStatus,
   AlumniPostType,
+  MarketplaceCategory,
+  MarketplaceCondition,
+  MarketplaceListingStatus,
+  MarketplaceInterestStatus,
+  CarpoolRideStatus,
+  CarpoolRequestStatus,
+  CarpoolVehicleType,
 } from '@prisma/client';
 import { hashPassword } from '../src/utils/password.util.js';
 
@@ -2062,6 +2069,228 @@ async function main() {
       topic: InterviewTopic.HR,
       meetingLink: 'https://meet.google.com/campusly-pending-fb',
       status: InterviewBookingStatus.COMPLETED,
+    },
+  });
+
+  // =========================================================================
+  // Marketplace Seed Data
+  // =========================================================================
+  const thirtyDaysFromNow = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+
+  const mktListing1 = await prisma.marketplaceListing.upsert({
+    where: { id: 'seed-mkt-1' },
+    update: {},
+    create: {
+      id: 'seed-mkt-1',
+      sellerId: student1.id,
+      title: 'Operating System Concepts (Galvin, 10th Ed)',
+      description: 'Lightly highlighted textbook with crisp binding. Ideal for CSE semester 4.',
+      category: MarketplaceCategory.BOOKS,
+      condition: MarketplaceCondition.LIKE_NEW,
+      price: 450,
+      isFree: false,
+      pickupLocation: 'Central Library Steps',
+      status: MarketplaceListingStatus.ACTIVE,
+      expiresAt: thirtyDaysFromNow,
+    },
+  });
+
+  await prisma.marketplaceListing.upsert({
+    where: { id: 'seed-mkt-2' },
+    update: {},
+    create: {
+      id: 'seed-mkt-2',
+      sellerId: student2.id,
+      title: 'Hero Sprint Geared Cycle',
+      description: '21-speed geared bicycle with front basket and lock. Serviced last month.',
+      category: MarketplaceCategory.CYCLES,
+      condition: MarketplaceCondition.USED,
+      price: 4200,
+      isFree: false,
+      pickupLocation: 'Hostel A Reception',
+      status: MarketplaceListingStatus.ACTIVE,
+      expiresAt: thirtyDaysFromNow,
+    },
+  });
+
+  await prisma.marketplaceListing.upsert({
+    where: { id: 'seed-mkt-3' },
+    update: {},
+    create: {
+      id: 'seed-mkt-3',
+      sellerId: student3.id,
+      title: 'Free Wooden Study Desk Lamp & Extension Cord',
+      description: 'Graduating soon and giving away my spare desk lamp to any junior who needs it.',
+      category: MarketplaceCategory.FURNITURE,
+      condition: MarketplaceCondition.USED,
+      price: 0,
+      isFree: true,
+      pickupLocation: 'Hostel B Reception',
+      status: MarketplaceListingStatus.ACTIVE,
+      expiresAt: thirtyDaysFromNow,
+    },
+  });
+
+  const mktSoldListing = await prisma.marketplaceListing.upsert({
+    where: { id: 'seed-mkt-4' },
+    update: {},
+    create: {
+      id: 'seed-mkt-4',
+      sellerId: student1.id,
+      buyerId: student2.id,
+      title: 'Casio FX-991EX Scientific Calculator',
+      description: 'Original ClassWiz calculator with slide cover.',
+      category: MarketplaceCategory.ELECTRONICS,
+      condition: MarketplaceCondition.LIKE_NEW,
+      price: 850,
+      isFree: false,
+      pickupLocation: 'Academic Block A Lobby',
+      status: MarketplaceListingStatus.SOLD,
+      soldAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000),
+      expiresAt: thirtyDaysFromNow,
+    },
+  });
+
+  await prisma.marketplaceInterest.upsert({
+    where: { listingId_buyerId: { listingId: mktListing1.id, buyerId: student2.id } },
+    update: {},
+    create: {
+      listingId: mktListing1.id,
+      buyerId: student2.id,
+      message: 'Hi Aarav, can I pick this up after the afternoon lab?',
+      status: MarketplaceInterestStatus.OPEN,
+    },
+  });
+
+  await prisma.marketplaceSavedItem.upsert({
+    where: { userId_listingId: { userId: student2.id, listingId: mktListing1.id } },
+    update: {},
+    create: { userId: student2.id, listingId: mktListing1.id },
+  });
+
+  await prisma.marketplaceRating.upsert({
+    where: { listingId: mktSoldListing.id },
+    update: {},
+    create: {
+      listingId: mktSoldListing.id,
+      sellerId: student1.id,
+      buyerId: student2.id,
+      rating: 5,
+      review: 'Works perfectly and met right on time near Block A!',
+    },
+  });
+
+  // =========================================================================
+  // Carpool Seed Data
+  // =========================================================================
+  const tomorrow = new Date(Date.now() + 24 * 60 * 60 * 1000);
+  const twoDays = new Date(Date.now() + 48 * 60 * 60 * 1000);
+  const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000);
+
+  const carpoolRide1 = await prisma.carpoolRide.upsert({
+    where: { id: 'seed-ride-1' },
+    update: {},
+    create: {
+      id: 'seed-ride-1',
+      driverId: student1.id,
+      fromLocation: 'College Campus Main Gate',
+      toLocation: 'Railway Station',
+      departureTime: tomorrow,
+      totalSeats: 3,
+      availableSeats: 2,
+      costPerSeat: 60,
+      isFree: false,
+      vehicleType: CarpoolVehicleType.CAR,
+      notes: 'Leaving right after 5 PM lecture. Small backpacks only please.',
+      womenOnly: false,
+      isRecurring: true,
+      recurringDays: ['MON', 'WED', 'FRI'],
+      status: CarpoolRideStatus.OPEN,
+    },
+  });
+
+  await prisma.carpoolRide.upsert({
+    where: { id: 'seed-ride-2' },
+    update: {},
+    create: {
+      id: 'seed-ride-2',
+      driverId: student2.id,
+      fromLocation: 'Hostel Block A',
+      toLocation: 'City Centre',
+      departureTime: twoDays,
+      totalSeats: 1,
+      availableSeats: 1,
+      costPerSeat: 0,
+      isFree: true,
+      vehicleType: CarpoolVehicleType.SCOOTER,
+      notes: 'Extra helmet available. Heading to City Centre for groceries.',
+      womenOnly: true,
+      isRecurring: false,
+      recurringDays: [],
+      status: CarpoolRideStatus.OPEN,
+    },
+  });
+
+  const completedRide = await prisma.carpoolRide.upsert({
+    where: { id: 'seed-ride-3' },
+    update: {},
+    create: {
+      id: 'seed-ride-3',
+      driverId: student3.id,
+      fromLocation: 'College Campus Main Gate',
+      toLocation: 'Central Bus Stand',
+      departureTime: yesterday,
+      totalSeats: 2,
+      availableSeats: 1,
+      costPerSeat: 40,
+      isFree: false,
+      vehicleType: CarpoolVehicleType.CAR,
+      notes: 'Evening drop to bus stand.',
+      status: CarpoolRideStatus.COMPLETED,
+      completedAt: new Date(Date.now() - 20 * 60 * 60 * 1000),
+    },
+  });
+
+  await prisma.carpoolRequest.upsert({
+    where: { rideId_riderId: { rideId: carpoolRide1.id, riderId: student2.id } },
+    update: {},
+    create: {
+      rideId: carpoolRide1.id,
+      riderId: student2.id,
+      seatsRequested: 1,
+      message: 'Catching the 6:15 PM train — would love to join!',
+      status: CarpoolRequestStatus.ACCEPTED,
+      respondedAt: new Date(),
+    },
+  });
+
+  await prisma.carpoolRequest.upsert({
+    where: { rideId_riderId: { rideId: completedRide.id, riderId: student1.id } },
+    update: {},
+    create: {
+      rideId: completedRide.id,
+      riderId: student1.id,
+      seatsRequested: 1,
+      status: CarpoolRequestStatus.ACCEPTED,
+      respondedAt: yesterday,
+    },
+  });
+
+  await prisma.carpoolRating.upsert({
+    where: {
+      rideId_raterId_rateeId: {
+        rideId: completedRide.id,
+        raterId: student1.id,
+        rateeId: student3.id,
+      },
+    },
+    update: {},
+    create: {
+      rideId: completedRide.id,
+      raterId: student1.id,
+      rateeId: student3.id,
+      rating: 5,
+      review: 'Smooth drive and right on schedule.',
     },
   });
 
