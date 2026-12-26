@@ -4,6 +4,7 @@ import {
   Briefcase,
   CalendarDays,
   CalendarRange,
+  Car,
   ClipboardCheck,
   FileSpreadsheet,
   FileText,
@@ -11,6 +12,7 @@ import {
   MessageSquare,
   PackageSearch,
   ShieldCheck,
+  ShoppingBag,
   UserCircle,
   Users,
   UtensilsCrossed,
@@ -36,6 +38,8 @@ import PlacementsPage from './features/placements/PlacementsPage';
 import ResumesPage from './features/resumes/ResumesPage';
 import InterviewsPage from './features/interviews/InterviewsPage';
 import AlumniPage from './features/alumni/AlumniPage';
+import MarketplacePage from './features/marketplace/MarketplacePage';
+import CarpoolPage from './features/carpool/CarpoolPage';
 import ChatPage from './features/chat/ChatPage';
 import NotificationsPage from './features/notifications/NotificationsPage';
 
@@ -227,6 +231,33 @@ function OverviewPage() {
         </Link>
 
         <Link
+          to="/marketplace"
+          className="group rounded-2xl border border-slate-200 bg-white p-6 transition-all hover:border-indigo-300 hover:shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:hover:border-indigo-700"
+        >
+          <ShoppingBag className="h-8 w-8 text-indigo-600 dark:text-indigo-400" />
+          <h2 className="mt-4 text-lg font-semibold text-slate-900 group-hover:text-indigo-600 dark:text-white">
+            Marketplace
+          </h2>
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+            Buy, sell, or give away textbooks, electronics, cycles, and essentials with wishlist and
+            seller ratings.
+          </p>
+        </Link>
+
+        <Link
+          to="/carpool"
+          className="group rounded-2xl border border-slate-200 bg-white p-6 transition-all hover:border-indigo-300 hover:shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:hover:border-indigo-700"
+        >
+          <Car className="h-8 w-8 text-indigo-600 dark:text-indigo-400" />
+          <h2 className="mt-4 text-lg font-semibold text-slate-900 group-hover:text-indigo-600 dark:text-white">
+            Carpool &amp; Ride Sharing
+          </h2>
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+            Find or post shared rides with live seat requests, women-only filters, and ratings.
+          </p>
+        </Link>
+
+        <Link
           to="/profile"
           className="group rounded-2xl border border-slate-200 bg-white p-6 transition-all hover:border-indigo-300 hover:shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:hover:border-indigo-700"
         >
@@ -277,6 +308,8 @@ export default function App() {
         <Route path="/resumes" element={<ResumesPage />} />
         <Route path="/interviews" element={<InterviewsPage />} />
         <Route path="/alumni" element={<AlumniPage />} />
+        <Route path="/marketplace" element={<MarketplacePage />} />
+        <Route path="/carpool" element={<CarpoolPage />} />
         <Route path="/chat" element={<ChatPage />} />
         <Route path="/notifications" element={<NotificationsPage />} />
         <Route path="/profile" element={<ProfilePage />} />
