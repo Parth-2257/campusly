@@ -10,6 +10,7 @@ import { errorHandler, notFoundHandler } from './middleware/error.middleware.js'
 import { sendSuccess } from './utils/apiResponse.js';
 import { startLibraryCron } from './modules/library/library.service.js';
 import { startInterviewReminderCron } from './modules/interviews/interviews.service.js';
+import { startMarketplaceExpiryCron } from './modules/marketplace/marketplace.service.js';
 
 const app = express();
 const server = http.createServer(app);
@@ -31,6 +32,7 @@ app.use(errorHandler);
 initSocket(server);
 startLibraryCron();
 startInterviewReminderCron();
+startMarketplaceExpiryCron();
 
 server.listen(port, () => {
   console.log(`Server listening on http://localhost:${port}`);
