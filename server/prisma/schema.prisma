@@ -16,6 +16,7 @@ enum Role {
   WARDEN
   PLACEMENT_OFFICER
   ALUMNI
+  COUNSELLOR
 }
 
 enum ClubMemberRole {
@@ -246,6 +247,19 @@ model User {
   carpoolReportsReviewed   CarpoolReport[]         @relation("CarpoolReportReviewer")
   carpoolBlocksInitiated   CarpoolBlock[]          @relation("CarpoolBlocker")
   carpoolBlocksReceived    CarpoolBlock[]          @relation("CarpoolBlocked")
+  feedbackSubmitted        FeedbackItem[]          @relation("FeedbackSubmitter")
+  feedbackAssigned         FeedbackItem[]          @relation("FeedbackAssignee")
+  feedbackResponded        FeedbackItem[]          @relation("FeedbackResponder")
+  feedbackCommitteeMember  FeedbackCommitteeMember? @relation("FeedbackCommitteeUser")
+  feedbackCommitteeAdded   FeedbackCommitteeMember[] @relation("FeedbackCommitteeAdder")
+  courseFeedbackReceipts   CourseFeedbackReceipt[] @relation("CourseFeedbackReceiptStudent")
+  counsellingAvailabilities CounsellingAvailability[] @relation("CounsellorAvailability")
+  counsellingAsCounsellor  CounsellingBooking[]    @relation("CounsellingBookingCounsellor")
+  counsellingAsStudent     CounsellingBooking[]    @relation("CounsellingBookingStudent")
+  counsellingNotesAuthored CounsellingSessionNote[] @relation("CounsellingNoteAuthor")
+  counsellingResources     CounsellingResource[]   @relation("CounsellingResourceAuthor")
+  wellbeingCheckIns        WellbeingCheckIn[]      @relation("WellbeingStudent")
+  campusPlacesCreated      CampusPlace[]           @relation("CampusPlaceCreator")
 
   @@index([departmentId, semester, section])
 }
@@ -285,6 +299,8 @@ model Course {
   notes              Note[]
   doubtQuestions     DoubtQuestion[]
   conversation       Conversation?
+  courseFeedbacks    CourseFeedback[]
+  courseFeedbackReceipts CourseFeedbackReceipt[]
 
   @@index([departmentId, semester])
   @@index([teacherId])
@@ -1941,4 +1957,267 @@ model CarpoolBlock {
   @@unique([blockerId, blockedId])
   @@index([blockerId])
   @@index([blockedId])
+}
+
+// =============================================================================
+// Anonymous Feedback & Complaints Module
+// =============================================================================
+
+enum FeedbackCategory {
+  ACADEMICS
+  FACULTY
+  HOSTEL
+  CANTEEN
+  INFRASTRUCTURE
+  HARASSMENT
+  OTHER
+}
+
+enum FeedbackStatus {
+  SUBMITTED
+  UNDER_REVIEW
+  RESOLVED
+  REJECTED
+}
+
+model FeedbackItem {
+  id               String           @id @default(cuid())
+  trackingCode     String           @unique
+  isAnonymous      Boolean          @default(true)
+  submitterId      String?
+  category         FeedbackCategory
+  title            String
+  description      String
+  photoUrl         String?
+  photoName        String?
+  photoMimeType    String?
+  photoSize        Int?
+  status           FeedbackStatus   @default(SUBMITTED)
+  assignedToId     String?
+  officialResponse String?
+  respondedById    String?
+  respondedAt      DateTime?
+  resolvedAt       DateTime?
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+  submitter        User?            @relation("FeedbackSubmitter", fields: [submitterId], references: [id], onDelete: SetNull)
+  assignedTo       User?            @relation("FeedbackAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+  respondedBy      User?            @relation("FeedbackResponder", fields: [respondedById], references: [id], onDelete: SetNull)
+
+  @@index([category, status, createdAt])
+  @@index([status, createdAt])
+  @@index([assignedToId, status])
+  @@index([submitterId, createdAt])
+  @@index([isAnonymous])
+}
+
+model FeedbackCommitteeMember {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  addedById String
+  note      String?
+  createdAt DateTime @default(now())
+  user      User     @relation("FeedbackCommitteeUser", fields: [userId], references: [id], onDelete: Cascade)
+  addedBy   User     @relation("FeedbackCommitteeAdder", fields: [addedById], references: [id], onDelete: Cascade)
+
+  @@index([addedById])
+}
+
+model CourseFeedback {
+  id                  String   @id @default(cuid())
+  courseId            String
+  semesterLabel       String
+  teachingRating      Int
+  contentRating       Int
+  communicationRating Int
+  overallRating       Int
+  comment             String?
+  submittedDay        DateTime @default(now())
+  course              Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@index([courseId, semesterLabel])
+  @@index([semesterLabel])
+}
+
+model CourseFeedbackReceipt {
+  id            String   @id @default(cuid())
+  courseId      String
+  semesterLabel String
+  studentId     String
+  submittedDay  DateTime
+  course        Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  student       User     @relation("CourseFeedbackReceiptStudent", fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([courseId, semesterLabel, studentId])
+  @@index([studentId, semesterLabel])
+}
+
+// =============================================================================
+// Counselling Booking & Wellbeing Module
+// =============================================================================
+
+enum CounsellingTopic {
+  STRESS
+  ACADEMICS
+  CAREER
+  PERSONAL
+  OTHER
+}
+
+enum CounsellingMode {
+  IN_PERSON
+  ONLINE
+}
+
+enum CounsellingBookingStatus {
+  BOOKED
+  COMPLETED
+  CANCELLED
+}
+
+enum WellbeingMood {
+  VERY_LOW
+  LOW
+  NEUTRAL
+  GOOD
+  GREAT
+}
+
+model CounsellingAvailability {
+  id                  String          @id @default(cuid())
+  counsellorId        String
+  dayOfWeek           DayOfWeek
+  startTime           String
+  endTime             String
+  slotDurationMinutes Int             @default(45)
+  defaultMode         CounsellingMode @default(IN_PERSON)
+  defaultRoom         String?
+  defaultMeetingLink  String?
+  isActive            Boolean         @default(true)
+  createdAt           DateTime        @default(now())
+  updatedAt           DateTime        @updatedAt
+  counsellor          User            @relation("CounsellorAvailability", fields: [counsellorId], references: [id], onDelete: Cascade)
+
+  @@index([counsellorId, dayOfWeek, isActive])
+}
+
+model CounsellingBooking {
+  id             String                   @id @default(cuid())
+  counsellorId   String
+  studentId      String
+  startTime      DateTime
+  endTime        DateTime
+  topic          CounsellingTopic
+  mode           CounsellingMode
+  room           String?
+  meetingLink    String?
+  studentNote    String?
+  status         CounsellingBookingStatus @default(BOOKED)
+  cancelledAt    DateTime?
+  cancelledById  String?
+  reminderSentAt DateTime?
+  createdAt      DateTime                 @default(now())
+  updatedAt      DateTime                 @updatedAt
+  counsellor     User                     @relation("CounsellingBookingCounsellor", fields: [counsellorId], references: [id], onDelete: Cascade)
+  student        User                     @relation("CounsellingBookingStudent", fields: [studentId], references: [id], onDelete: Cascade)
+  sessionNote    CounsellingSessionNote?
+
+  @@index([counsellorId, startTime, status])
+  @@index([studentId, startTime, status])
+  @@index([status, startTime])
+}
+
+model CounsellingSessionNote {
+  id                  String             @id @default(cuid())
+  bookingId           String             @unique
+  counsellorId        String
+  content             String
+  followUpRecommended Boolean            @default(false)
+  createdAt           DateTime           @default(now())
+  updatedAt           DateTime           @updatedAt
+  booking             CounsellingBooking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  counsellor          User               @relation("CounsellingNoteAuthor", fields: [counsellorId], references: [id], onDelete: Cascade)
+
+  @@index([counsellorId, updatedAt])
+}
+
+model CounsellingResource {
+  id           String   @id @default(cuid())
+  title        String
+  summary      String
+  content      String
+  category     String
+  resourceType String   @default("ARTICLE")
+  phone        String?
+  url          String?
+  isPublished  Boolean  @default(true)
+  isUrgent     Boolean  @default(false)
+  sortOrder    Int      @default(0)
+  authorId     String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  author       User     @relation("CounsellingResourceAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([isPublished, resourceType, sortOrder])
+  @@index([isUrgent, isPublished])
+}
+
+model WellbeingCheckIn {
+  id          String        @id @default(cuid())
+  studentId   String
+  moodScore   Int
+  moodLabel   WellbeingMood
+  energyScore Int?
+  reflection  String?
+  weekStart   DateTime
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  student     User          @relation("WellbeingStudent", fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, weekStart])
+  @@index([studentId, weekStart])
+}
+
+// =============================================================================
+// Campus Map Module
+// =============================================================================
+
+enum CampusPlaceCategory {
+  DEPARTMENT
+  LIBRARY
+  HOSTEL
+  CANTEEN
+  GROUND
+  ADMIN_OFFICE
+  ATM
+  MEDICAL_ROOM
+  PARKING
+  ENTRANCE
+  OTHER
+}
+
+model CampusPlace {
+  id            String              @id @default(cuid())
+  name          String
+  category      CampusPlaceCategory
+  description   String?
+  latitude      Float
+  longitude     Float
+  openingHours  String?
+  buildingCode  String?
+  floorInfo     String?
+  contactInfo   String?
+  photoUrl      String?
+  photoName     String?
+  photoMimeType String?
+  photoSize     Int?
+  isActive      Boolean             @default(true)
+  createdById   String?
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+  createdBy     User?               @relation("CampusPlaceCreator", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([category, isActive])
+  @@index([name])
+  @@index([latitude, longitude])
 }
