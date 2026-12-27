@@ -66,7 +66,7 @@ Fill in your team name in the **Owner Team** column before starting work.
 | `assignments`        | Phase 2 | `server/src/modules/assignments`   | `client/src/features/assignments`   |                        |
 | `notes`              | Phase 2 | `server/src/modules/notes`         | `client/src/features/notes`         |                        |
 | `doubts` (Forum)     | Phase 2 | `server/src/modules/doubts`        | `client/src/features/doubts`        |                        |
-| `exams` (Results)    | Phase 2 | `server/src/modules/exams`         | `client/src/features/exams`         |                        |
+| `exams` (Results)    | Phase 2 | `server/src/modules/exams`         | `client/src/features/exams`         | Exams/Fees/ID          |
 | `events` (Clubs)     | Phase 2 | `server/src/modules/events`        | `client/src/features/events`        |                        |
 | `lost-found`         | Phase 2 | `server/src/modules/lost-found`    | `client/src/features/lost-found`    |                        |
 | `canteen`            | Phase 2 | `server/src/modules/canteen`       | `client/src/features/canteen`       |                        |
@@ -85,5 +85,5 @@ Fill in your team name in the **Owner Team** column before starting work.
 | `campusmap`          | Phase 3 | `server/src/modules/campusmap`     | `client/src/features/campusmap`     | Feedback/Wellbeing/Map |
 | `ai-faq`             | Phase 4 | `server/src/modules/ai-faq`        | `client/src/features/ai-faq`        |                        |
 | `analytics`          | Phase 4 | `server/src/modules/analytics`     | `client/src/features/analytics`     |                        |
-| `fees`               | Phase 4 | `server/src/modules/fees`          | `client/src/features/fees`          |                        |
-| `digital-id`         | Phase 4 | `server/src/modules/digital-id`    | `client/src/features/digital-id`    |                        |
+| `fees`               | Phase 4 | `server/src/modules/fees`          | `client/src/features/fees`          | Exams/Fees/ID          |
+| `digital-id`         | Phase 4 | `server/src/modules/idcard`        | `client/src/features/idcard`        | Exams/Fees/ID          |
