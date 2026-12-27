@@ -23,6 +23,9 @@ import carpoolRouter from './carpool/carpool.routes.js';
 import feedbackRouter from './feedback/feedback.routes.js';
 import counsellingRouter from './counselling/counselling.routes.js';
 import campusmapRouter from './campusmap/campusmap.routes.js';
+import examsRouter from './exams/exams.routes.js';
+import feesRouter from './fees/fees.routes.js';
+import idcardRouter from './idcard/idcard.routes.js';
 
 const router = Router();
 
@@ -50,5 +53,8 @@ router.use('/carpool', carpoolRouter);
 router.use('/feedback', feedbackRouter);
 router.use('/counselling', counsellingRouter);
 router.use('/campusmap', campusmapRouter);
+router.use('/exams', examsRouter);
+router.use('/fees', feesRouter);
+router.use('/idcard', idcardRouter);
 
 export default router;

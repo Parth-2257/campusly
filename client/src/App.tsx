@@ -1,15 +1,18 @@
 import { Link, Navigate, Route, Routes } from 'react-router-dom';
 import {
+  Award,
   BookOpen,
   Briefcase,
   CalendarDays,
   CalendarRange,
   Car,
   ClipboardCheck,
+  CreditCard,
   FileSpreadsheet,
   FileText,
   GraduationCap,
   HeartHandshake,
+  IdCard,
   MapPin,
   MessageSquare,
   MessageSquareWarning,
@@ -46,6 +49,10 @@ import CarpoolPage from './features/carpool/CarpoolPage';
 import FeedbackPage from './features/feedback/FeedbackPage';
 import CounsellingPage from './features/counselling/CounsellingPage';
 import CampusMapPage from './features/campusmap/CampusMapPage';
+import ExamsPage from './features/exams/ExamsPage';
+import FeesPage from './features/fees/FeesPage';
+import IdCardPage from './features/idcard/IdCardPage';
+import IdVerifyPage from './features/idcard/IdVerifyPage';
 import ChatPage from './features/chat/ChatPage';
 import NotificationsPage from './features/notifications/NotificationsPage';
 
@@ -304,6 +311,45 @@ function OverviewPage() {
         </Link>
 
         <Link
+          to="/exams"
+          className="group rounded-2xl border border-slate-200 bg-white p-6 transition-all hover:border-indigo-300 hover:shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:hover:border-indigo-700"
+        >
+          <Award className="h-8 w-8 text-indigo-600 dark:text-indigo-400" />
+          <h2 className="mt-4 text-lg font-semibold text-slate-900 group-hover:text-indigo-600 dark:text-white">
+            Exams &amp; Results
+          </h2>
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+            Clash-free exam schedule, marks entry, SGPA/CGPA, PDF marksheets, and re-evaluation.
+          </p>
+        </Link>
+
+        <Link
+          to="/fees"
+          className="group rounded-2xl border border-slate-200 bg-white p-6 transition-all hover:border-indigo-300 hover:shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:hover:border-indigo-700"
+        >
+          <CreditCard className="h-8 w-8 text-indigo-600 dark:text-indigo-400" />
+          <h2 className="mt-4 text-lg font-semibold text-slate-900 group-hover:text-indigo-600 dark:text-white">
+            Fee Payment
+          </h2>
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+            View dues, pay in test mode, download PDF receipts, and track collections.
+          </p>
+        </Link>
+
+        <Link
+          to="/id-card"
+          className="group rounded-2xl border border-slate-200 bg-white p-6 transition-all hover:border-indigo-300 hover:shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:hover:border-indigo-700"
+        >
+          <IdCard className="h-8 w-8 text-indigo-600 dark:text-indigo-400" />
+          <h2 className="mt-4 text-lg font-semibold text-slate-900 group-hover:text-indigo-600 dark:text-white">
+            Digital ID Card
+          </h2>
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+            Offline-ready campus ID with signed QR verification, camera scanner, and PNG/PDF export.
+          </p>
+        </Link>
+
+        <Link
           to="/profile"
           className="group rounded-2xl border border-slate-200 bg-white p-6 transition-all hover:border-indigo-300 hover:shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:hover:border-indigo-700"
         >
@@ -337,11 +383,15 @@ function OverviewPage() {
 export default function App() {
   return (
     <Routes>
+      <Route path="/id-verify" element={<IdVerifyPage />} />
       <Route element={<DashboardLayout />}>
         <Route path="/" element={<OverviewPage />} />
         <Route path="/timetable" element={<TimetablePage />} />
         <Route path="/attendance" element={<AttendancePage />} />
         <Route path="/assignments" element={<AssignmentsPage />} />
+        <Route path="/exams" element={<ExamsPage />} />
+        <Route path="/fees" element={<FeesPage />} />
+        <Route path="/id-card" element={<IdCardPage />} />
         <Route path="/notes" element={<NotesPage />} />
         <Route path="/doubts" element={<DoubtsPage />} />
         <Route path="/clubs" element={<ClubsPage />} />
