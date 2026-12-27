@@ -45,6 +45,14 @@ import {
   FeePaymentMethod,
   FeePaymentStatus,
   DigitalIdStatus,
+  LibraryIssueStatus,
+  LibraryReservationStatus,
+  HostelType,
+  HostelRoomStatus,
+  ComplaintCategory,
+  ComplaintPriority,
+  ComplaintStatus,
+  OutpassStatus,
 } from '@prisma/client';
 import { hashPassword } from '../src/utils/password.util.js';
 
@@ -3088,45 +3096,55 @@ async function main() {
       id: 'seed-faq-attendance',
       category: 'Academics',
       question: 'What is the minimum attendance requirement?',
-      answer: 'Students must maintain at least 75% attendance in each enrolled course to be eligible for end-semester examinations.',
+      answer:
+        'Students must maintain at least 75% attendance in each enrolled course to be eligible for end-semester examinations.',
       questionHi: 'न्यूनतम उपस्थिति आवश्यकता क्या है?',
-      answerHi: 'अंतिम सेमेस्टर परीक्षाओं के लिए पात्र होने के लिए छात्रों को प्रत्येक पाठ्यक्रम में कम से कम 75% उपस्थिति बनाए रखनी होगी।',
+      answerHi:
+        'अंतिम सेमेस्टर परीक्षाओं के लिए पात्र होने के लिए छात्रों को प्रत्येक पाठ्यक्रम में कम से कम 75% उपस्थिति बनाए रखनी होगी।',
       keywords: ['attendance', 'minimum', '75%', 'exam', 'उपस्थिति'],
     },
     {
       id: 'seed-faq-library',
       category: 'Library',
       question: 'How long can I borrow a library book and what is the late fine?',
-      answer: 'Books can be issued for 14 days with up to 2 renewals. Late returns incur a fine of ₹5 per day per book.',
+      answer:
+        'Books can be issued for 14 days with up to 2 renewals. Late returns incur a fine of ₹5 per day per book.',
       questionHi: 'मैं पुस्तकालय से किताब कितने समय के लिए ले सकता हूँ और देर होने पर जुर्माना क्या है?',
-      answerHi: 'पुस्तकें 14 दिनों के लिए जारी की जा सकती हैं और 2 बार नवीनीकृत की जा सकती हैं। देर से लौटाने पर ₹5 प्रति दिन प्रति पुस्तक जुर्माना लगता है।',
+      answerHi:
+        'पुस्तकें 14 दिनों के लिए जारी की जा सकती हैं और 2 बार नवीनीकृत की जा सकती हैं। देर से लौटाने पर ₹5 प्रति दिन प्रति पुस्तक जुर्माना लगता है।',
       keywords: ['library', 'book', 'fine', 'renew', 'due', 'पुस्तकालय'],
     },
     {
       id: 'seed-faq-hostel',
       category: 'Hostel',
       question: 'What are the hostel gate timings and outpass rules?',
-      answer: 'Hostel main gates close at 10:30 PM on weekdays. Overnight leaves require an approved outpass from the Hostel Warden through the Hostel module.',
+      answer:
+        'Hostel main gates close at 10:30 PM on weekdays. Overnight leaves require an approved outpass from the Hostel Warden through the Hostel module.',
       questionHi: 'हॉस्टल गेट का समय और आउटपास नियम क्या हैं?',
-      answerHi: 'हॉस्टल के मुख्य गेट कार्यदिवसों में रात 10:30 बजे बंद होते हैं। रात भर बाहर रहने के लिए हॉस्टल मॉड्यूल के माध्यम से वार्डन से स्वीकृत आउटपास आवश्यक है।',
+      answerHi:
+        'हॉस्टल के मुख्य गेट कार्यदिवसों में रात 10:30 बजे बंद होते हैं। रात भर बाहर रहने के लिए हॉस्टल मॉड्यूल के माध्यम से वार्डन से स्वीकृत आउटपास आवश्यक है।',
       keywords: ['hostel', 'gate', 'curfew', 'outpass', 'warden', 'हॉस्टल'],
     },
     {
       id: 'seed-faq-admission',
       category: 'Admissions',
       question: 'Whom should I contact for admission or ID card corrections?',
-      answer: 'Contact the Academic Office (Block A, Ground Floor, Mon–Fri 9:30 AM to 5:00 PM) or email admissions@campusly.local for enrollment and ID card updates.',
+      answer:
+        'Contact the Academic Office (Block A, Ground Floor, Mon–Fri 9:30 AM to 5:00 PM) or email admissions@campusly.local for enrollment and ID card updates.',
       questionHi: 'प्रवेश या आईडी कार्ड सुधार के लिए मुझे किससे संपर्क करना चाहिए?',
-      answerHi: 'नामांकन और आईडी कार्ड अपडेट के लिए अकादमिक कार्यालय (ब्लॉक ए, ग्राउंड फ्लोर, सोम–शुक्र सुबह 9:30 से शाम 5:00 बजे तक) से संपर्क करें या admissions@campusly.local पर ईमेल करें।',
+      answerHi:
+        'नामांकन और आईडी कार्ड अपडेट के लिए अकादमिक कार्यालय (ब्लॉक ए, ग्राउंड फ्लोर, सोम–शुक्र सुबह 9:30 से शाम 5:00 बजे तक) से संपर्क करें या admissions@campusly.local पर ईमेल करें।',
       keywords: ['admission', 'id', 'card', 'office', 'contact', 'प्रवेश'],
     },
     {
       id: 'seed-faq-counselling',
       category: 'Wellbeing',
       question: 'Are counselling sessions and anonymous feedback confidential?',
-      answer: 'Yes. Counselling bookings and session notes are strictly private, and anonymous feedback hides your identity from reviewers.',
+      answer:
+        'Yes. Counselling bookings and session notes are strictly private, and anonymous feedback hides your identity from reviewers.',
       questionHi: 'क्या काउंसलिंग सत्र और गुमनाम फ़ीडबैक गोपनीय होते हैं?',
-      answerHi: 'हाँ। काउंसलिंग बुकिंग और सत्र नोट्स पूरी तरह निजी हैं, और गुमनाम फ़ीडबैक समीक्षकों से आपकी पहचान छिपाता है।',
+      answerHi:
+        'हाँ। काउंसलिंग बुकिंग और सत्र नोट्स पूरी तरह निजी हैं, और गुमनाम फ़ीडबैक समीक्षकों से आपकी पहचान छिपाता है।',
       keywords: ['counselling', 'wellbeing', 'anonymous', 'feedback', 'privacy', 'helpline'],
     },
   ];
@@ -3169,15 +3187,283 @@ async function main() {
         {
           conversationId: seedConv.id,
           role: 'ASSISTANT',
-          content: 'Students must maintain at least 75% attendance in each enrolled course to be eligible for end-semester examinations.',
+          content:
+            'Students must maintain at least 75% attendance in each enrolled course to be eligible for end-semester examinations.',
           language: 'en',
-          sources: [{ type: 'FAQ', label: 'Academics: What is the minimum attendance requirement?' }],
+          sources: [
+            { type: 'FAQ', label: 'Academics: What is the minimum attendance requirement?' },
+          ],
           provider: 'faq-kb',
           isMock: false,
         },
       ],
     });
   }
+
+  // =========================================================================
+  // Library & Hostel Users and Seed Data
+  // =========================================================================
+  const librarian = await prisma.user.upsert({
+    where: { email: 'librarian@campusly.local' },
+    update: {
+      passwordHash: defaultPasswordHash,
+      role: Role.LIBRARIAN,
+      designation: 'Chief Librarian',
+      employeeId: 'EMP-LIB-001',
+    },
+    create: {
+      email: 'librarian@campusly.local',
+      name: 'Suresh Kulkarni',
+      passwordHash: defaultPasswordHash,
+      role: Role.LIBRARIAN,
+      departmentId: cse.id,
+      phone: '+91 98000 00401',
+      bio: 'Manages central library catalogue, reservations, issues, and overdue fines.',
+      designation: 'Chief Librarian',
+      employeeId: 'EMP-LIB-001',
+    },
+  });
+
+  const warden = await prisma.user.upsert({
+    where: { email: 'warden@campusly.local' },
+    update: {
+      passwordHash: defaultPasswordHash,
+      role: Role.WARDEN,
+      designation: 'Chief Hostel Warden',
+      employeeId: 'EMP-WRD-001',
+    },
+    create: {
+      email: 'warden@campusly.local',
+      name: 'Col. Arvind Menon',
+      passwordHash: defaultPasswordHash,
+      role: Role.WARDEN,
+      departmentId: me.id,
+      phone: '+91 98000 00501',
+      bio: 'Supervises campus hostels, student allocations, outpasses, and mess operations.',
+      designation: 'Chief Hostel Warden',
+      employeeId: 'EMP-WRD-001',
+    },
+  });
+
+  const bookOs = await prisma.libraryBook.upsert({
+    where: { isbn: '978-1119800361' },
+    update: {},
+    create: {
+      id: 'seed-book-os',
+      title: 'Operating System Concepts',
+      author: 'Abraham Silberschatz',
+      isbn: '978-1119800361',
+      category: 'Computer Science',
+      publisher: 'Wiley',
+      edition: '10th',
+      totalCopies: 5,
+      availableCopies: 4,
+      shelfLocation: 'CS-A1-04',
+    },
+  });
+
+  const bookDbms = await prisma.libraryBook.upsert({
+    where: { isbn: '978-0078022159' },
+    update: {},
+    create: {
+      id: 'seed-book-dbms',
+      title: 'Database System Concepts',
+      author: 'Henry F. Korth',
+      isbn: '978-0078022159',
+      category: 'Computer Science',
+      publisher: 'McGraw-Hill',
+      edition: '7th',
+      totalCopies: 4,
+      availableCopies: 3,
+      shelfLocation: 'CS-A2-11',
+    },
+  });
+
+  await prisma.libraryBook.upsert({
+    where: { isbn: '978-0132126953' },
+    update: {},
+    create: {
+      id: 'seed-book-cn',
+      title: 'Computer Networks',
+      author: 'Andrew S. Tanenbaum',
+      isbn: '978-0132126953',
+      category: 'Computer Science',
+      publisher: 'Pearson',
+      edition: '6th',
+      totalCopies: 3,
+      availableCopies: 3,
+      shelfLocation: 'CS-B1-02',
+    },
+  });
+
+  await prisma.libraryIssue.upsert({
+    where: { id: 'seed-lib-issue-1' },
+    update: {},
+    create: {
+      id: 'seed-lib-issue-1',
+      bookId: bookOs.id,
+      userId: student1.id,
+      issuedById: librarian.id,
+      dueDate: new Date(nowMs + 10 * 86400000),
+      status: LibraryIssueStatus.ISSUED,
+    },
+  });
+
+  await prisma.libraryReservation.upsert({
+    where: { id: 'seed-lib-res-1' },
+    update: {},
+    create: {
+      id: 'seed-lib-res-1',
+      bookId: bookDbms.id,
+      userId: student2.id,
+      status: LibraryReservationStatus.PENDING,
+      expiresAt: new Date(nowMs + 48 * 3600000),
+    },
+  });
+
+  const nilgiriHostel = await prisma.hostel.upsert({
+    where: { name: 'Nilgiri Boys Hostel' },
+    update: { wardenId: warden.id },
+    create: {
+      id: 'seed-hostel-nilgiri',
+      name: 'Nilgiri Boys Hostel',
+      type: HostelType.BOYS,
+      wardenId: warden.id,
+      rules: 'Main gate closes at 10:30 PM. Visitors allowed in common area 9 AM – 7 PM.',
+    },
+  });
+
+  const nilgiriFloor1 = await prisma.hostelFloor.upsert({
+    where: { hostelId_floorNumber: { hostelId: nilgiriHostel.id, floorNumber: 1 } },
+    update: {},
+    create: {
+      id: 'seed-hostel-floor-1',
+      hostelId: nilgiriHostel.id,
+      floorNumber: 1,
+      name: 'First Floor',
+    },
+  });
+
+  const room101 = await prisma.hostelRoom.upsert({
+    where: { hostelId_roomNumber: { hostelId: nilgiriHostel.id, roomNumber: 'N-101' } },
+    update: {},
+    create: {
+      id: 'seed-hostel-room-101',
+      hostelId: nilgiriHostel.id,
+      floorId: nilgiriFloor1.id,
+      roomNumber: 'N-101',
+      capacity: 2,
+      type: 'DOUBLE',
+      status: HostelRoomStatus.FULL,
+    },
+  });
+
+  await prisma.hostelRoom.upsert({
+    where: { hostelId_roomNumber: { hostelId: nilgiriHostel.id, roomNumber: 'N-102' } },
+    update: {},
+    create: {
+      id: 'seed-hostel-room-102',
+      hostelId: nilgiriHostel.id,
+      floorId: nilgiriFloor1.id,
+      roomNumber: 'N-102',
+      capacity: 2,
+      type: 'DOUBLE',
+      status: HostelRoomStatus.AVAILABLE,
+    },
+  });
+
+  const bed101A = await prisma.hostelBed.upsert({
+    where: { roomId_bedNumber: { roomId: room101.id, bedNumber: 'B1' } },
+    update: { isOccupied: true },
+    create: { id: 'seed-bed-101-b1', roomId: room101.id, bedNumber: 'B1', isOccupied: true },
+  });
+  const bed101B = await prisma.hostelBed.upsert({
+    where: { roomId_bedNumber: { roomId: room101.id, bedNumber: 'B2' } },
+    update: { isOccupied: true },
+    create: { id: 'seed-bed-101-b2', roomId: room101.id, bedNumber: 'B2', isOccupied: true },
+  });
+
+  await prisma.hostelAllocation.upsert({
+    where: { id: 'seed-hostel-alloc-1' },
+    update: {},
+    create: {
+      id: 'seed-hostel-alloc-1',
+      hostelId: nilgiriHostel.id,
+      roomId: room101.id,
+      bedId: bed101A.id,
+      studentId: student1.id,
+      isActive: true,
+    },
+  });
+
+  await prisma.hostelAllocation.upsert({
+    where: { id: 'seed-hostel-alloc-2' },
+    update: {},
+    create: {
+      id: 'seed-hostel-alloc-2',
+      hostelId: nilgiriHostel.id,
+      roomId: room101.id,
+      bedId: bed101B.id,
+      studentId: student3.id,
+      isActive: true,
+    },
+  });
+
+  await prisma.hostelMessMenu.upsert({
+    where: { hostelId_dayOfWeek: { hostelId: nilgiriHostel.id, dayOfWeek: DayOfWeek.MONDAY } },
+    update: {},
+    create: {
+      hostelId: nilgiriHostel.id,
+      dayOfWeek: DayOfWeek.MONDAY,
+      breakfast: 'Aloo Paratha, Curd, Tea/Coffee',
+      lunch: 'Rajma Chawal, Jeera Aloo, Roti, Salad',
+      snacks: 'Samosa & Masala Chai',
+      dinner: 'Paneer Butter Masala, Dal Tadka, Rice, Roti',
+      updatedById: warden.id,
+    },
+  });
+
+  await prisma.hostelAnnouncement.upsert({
+    where: { id: 'seed-hostel-ann-1' },
+    update: {},
+    create: {
+      id: 'seed-hostel-ann-1',
+      hostelId: nilgiriHostel.id,
+      authorId: warden.id,
+      title: 'Solar Water Heater Maintenance',
+      content: 'Hot water supply in Wing A will undergo routine inspection Sunday 2 PM – 4 PM.',
+    },
+  });
+
+  await prisma.hostelComplaint.upsert({
+    where: { id: 'seed-hostel-cmp-1' },
+    update: {},
+    create: {
+      id: 'seed-hostel-cmp-1',
+      hostelId: nilgiriHostel.id,
+      roomId: room101.id,
+      studentId: student1.id,
+      category: ComplaintCategory.WIFI,
+      priority: ComplaintPriority.MEDIUM,
+      title: 'Intermittent Wi-Fi signal in Room N-101',
+      description: 'Speed drops noticeably after 9 PM near the study desk.',
+      status: ComplaintStatus.IN_PROGRESS,
+    },
+  });
+
+  await prisma.hostelOutpass.upsert({
+    where: { id: 'seed-hostel-outpass-1' },
+    update: {},
+    create: {
+      id: 'seed-hostel-outpass-1',
+      studentId: student1.id,
+      hostelId: nilgiriHostel.id,
+      fromDate: new Date(nowMs + 3 * 86400000),
+      toDate: new Date(nowMs + 5 * 86400000),
+      reason: 'Weekend family visit',
+      status: OutpassStatus.PENDING,
+    },
+  });
 
   console.log('Seed completed.');
 }
