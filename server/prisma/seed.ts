@@ -3082,6 +3082,103 @@ async function main() {
     });
   }
 
+  // Chatbot FAQ Knowledge Base
+  const seedFaqs = [
+    {
+      id: 'seed-faq-attendance',
+      category: 'Academics',
+      question: 'What is the minimum attendance requirement?',
+      answer: 'Students must maintain at least 75% attendance in each enrolled course to be eligible for end-semester examinations.',
+      questionHi: 'न्यूनतम उपस्थिति आवश्यकता क्या है?',
+      answerHi: 'अंतिम सेमेस्टर परीक्षाओं के लिए पात्र होने के लिए छात्रों को प्रत्येक पाठ्यक्रम में कम से कम 75% उपस्थिति बनाए रखनी होगी।',
+      keywords: ['attendance', 'minimum', '75%', 'exam', 'उपस्थिति'],
+    },
+    {
+      id: 'seed-faq-library',
+      category: 'Library',
+      question: 'How long can I borrow a library book and what is the late fine?',
+      answer: 'Books can be issued for 14 days with up to 2 renewals. Late returns incur a fine of ₹5 per day per book.',
+      questionHi: 'मैं पुस्तकालय से किताब कितने समय के लिए ले सकता हूँ और देर होने पर जुर्माना क्या है?',
+      answerHi: 'पुस्तकें 14 दिनों के लिए जारी की जा सकती हैं और 2 बार नवीनीकृत की जा सकती हैं। देर से लौटाने पर ₹5 प्रति दिन प्रति पुस्तक जुर्माना लगता है।',
+      keywords: ['library', 'book', 'fine', 'renew', 'due', 'पुस्तकालय'],
+    },
+    {
+      id: 'seed-faq-hostel',
+      category: 'Hostel',
+      question: 'What are the hostel gate timings and outpass rules?',
+      answer: 'Hostel main gates close at 10:30 PM on weekdays. Overnight leaves require an approved outpass from the Hostel Warden through the Hostel module.',
+      questionHi: 'हॉस्टल गेट का समय और आउटपास नियम क्या हैं?',
+      answerHi: 'हॉस्टल के मुख्य गेट कार्यदिवसों में रात 10:30 बजे बंद होते हैं। रात भर बाहर रहने के लिए हॉस्टल मॉड्यूल के माध्यम से वार्डन से स्वीकृत आउटपास आवश्यक है।',
+      keywords: ['hostel', 'gate', 'curfew', 'outpass', 'warden', 'हॉस्टल'],
+    },
+    {
+      id: 'seed-faq-admission',
+      category: 'Admissions',
+      question: 'Whom should I contact for admission or ID card corrections?',
+      answer: 'Contact the Academic Office (Block A, Ground Floor, Mon–Fri 9:30 AM to 5:00 PM) or email admissions@campusly.local for enrollment and ID card updates.',
+      questionHi: 'प्रवेश या आईडी कार्ड सुधार के लिए मुझे किससे संपर्क करना चाहिए?',
+      answerHi: 'नामांकन और आईडी कार्ड अपडेट के लिए अकादमिक कार्यालय (ब्लॉक ए, ग्राउंड फ्लोर, सोम–शुक्र सुबह 9:30 से शाम 5:00 बजे तक) से संपर्क करें या admissions@campusly.local पर ईमेल करें।',
+      keywords: ['admission', 'id', 'card', 'office', 'contact', 'प्रवेश'],
+    },
+    {
+      id: 'seed-faq-counselling',
+      category: 'Wellbeing',
+      question: 'Are counselling sessions and anonymous feedback confidential?',
+      answer: 'Yes. Counselling bookings and session notes are strictly private, and anonymous feedback hides your identity from reviewers.',
+      questionHi: 'क्या काउंसलिंग सत्र और गुमनाम फ़ीडबैक गोपनीय होते हैं?',
+      answerHi: 'हाँ। काउंसलिंग बुकिंग और सत्र नोट्स पूरी तरह निजी हैं, और गुमनाम फ़ीडबैक समीक्षकों से आपकी पहचान छिपाता है।',
+      keywords: ['counselling', 'wellbeing', 'anonymous', 'feedback', 'privacy', 'helpline'],
+    },
+  ];
+
+  for (const faq of seedFaqs) {
+    await prisma.chatbotFaq.upsert({
+      where: { id: faq.id },
+      update: {},
+      create: {
+        ...faq,
+        isActive: true,
+        updatedById: admin.id,
+      },
+    });
+  }
+
+  // Sample chatbot conversation for student1
+  const seedConv = await prisma.chatbotConversation.upsert({
+    where: { id: 'seed-chatbot-conv-1' },
+    update: {},
+    create: {
+      id: 'seed-chatbot-conv-1',
+      userId: student1.id,
+      title: 'Attendance & Library Policy',
+    },
+  });
+
+  const existingMsgCount = await prisma.chatbotMessage.count({
+    where: { conversationId: seedConv.id },
+  });
+  if (existingMsgCount === 0) {
+    await prisma.chatbotMessage.createMany({
+      data: [
+        {
+          conversationId: seedConv.id,
+          role: 'USER',
+          content: 'What is the minimum attendance requirement?',
+          language: 'en',
+        },
+        {
+          conversationId: seedConv.id,
+          role: 'ASSISTANT',
+          content: 'Students must maintain at least 75% attendance in each enrolled course to be eligible for end-semester examinations.',
+          language: 'en',
+          sources: [{ type: 'FAQ', label: 'Academics: What is the minimum attendance requirement?' }],
+          provider: 'faq-kb',
+          isMock: false,
+        },
+      ],
+    });
+  }
+
   console.log('Seed completed.');
 }
 
