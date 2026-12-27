@@ -1,8 +1,12 @@
 import { Link, Navigate, Route, Routes } from 'react-router-dom';
 import {
   Award,
+  BarChart3,
+  Bell,
   BookOpen,
+  Bot,
   Briefcase,
+  Building2,
   CalendarDays,
   CalendarRange,
   Car,
@@ -13,7 +17,9 @@ import {
   GraduationCap,
   HeartHandshake,
   IdCard,
+  Library,
   MapPin,
+  MessageCircle,
   MessageSquare,
   MessageSquareWarning,
   PackageSearch,
@@ -24,6 +30,7 @@ import {
   UtensilsCrossed,
   Video,
 } from 'lucide-react';
+import { useAuth } from './context/AuthContext';
 import DashboardLayout from './components/layout/DashboardLayout';
 import TimetablePage from './features/timetable/TimetablePage';
 import AttendancePage from './features/attendance/AttendancePage';
@@ -60,6 +67,10 @@ import ChatbotPage from './features/chatbot/ChatbotPage';
 import AnalyticsPage from './features/analytics/AnalyticsPage';
 
 function OverviewPage() {
+  const { user } = useAuth();
+  const isAdmin = user?.role === 'ADMIN';
+  const canViewAnalytics = user?.role === 'ADMIN' || user?.role === 'TEACHER';
+
   return (
     <div className="mx-auto max-w-5xl space-y-6">
       <div>
@@ -353,6 +364,87 @@ function OverviewPage() {
         </Link>
 
         <Link
+          to="/library"
+          className="group rounded-2xl border border-slate-200 bg-white p-6 transition-all hover:border-indigo-300 hover:shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:hover:border-indigo-700"
+        >
+          <Library className="h-8 w-8 text-indigo-600 dark:text-indigo-400" />
+          <h2 className="mt-4 text-lg font-semibold text-slate-900 group-hover:text-indigo-600 dark:text-white">
+            Library
+          </h2>
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+            Book catalogue search, reservations, waitlists, renewals, and librarian issue tracking.
+          </p>
+        </Link>
+
+        <Link
+          to="/hostel"
+          className="group rounded-2xl border border-slate-200 bg-white p-6 transition-all hover:border-indigo-300 hover:shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:hover:border-indigo-700"
+        >
+          <Building2 className="h-8 w-8 text-indigo-600 dark:text-indigo-400" />
+          <h2 className="mt-4 text-lg font-semibold text-slate-900 group-hover:text-indigo-600 dark:text-white">
+            Hostel
+          </h2>
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+            Room allocations, mess menu, complaints, outpass approvals, and visitor logs.
+          </p>
+        </Link>
+
+        <Link
+          to="/chat"
+          className="group rounded-2xl border border-slate-200 bg-white p-6 transition-all hover:border-indigo-300 hover:shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:hover:border-indigo-700"
+        >
+          <MessageCircle className="h-8 w-8 text-indigo-600 dark:text-indigo-400" />
+          <h2 className="mt-4 text-lg font-semibold text-slate-900 group-hover:text-indigo-600 dark:text-white">
+            Real-Time Chat
+          </h2>
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+            Direct messages, course chats, group rooms, typing indicators, and file sharing.
+          </p>
+        </Link>
+
+        <Link
+          to="/chatbot"
+          className="group rounded-2xl border border-slate-200 bg-white p-6 transition-all hover:border-indigo-300 hover:shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:hover:border-indigo-700"
+        >
+          <Bot className="h-8 w-8 text-indigo-600 dark:text-indigo-400" />
+          <h2 className="mt-4 text-lg font-semibold text-slate-900 group-hover:text-indigo-600 dark:text-white">
+            AI Assistant
+          </h2>
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+            Bilingual campus FAQ &amp; grounded academic assistant with conversation history.
+          </p>
+        </Link>
+
+        {canViewAnalytics && (
+          <Link
+            to="/analytics"
+            className="group rounded-2xl border border-slate-200 bg-white p-6 transition-all hover:border-indigo-300 hover:shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:hover:border-indigo-700"
+          >
+            <BarChart3 className="h-8 w-8 text-indigo-600 dark:text-indigo-400" />
+            <h2 className="mt-4 text-lg font-semibold text-slate-900 group-hover:text-indigo-600 dark:text-white">
+              Analytics
+            </h2>
+            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+              Privacy-safe engagement, attendance, fee, placement, and campus insights with CSV
+              export.
+            </p>
+          </Link>
+        )}
+
+        <Link
+          to="/notifications"
+          className="group rounded-2xl border border-slate-200 bg-white p-6 transition-all hover:border-indigo-300 hover:shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:hover:border-indigo-700"
+        >
+          <Bell className="h-8 w-8 text-indigo-600 dark:text-indigo-400" />
+          <h2 className="mt-4 text-lg font-semibold text-slate-900 group-hover:text-indigo-600 dark:text-white">
+            Notifications
+          </h2>
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+            Alert center, per-module notification preferences, and Web Push subscriptions.
+          </p>
+        </Link>
+
+        <Link
           to="/profile"
           className="group rounded-2xl border border-slate-200 bg-white p-6 transition-all hover:border-indigo-300 hover:shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:hover:border-indigo-700"
         >
@@ -366,18 +458,20 @@ function OverviewPage() {
           </p>
         </Link>
 
-        <Link
-          to="/admin"
-          className="group rounded-2xl border border-slate-200 bg-white p-6 transition-all hover:border-indigo-300 hover:shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:hover:border-indigo-700"
-        >
-          <ShieldCheck className="h-8 w-8 text-indigo-600 dark:text-indigo-400" />
-          <h2 className="mt-4 text-lg font-semibold text-slate-900 group-hover:text-indigo-600 dark:text-white">
-            Admin Panel
-          </h2>
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-            User management, bulk CSV import, departments, courses, enrollments, and audit logs.
-          </p>
-        </Link>
+        {isAdmin && (
+          <Link
+            to="/admin"
+            className="group rounded-2xl border border-slate-200 bg-white p-6 transition-all hover:border-indigo-300 hover:shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:hover:border-indigo-700"
+          >
+            <ShieldCheck className="h-8 w-8 text-indigo-600 dark:text-indigo-400" />
+            <h2 className="mt-4 text-lg font-semibold text-slate-900 group-hover:text-indigo-600 dark:text-white">
+              Admin Panel
+            </h2>
+            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+              User management, bulk CSV import, departments, courses, enrollments, and audit logs.
+            </p>
+          </Link>
+        )}
       </div>
     </div>
   );

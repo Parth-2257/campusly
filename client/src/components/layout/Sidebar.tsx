@@ -81,9 +81,7 @@ export default function Sidebar({ open, onClose, darkMode, onToggleDarkMode }: S
     ...(user?.role === 'ADMIN' || user?.role === 'TEACHER'
       ? [{ to: '/analytics', labelKey: 'analytics', icon: BarChart3 }]
       : []),
-    ...(user?.role === 'ADMIN'
-      ? [{ to: '/admin', labelKey: 'admin', icon: ShieldCheck }]
-      : []),
+    ...(user?.role === 'ADMIN' ? [{ to: '/admin', labelKey: 'admin', icon: ShieldCheck }] : []),
   ];
 
   return (
@@ -108,7 +106,9 @@ export default function Sidebar({ open, onClose, darkMode, onToggleDarkMode }: S
               <p className="text-base font-semibold leading-tight text-slate-900 dark:text-white">
                 {t('common:appName')}
               </p>
-              <p className="text-xs text-slate-500 dark:text-slate-400">{t('common:appSubtitle')}</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                {t('common:appSubtitle')}
+              </p>
             </div>
           </div>
           <button

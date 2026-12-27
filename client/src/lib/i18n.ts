@@ -53,7 +53,10 @@ void i18n
     },
   });
 
-export function formatLocaleDate(date: string | Date, options?: Intl.DateTimeFormatOptions): string {
+export function formatLocaleDate(
+  date: string | Date,
+  options?: Intl.DateTimeFormatOptions,
+): string {
   const locale = i18n.language === 'hi' ? 'hi-IN' : 'en-IN';
   const d = typeof date === 'string' ? new Date(date) : date;
   if (Number.isNaN(d.getTime())) return '';

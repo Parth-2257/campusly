@@ -1,14 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import {
-  Bot,
-  BookOpen,
-  MessageSquarePlus,
-  Send,
-  ThumbsDown,
-  ThumbsUp,
-  Trash2,
-} from 'lucide-react';
+import { Bot, BookOpen, MessageSquarePlus, Send, ThumbsDown, ThumbsUp, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../context/AuthContext';
 import { extractApiErrorMessage } from '../../lib/api';
@@ -254,18 +246,20 @@ export default function ChatbotPage() {
                       </div>
                     )}
                     {msg.content}
-                    {msg.role === 'ASSISTANT' && Array.isArray(msg.sources) && msg.sources.length > 0 && (
-                      <div className="mt-2 flex flex-wrap gap-1">
-                        {msg.sources.map((s, idx) => (
-                          <span
-                            key={`${msg.id}-src-${idx}`}
-                            className="rounded-full bg-white/70 px-2 py-0.5 text-[10px] text-slate-600 dark:bg-slate-900/70 dark:text-slate-300"
-                          >
-                            {s.label}
-                          </span>
-                        ))}
-                      </div>
-                    )}
+                    {msg.role === 'ASSISTANT' &&
+                      Array.isArray(msg.sources) &&
+                      msg.sources.length > 0 && (
+                        <div className="mt-2 flex flex-wrap gap-1">
+                          {msg.sources.map((s, idx) => (
+                            <span
+                              key={`${msg.id}-src-${idx}`}
+                              className="rounded-full bg-white/70 px-2 py-0.5 text-[10px] text-slate-600 dark:bg-slate-900/70 dark:text-slate-300"
+                            >
+                              {s.label}
+                            </span>
+                          ))}
+                        </div>
+                      )}
                   </div>
                   {msg.role === 'ASSISTANT' && (
                     <div className="mt-1 flex items-center gap-1.5">
@@ -309,7 +303,9 @@ export default function ChatbotPage() {
 
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 px-4 py-1.5 text-[11px] text-slate-400 dark:border-slate-800">
               <span>{t('disclaimer')}</span>
-              {remainingDaily !== null && <span>{t('dailyRemaining', { count: remainingDaily })}</span>}
+              {remainingDaily !== null && (
+                <span>{t('dailyRemaining', { count: remainingDaily })}</span>
+              )}
             </div>
 
             <form

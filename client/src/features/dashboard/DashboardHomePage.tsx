@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -21,7 +21,7 @@ import {
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../context/AuthContext';
-import { formatLocaleDate, formatLocaleNumber } from '../../lib/i18n';
+import { formatLocaleDate, formatLocaleNumber, LANGUAGE_STORAGE_KEY } from '../../lib/i18n';
 import {
   fetchDashboardSummary,
   fetchPreferences,
@@ -45,22 +45,30 @@ export default function DashboardHomePage() {
 
   const prefsQuery = useQuery({
     queryKey: ['dashboard', 'preferences'],
-    queryFn: fetchPreferences,
+    queryFn: () => fetchPreferences(user?.id),
     enabled: Boolean(user),
+    networkMode: 'offlineFirst',
   });
 
-  // Sync persisted language preference when loaded
+  // Apply persisted language preference once per user session without fighting manual toggles
+  const syncedLangRef = useRef<string | null>(null);
   useEffect(() => {
     const remoteLang = prefsQuery.data?.preferredLanguage;
-    if (remoteLang && !i18n.language?.startsWith(remoteLang)) {
+    if (!user?.id || !remoteLang) return;
+    const sessionKey = `${user.id}:${remoteLang}`;
+    if (syncedLangRef.current === sessionKey) return;
+    syncedLangRef.current = sessionKey;
+    if (!i18n.language?.startsWith(remoteLang)) {
+      localStorage.setItem(LANGUAGE_STORAGE_KEY, remoteLang);
       void i18n.changeLanguage(remoteLang);
     }
-  }, [prefsQuery.data?.preferredLanguage, i18n]);
+  }, [prefsQuery.data?.preferredLanguage, user?.id, i18n]);
 
   const summaryQuery = useQuery({
     queryKey: ['dashboard', 'summary'],
-    queryFn: fetchDashboardSummary,
+    queryFn: () => fetchDashboardSummary(user?.id),
     enabled: Boolean(user),
+    networkMode: 'offlineFirst',
   });
 
   const searchQuery = useQuery({

@@ -93,9 +93,40 @@ export interface DashboardSummary {
   } | null;
 }
 
-export async function fetchPreferences(): Promise<UserPreferences> {
-  const { data } = await api.get<ApiResponse<UserPreferences>>('/dashboard/preferences');
-  return data.data;
+const DASHBOARD_PREFS_CACHE_PREFIX = 'campusly_dashboard_prefs_';
+const DASHBOARD_SUMMARY_CACHE_PREFIX = 'campusly_dashboard_summary_';
+
+function readDashboardCache<T>(prefix: string, userId?: string): T | null {
+  if (!userId) return null;
+  try {
+    const raw = localStorage.getItem(`${prefix}${userId}`);
+    return raw ? (JSON.parse(raw) as T) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function writeDashboardCache<T>(prefix: string, userId: string | undefined, value: T): void {
+  if (!userId) return;
+  try {
+    localStorage.setItem(`${prefix}${userId}`, JSON.stringify(value));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+export const DASHBOARD_PREFS_PREFIX = DASHBOARD_PREFS_CACHE_PREFIX;
+
+export async function fetchPreferences(userId?: string): Promise<UserPreferences> {
+  try {
+    const { data } = await api.get<ApiResponse<UserPreferences>>('/dashboard/preferences');
+    writeDashboardCache(DASHBOARD_PREFS_CACHE_PREFIX, userId, data.data);
+    return data.data;
+  } catch (err) {
+    const cached = readDashboardCache<UserPreferences>(DASHBOARD_PREFS_CACHE_PREFIX, userId);
+    if (cached) return cached;
+    throw err;
+  }
 }
 
 export async function savePreferences(payload: Partial<UserPreferences>): Promise<UserPreferences> {
@@ -103,9 +134,16 @@ export async function savePreferences(payload: Partial<UserPreferences>): Promis
   return data.data;
 }
 
-export async function fetchDashboardSummary(): Promise<DashboardSummary> {
-  const { data } = await api.get<ApiResponse<DashboardSummary>>('/dashboard/summary');
-  return data.data;
+export async function fetchDashboardSummary(userId?: string): Promise<DashboardSummary> {
+  try {
+    const { data } = await api.get<ApiResponse<DashboardSummary>>('/dashboard/summary');
+    writeDashboardCache(DASHBOARD_SUMMARY_CACHE_PREFIX, userId, data.data);
+    return data.data;
+  } catch (err) {
+    const cached = readDashboardCache<DashboardSummary>(DASHBOARD_SUMMARY_CACHE_PREFIX, userId);
+    if (cached) return cached;
+    throw err;
+  }
 }
 
 export async function searchCampus(q: string): Promise<GlobalSearchResults> {

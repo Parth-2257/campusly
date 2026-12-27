@@ -23,6 +23,7 @@ import {
   downloadMyIdCardPdf,
   fetchAdminIdCards,
   fetchMyIdCard,
+  getHolderInitials,
   regenerateIdCard,
   revokeIdCard,
   updateIdCardValidity,
@@ -144,6 +145,7 @@ export default function IdCardPage() {
     queryKey: ['idcard-me', user?.id],
     queryFn: () => fetchMyIdCard(user?.id),
     enabled: Boolean(user),
+    networkMode: 'offlineFirst',
     retry: 0,
   });
 
@@ -378,12 +380,7 @@ export default function IdCardPage() {
                         />
                       ) : (
                         <div className="flex h-20 w-20 items-center justify-center rounded-2xl border-2 border-white/30 bg-white/15 text-2xl font-bold">
-                          {card.holder.name
-                            .split(' ')
-                            .map((p) => p[0])
-                            .join('')
-                            .slice(0, 2)
-                            .toUpperCase()}
+                          {getHolderInitials(card.holder.name)}
                         </div>
                       )}
                       <div>
@@ -583,7 +580,7 @@ export default function IdCardPage() {
                     />
                   ) : (
                     <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-200 text-lg font-bold text-emerald-800">
-                      {scanResult.holder.name.slice(0, 2).toUpperCase()}
+                      {getHolderInitials(scanResult.holder.name)}
                     </div>
                   )}
                   <div>
