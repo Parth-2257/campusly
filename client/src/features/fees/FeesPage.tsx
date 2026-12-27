@@ -105,7 +105,9 @@ export default function FeesPage() {
       queryClient.invalidateQueries({ queryKey: ['fees-admin-dashboard'] });
       setCheckoutFee(null);
       setActiveOrder(null);
-      setBanner(`Payment confirmed! Receipt ${res.payment.receiptNumber ?? ''} is ready to download.`);
+      setBanner(
+        `Payment confirmed! Receipt ${res.payment.receiptNumber ?? ''} is ready to download.`,
+      );
     },
   });
 
@@ -124,7 +126,9 @@ export default function FeesPage() {
     onSuccess: (res) => {
       queryClient.invalidateQueries({ queryKey: ['fees-structures'] });
       queryClient.invalidateQueries({ queryKey: ['fees-admin-dashboard'] });
-      setBanner(`Assigned fee to ${res.assignedCount} new student(s) (${res.totalMatching} matching).`);
+      setBanner(
+        `Assigned fee to ${res.assignedCount} new student(s) (${res.totalMatching} matching).`,
+      );
     },
   });
 
@@ -298,7 +302,9 @@ export default function FeesPage() {
                         <span className="rounded-lg bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300">
                           {item.feeStructure.category}
                         </span>
-                        <span className="text-xs text-slate-500">{item.feeStructure.academicYear}</span>
+                        <span className="text-xs text-slate-500">
+                          {item.feeStructure.academicYear}
+                        </span>
                         {item.effectiveStatus === 'PAID' ? (
                           <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
                             <CheckCircle2 className="h-3 w-3" /> PAID
@@ -342,7 +348,8 @@ export default function FeesPage() {
                           }}
                           className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-medium text-white hover:bg-indigo-700"
                         >
-                          <CreditCard className="h-4 w-4" /> Pay {formatPaise(item.balancePaise)} (Test Mode)
+                          <CreditCard className="h-4 w-4" /> Pay {formatPaise(item.balancePaise)}{' '}
+                          (Test Mode)
                         </button>
                       )}
                       {item.payments.map((p) => (
@@ -398,15 +405,24 @@ export default function FeesPage() {
 
           {/* Pending by department */}
           <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
-            <h2 className="text-sm font-semibold text-slate-900 dark:text-white">Pending Dues by Department</h2>
+            <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
+              Pending Dues by Department
+            </h2>
             <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-4">
               {adminDashQuery.data.pendingByDepartment.map((dept) => (
-                <div key={dept.code} className="rounded-xl border border-slate-200 p-3 dark:border-slate-800">
-                  <p className="text-xs font-semibold text-indigo-600 dark:text-indigo-400">{dept.code}</p>
+                <div
+                  key={dept.code}
+                  className="rounded-xl border border-slate-200 p-3 dark:border-slate-800"
+                >
+                  <p className="text-xs font-semibold text-indigo-600 dark:text-indigo-400">
+                    {dept.code}
+                  </p>
                   <p className="mt-1 text-lg font-bold text-slate-900 dark:text-white">
                     {formatPaise(dept.pendingPaise)}
                   </p>
-                  <p className="text-[11px] text-slate-500">{dept.studentCount} pending invoice(s)</p>
+                  <p className="text-[11px] text-slate-500">
+                    {dept.studentCount} pending invoice(s)
+                  </p>
                 </div>
               ))}
             </div>
@@ -442,7 +458,9 @@ export default function FeesPage() {
                   {adminDashQuery.data.defaulters.map((d) => (
                     <tr key={d.studentFeeId}>
                       <td className="px-4 py-3">
-                        <div className="font-medium text-slate-900 dark:text-white">{d.studentName}</div>
+                        <div className="font-medium text-slate-900 dark:text-white">
+                          {d.studentName}
+                        </div>
                         <div className="text-slate-500">{d.rollNumber || d.studentEmail}</div>
                       </td>
                       <td className="px-4 py-3">{d.departmentCode}</td>
@@ -479,7 +497,9 @@ export default function FeesPage() {
           {/* Recent Payments */}
           <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
             <div className="border-b border-slate-200 px-5 py-4 dark:border-slate-800">
-              <h2 className="text-base font-semibold text-slate-900 dark:text-white">Recent Payments</h2>
+              <h2 className="text-base font-semibold text-slate-900 dark:text-white">
+                Recent Payments
+              </h2>
             </div>
             <div className="overflow-x-auto">
               <table className="min-w-full divide-y divide-slate-200 text-left text-xs dark:divide-slate-800">
@@ -500,7 +520,9 @@ export default function FeesPage() {
                       <td className="px-4 py-3">{p.student?.name ?? '—'}</td>
                       <td className="px-4 py-3">{p.studentFee?.feeStructure.name ?? '—'}</td>
                       <td className="px-4 py-3">{p.method}</td>
-                      <td className="px-4 py-3 font-semibold text-emerald-600">{formatPaise(p.amountPaise)}</td>
+                      <td className="px-4 py-3 font-semibold text-emerald-600">
+                        {formatPaise(p.amountPaise)}
+                      </td>
                       <td className="px-4 py-3 text-right">
                         <button
                           type="button"
@@ -533,12 +555,14 @@ export default function FeesPage() {
                     {s.category}
                   </span>
                   <span className="text-xs text-slate-500">
-                    {s.department ? s.department.code : 'All Depts'} • {s.semester ? `Sem ${s.semester}` : 'All Semesters'} • {s.academicYear}
+                    {s.department ? s.department.code : 'All Depts'} •{' '}
+                    {s.semester ? `Sem ${s.semester}` : 'All Semesters'} • {s.academicYear}
                   </span>
                 </div>
                 <h3 className="mt-1 font-semibold text-slate-900 dark:text-white">{s.name}</h3>
                 <p className="text-xs text-slate-500">
-                  Amount: <strong>{formatPaise(s.amountPaise)}</strong> • Due: {s.dueDate.slice(0, 10)} • Assigned to {s._count.studentFees} student(s)
+                  Amount: <strong>{formatPaise(s.amountPaise)}</strong> • Due:{' '}
+                  {s.dueDate.slice(0, 10)} • Assigned to {s._count.studentFees} student(s)
                 </p>
               </div>
               <button
@@ -593,8 +617,9 @@ export default function FeesPage() {
             {activeOrder.provider === 'mock' && activeOrder.mockTestPayload ? (
               <div className="space-y-3">
                 <p className="text-xs text-slate-500">
-                  Razorpay test keys are not configured in `.env`, so Campusly is using the separated
-                  Mock Test Payment Provider with HMAC-SHA256 server signature verification.
+                  Razorpay test keys are not configured in `.env`, so Campusly is using the
+                  separated Mock Test Payment Provider with HMAC-SHA256 server signature
+                  verification.
                 </p>
                 <button
                   type="button"
@@ -613,7 +638,9 @@ export default function FeesPage() {
               </div>
             ) : (
               <p className="text-xs text-slate-500">
-                Razorpay Test Order created with key <code>{activeOrder.keyId}</code>. Complete checkout via Razorpay Test UI and submit the verified signature to <code>POST /api/v1/fees/payments/verify</code>.
+                Razorpay Test Order created with key <code>{activeOrder.keyId}</code>. Complete
+                checkout via Razorpay Test UI and submit the verified signature to{' '}
+                <code>POST /api/v1/fees/payments/verify</code>.
               </p>
             )}
           </div>
@@ -624,7 +651,9 @@ export default function FeesPage() {
       <FormModal
         open={createStructOpen}
         title="Create Fee Structure"
-        errorMessage={createStructMutation.error ? extractApiErrorMessage(createStructMutation.error) : null}
+        errorMessage={
+          createStructMutation.error ? extractApiErrorMessage(createStructMutation.error) : null
+        }
         onClose={() => setCreateStructOpen(false)}
       >
         <form
@@ -663,7 +692,9 @@ export default function FeesPage() {
                 className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
               >
                 {['TUITION', 'HOSTEL', 'LIBRARY', 'EXAM', 'LAB', 'TRANSPORT', 'OTHER'].map((c) => (
-                  <option key={c} value={c}>{c}</option>
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
                 ))}
               </select>
             </div>
@@ -687,7 +718,9 @@ export default function FeesPage() {
               >
                 <option value="">All Departments</option>
                 {(adminDashQuery.data?.departments ?? []).map((d) => (
-                  <option key={d.id} value={d.id}>{d.code} — {d.name}</option>
+                  <option key={d.id} value={d.id}>
+                    {d.code} — {d.name}
+                  </option>
                 ))}
               </select>
             </div>
@@ -751,10 +784,18 @@ export default function FeesPage() {
             </div>
           </div>
           <div className="flex justify-end gap-2 pt-2">
-            <button type="button" onClick={() => setCreateStructOpen(false)} className="rounded-xl border border-slate-300 px-4 py-2 text-sm dark:border-slate-700">
+            <button
+              type="button"
+              onClick={() => setCreateStructOpen(false)}
+              className="rounded-xl border border-slate-300 px-4 py-2 text-sm dark:border-slate-700"
+            >
               Cancel
             </button>
-            <button type="submit" disabled={createStructMutation.isPending} className="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700">
+            <button
+              type="submit"
+              disabled={createStructMutation.isPending}
+              className="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
+            >
               Create Structure
             </button>
           </div>
@@ -765,8 +806,14 @@ export default function FeesPage() {
       <FormModal
         open={Boolean(manualTarget)}
         title="Manual Mark as Paid"
-        subtitle={manualTarget ? `${manualTarget.studentName} — ${manualTarget.feeName} (${formatPaise(manualTarget.balancePaise)})` : undefined}
-        errorMessage={manualPayMutation.error ? extractApiErrorMessage(manualPayMutation.error) : null}
+        subtitle={
+          manualTarget
+            ? `${manualTarget.studentName} — ${manualTarget.feeName} (${formatPaise(manualTarget.balancePaise)})`
+            : undefined
+        }
+        errorMessage={
+          manualPayMutation.error ? extractApiErrorMessage(manualPayMutation.error) : null
+        }
         onClose={() => setManualTarget(null)}
       >
         {manualTarget && (
@@ -794,7 +841,9 @@ export default function FeesPage() {
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium">Reference / Cheque No. (optional)</label>
+              <label className="mb-1 block text-xs font-medium">
+                Reference / Cheque No. (optional)
+              </label>
               <input
                 value={manualRef}
                 onChange={(e) => setManualRef(e.target.value)}
@@ -803,7 +852,9 @@ export default function FeesPage() {
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium">Reason (recorded in Admin Audit Log)</label>
+              <label className="mb-1 block text-xs font-medium">
+                Reason (recorded in Admin Audit Log)
+              </label>
               <textarea
                 required
                 minLength={3}
@@ -815,10 +866,18 @@ export default function FeesPage() {
               />
             </div>
             <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setManualTarget(null)} className="rounded-xl border border-slate-300 px-4 py-2 text-sm dark:border-slate-700">
+              <button
+                type="button"
+                onClick={() => setManualTarget(null)}
+                className="rounded-xl border border-slate-300 px-4 py-2 text-sm dark:border-slate-700"
+              >
                 Cancel
               </button>
-              <button type="submit" disabled={manualPayMutation.isPending} className="rounded-xl bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700">
+              <button
+                type="submit"
+                disabled={manualPayMutation.isPending}
+                className="rounded-xl bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700"
+              >
                 Confirm Manual Payment
               </button>
             </div>

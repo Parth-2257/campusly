@@ -54,11 +54,7 @@ router.post(
  *       200:
  *         description: Payment confirmed with receipt number
  */
-router.post(
-  '/payments/verify',
-  validate({ body: verifyPaymentSchema }),
-  controller.verifyPayment,
-);
+router.post('/payments/verify', validate({ body: verifyPaymentSchema }), controller.verifyPayment);
 
 /**
  * @openapi

@@ -2719,14 +2719,78 @@ async function main() {
   // Exams & Results Seed Data
   // =========================================================================
   const defaultGradeBands = [
-    { grade: 'O', minPercent: 90, maxPercent: 100, gradePoint: 10, isPassing: true, description: 'Outstanding', sortOrder: 1 },
-    { grade: 'A+', minPercent: 80, maxPercent: 89.99, gradePoint: 9, isPassing: true, description: 'Excellent', sortOrder: 2 },
-    { grade: 'A', minPercent: 70, maxPercent: 79.99, gradePoint: 8, isPassing: true, description: 'Very Good', sortOrder: 3 },
-    { grade: 'B+', minPercent: 60, maxPercent: 69.99, gradePoint: 7, isPassing: true, description: 'Good', sortOrder: 4 },
-    { grade: 'B', minPercent: 50, maxPercent: 59.99, gradePoint: 6, isPassing: true, description: 'Above Average', sortOrder: 5 },
-    { grade: 'C', minPercent: 45, maxPercent: 49.99, gradePoint: 5, isPassing: true, description: 'Average', sortOrder: 6 },
-    { grade: 'P', minPercent: 40, maxPercent: 44.99, gradePoint: 4, isPassing: true, description: 'Pass', sortOrder: 7 },
-    { grade: 'F', minPercent: 0, maxPercent: 39.99, gradePoint: 0, isPassing: false, description: 'Fail', sortOrder: 8 },
+    {
+      grade: 'O',
+      minPercent: 90,
+      maxPercent: 100,
+      gradePoint: 10,
+      isPassing: true,
+      description: 'Outstanding',
+      sortOrder: 1,
+    },
+    {
+      grade: 'A+',
+      minPercent: 80,
+      maxPercent: 89.99,
+      gradePoint: 9,
+      isPassing: true,
+      description: 'Excellent',
+      sortOrder: 2,
+    },
+    {
+      grade: 'A',
+      minPercent: 70,
+      maxPercent: 79.99,
+      gradePoint: 8,
+      isPassing: true,
+      description: 'Very Good',
+      sortOrder: 3,
+    },
+    {
+      grade: 'B+',
+      minPercent: 60,
+      maxPercent: 69.99,
+      gradePoint: 7,
+      isPassing: true,
+      description: 'Good',
+      sortOrder: 4,
+    },
+    {
+      grade: 'B',
+      minPercent: 50,
+      maxPercent: 59.99,
+      gradePoint: 6,
+      isPassing: true,
+      description: 'Above Average',
+      sortOrder: 5,
+    },
+    {
+      grade: 'C',
+      minPercent: 45,
+      maxPercent: 49.99,
+      gradePoint: 5,
+      isPassing: true,
+      description: 'Average',
+      sortOrder: 6,
+    },
+    {
+      grade: 'P',
+      minPercent: 40,
+      maxPercent: 44.99,
+      gradePoint: 4,
+      isPassing: true,
+      description: 'Pass',
+      sortOrder: 7,
+    },
+    {
+      grade: 'F',
+      minPercent: 0,
+      maxPercent: 39.99,
+      gradePoint: 0,
+      isPassing: false,
+      description: 'Fail',
+      sortOrder: 8,
+    },
   ];
 
   for (const band of defaultGradeBands) {
@@ -2806,11 +2870,51 @@ async function main() {
   });
 
   const seedExamResults = [
-    { examId: seedExamOsMid.id, studentId: student1.id, marksObtained: 88, grade: 'A+', gradePoint: 9, isPassed: true, enteredById: teacher1.id },
-    { examId: seedExamOsMid.id, studentId: student2.id, marksObtained: 94, grade: 'O', gradePoint: 10, isPassed: true, enteredById: teacher1.id },
-    { examId: seedExamOsMid.id, studentId: student3.id, marksObtained: 68, grade: 'B+', gradePoint: 7, isPassed: true, enteredById: teacher1.id },
-    { examId: seedExamDbmsMid.id, studentId: student1.id, marksObtained: 79, grade: 'A', gradePoint: 8, isPassed: true, enteredById: teacher2.id },
-    { examId: seedExamDbmsMid.id, studentId: student2.id, marksObtained: 84, grade: 'A+', gradePoint: 9, isPassed: true, enteredById: teacher2.id },
+    {
+      examId: seedExamOsMid.id,
+      studentId: student1.id,
+      marksObtained: 88,
+      grade: 'A+',
+      gradePoint: 9,
+      isPassed: true,
+      enteredById: teacher1.id,
+    },
+    {
+      examId: seedExamOsMid.id,
+      studentId: student2.id,
+      marksObtained: 94,
+      grade: 'O',
+      gradePoint: 10,
+      isPassed: true,
+      enteredById: teacher1.id,
+    },
+    {
+      examId: seedExamOsMid.id,
+      studentId: student3.id,
+      marksObtained: 68,
+      grade: 'B+',
+      gradePoint: 7,
+      isPassed: true,
+      enteredById: teacher1.id,
+    },
+    {
+      examId: seedExamDbmsMid.id,
+      studentId: student1.id,
+      marksObtained: 79,
+      grade: 'A',
+      gradePoint: 8,
+      isPassed: true,
+      enteredById: teacher2.id,
+    },
+    {
+      examId: seedExamDbmsMid.id,
+      studentId: student2.id,
+      marksObtained: 84,
+      grade: 'A+',
+      gradePoint: 9,
+      isPassed: true,
+      enteredById: teacher2.id,
+    },
   ];
 
   for (const r of seedExamResults) {
@@ -2935,10 +3039,30 @@ async function main() {
   const validUntilSeed = new Date(nowMs + 335 * 86400000);
 
   const seedIdCards = [
-    { id: 'seed-idcard-student1', userId: student1.id, cardNumber: 'CMP-ID-2026-STU001', tokenNonce: 'seednonce001stu' },
-    { id: 'seed-idcard-student2', userId: student2.id, cardNumber: 'CMP-ID-2026-STU002', tokenNonce: 'seednonce002stu' },
-    { id: 'seed-idcard-teacher1', userId: teacher1.id, cardNumber: 'CMP-ID-2026-TCH101', tokenNonce: 'seednonce101tch' },
-    { id: 'seed-idcard-admin', userId: admin.id, cardNumber: 'CMP-ID-2026-ADM001', tokenNonce: 'seednonce001adm' },
+    {
+      id: 'seed-idcard-student1',
+      userId: student1.id,
+      cardNumber: 'CMP-ID-2026-STU001',
+      tokenNonce: 'seednonce001stu',
+    },
+    {
+      id: 'seed-idcard-student2',
+      userId: student2.id,
+      cardNumber: 'CMP-ID-2026-STU002',
+      tokenNonce: 'seednonce002stu',
+    },
+    {
+      id: 'seed-idcard-teacher1',
+      userId: teacher1.id,
+      cardNumber: 'CMP-ID-2026-TCH101',
+      tokenNonce: 'seednonce101tch',
+    },
+    {
+      id: 'seed-idcard-admin',
+      userId: admin.id,
+      cardNumber: 'CMP-ID-2026-ADM001',
+      tokenNonce: 'seednonce001adm',
+    },
   ];
 
   for (const c of seedIdCards) {

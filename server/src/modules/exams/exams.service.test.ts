@@ -172,8 +172,16 @@ describe('exams grade, SGPA, CGPA, visibility & permissions', () => {
 
     const parsed = parseMarksCsv(csv);
     expect(parsed.rows).toHaveLength(2);
-    expect(parsed.rows[0]).toMatchObject({ identifier: 'a@campusly.local', marksObtained: 82, isAbsent: false });
-    expect(parsed.rows[1]).toMatchObject({ identifier: 'b@campusly.local', marksObtained: 0, isAbsent: true });
+    expect(parsed.rows[0]).toMatchObject({
+      identifier: 'a@campusly.local',
+      marksObtained: 82,
+      isAbsent: false,
+    });
+    expect(parsed.rows[1]).toMatchObject({
+      identifier: 'b@campusly.local',
+      marksObtained: 0,
+      isAbsent: true,
+    });
     expect(parsed.errors).toHaveLength(1);
     expect(parsed.errors[0].line).toBe(4);
   });

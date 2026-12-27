@@ -47,11 +47,30 @@ function getCountdownLabel(examDateStr: string): { label: string; tone: string }
   const examUtc = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
   const diffDays = Math.round((examUtc - todayUtc) / (1000 * 60 * 60 * 24));
 
-  if (diffDays < 0) return { label: `${Math.abs(diffDays)}d ago`, tone: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400' };
-  if (diffDays === 0) return { label: 'Today', tone: 'bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300' };
-  if (diffDays === 1) return { label: 'Tomorrow', tone: 'bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300' };
-  if (diffDays <= 7) return { label: `In ${diffDays} days`, tone: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300' };
-  return { label: `In ${diffDays} days`, tone: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300' };
+  if (diffDays < 0)
+    return {
+      label: `${Math.abs(diffDays)}d ago`,
+      tone: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400',
+    };
+  if (diffDays === 0)
+    return {
+      label: 'Today',
+      tone: 'bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300',
+    };
+  if (diffDays === 1)
+    return {
+      label: 'Tomorrow',
+      tone: 'bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300',
+    };
+  if (diffDays <= 7)
+    return {
+      label: `In ${diffDays} days`,
+      tone: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300',
+    };
+  return {
+    label: `In ${diffDays} days`,
+    tone: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300',
+  };
 }
 
 export default function ExamsPage() {
@@ -80,7 +99,9 @@ export default function ExamsPage() {
   const [courseId, setCourseId] = useState('');
   const [title, setTitle] = useState('');
   const [examType, setExamType] = useState<ExamType>('MIDTERM');
-  const [examDate, setExamDate] = useState(() => new Date(Date.now() + 5 * 86400000).toISOString().slice(0, 10));
+  const [examDate, setExamDate] = useState(() =>
+    new Date(Date.now() + 5 * 86400000).toISOString().slice(0, 10),
+  );
   const [startTime, setStartTime] = useState('09:30');
   const [endTime, setEndTime] = useState('11:30');
   const [room, setRoom] = useState('LH-101');
@@ -89,9 +110,15 @@ export default function ExamsPage() {
   const [syllabusNote, setSyllabusNote] = useState('');
 
   // Marks entry & CSV state
-  const [markDrafts, setMarkDrafts] = useState<Record<string, { marks: string; isAbsent: boolean; remarks: string }>>({});
+  const [markDrafts, setMarkDrafts] = useState<
+    Record<string, { marks: string; isAbsent: boolean; remarks: string }>
+  >({});
   const [csvText, setCsvText] = useState('email,marksObtained,isAbsent,remarks\n');
-  const [csvSummary, setCsvSummary] = useState<{ updatedCount: number; errorCount: number; errors: Array<{ line: number; message: string }> } | null>(null);
+  const [csvSummary, setCsvSummary] = useState<{
+    updatedCount: number;
+    errorCount: number;
+    errors: Array<{ line: number; message: string }>;
+  } | null>(null);
 
   // Re-eval form state
   const [reEvalReason, setReEvalReason] = useState('');
@@ -158,8 +185,19 @@ export default function ExamsPage() {
   });
 
   const enterMarkMutation = useMutation({
-    mutationFn: ({ examId, studentId, marksObtained, isAbsent, remarks }: { examId: string; studentId: string; marksObtained: number; isAbsent: boolean; remarks?: string }) =>
-      enterStudentMark(examId, { studentId, marksObtained, isAbsent, remarks }),
+    mutationFn: ({
+      examId,
+      studentId,
+      marksObtained,
+      isAbsent,
+      remarks,
+    }: {
+      examId: string;
+      studentId: string;
+      marksObtained: number;
+      isAbsent: boolean;
+      remarks?: string;
+    }) => enterStudentMark(examId, { studentId, marksObtained, isAbsent, remarks }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['exams-roster', marksExamId] });
       queryClient.invalidateQueries({ queryKey: ['exams'] });
@@ -168,7 +206,8 @@ export default function ExamsPage() {
   });
 
   const bulkCsvMutation = useMutation({
-    mutationFn: ({ examId, text }: { examId: string; text: string }) => uploadBulkMarksCsv(examId, text),
+    mutationFn: ({ examId, text }: { examId: string; text: string }) =>
+      uploadBulkMarksCsv(examId, text),
     onSuccess: (summary) => {
       setCsvSummary(summary);
       queryClient.invalidateQueries({ queryKey: ['exams-roster', marksExamId] });
@@ -177,11 +216,14 @@ export default function ExamsPage() {
   });
 
   const publishMutation = useMutation({
-    mutationFn: ({ examId, publish }: { examId: string; publish: boolean }) => publishExamResults(examId, publish),
+    mutationFn: ({ examId, publish }: { examId: string; publish: boolean }) =>
+      publishExamResults(examId, publish),
     onSuccess: (_, vars) => {
       queryClient.invalidateQueries({ queryKey: ['exams'] });
       queryClient.invalidateQueries({ queryKey: ['exams-roster', marksExamId] });
-      setFeedbackBanner(vars.publish ? 'Results published to students.' : 'Results hidden from students.');
+      setFeedbackBanner(
+        vars.publish ? 'Results published to students.' : 'Results hidden from students.',
+      );
     },
   });
 
@@ -197,8 +239,17 @@ export default function ExamsPage() {
   });
 
   const reEvalReviewMutation = useMutation({
-    mutationFn: ({ id, status, remark, revised }: { id: string; status: 'APPROVED' | 'DECLINED'; remark: string; revised?: number }) =>
-      reviewReEvaluation(id, { status, reviewerRemark: remark, revisedMarks: revised }),
+    mutationFn: ({
+      id,
+      status,
+      remark,
+      revised,
+    }: {
+      id: string;
+      status: 'APPROVED' | 'DECLINED';
+      remark: string;
+      revised?: number;
+    }) => reviewReEvaluation(id, { status, reviewerRemark: remark, revisedMarks: revised }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['exams-reevals'] });
       setReviewTarget(null);
@@ -238,7 +289,8 @@ export default function ExamsPage() {
         <div>
           <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Exams &amp; Results</h1>
           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-            Schedule clash-free exams, view countdowns, enter marks, publish results, and download marksheets.
+            Schedule clash-free exams, view countdowns, enter marks, publish results, and download
+            marksheets.
           </p>
         </div>
         {isStaff && (
@@ -256,7 +308,11 @@ export default function ExamsPage() {
       {feedbackBanner && (
         <div className="flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200">
           <span>{feedbackBanner}</span>
-          <button type="button" onClick={() => setFeedbackBanner(null)} className="text-xs underline">
+          <button
+            type="button"
+            onClick={() => setFeedbackBanner(null)}
+            className="text-xs underline"
+          >
             Dismiss
           </button>
         </div>
@@ -356,7 +412,9 @@ export default function ExamsPage() {
                         <span className="rounded-lg bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700 dark:bg-slate-800 dark:text-slate-300">
                           {exam.type}
                         </span>
-                        <span className={`rounded-lg px-2.5 py-0.5 text-xs font-medium ${countdown.tone}`}>
+                        <span
+                          className={`rounded-lg px-2.5 py-0.5 text-xs font-medium ${countdown.tone}`}
+                        >
                           {countdown.label}
                         </span>
                         {exam.resultsPublished ? (
@@ -380,7 +438,9 @@ export default function ExamsPage() {
                           <Clock className="h-3.5 w-3.5" /> {exam.startTime} – {exam.endTime}
                         </span>
                         <span>Room: {exam.room}</span>
-                        <span>Max Marks: {exam.maxMarks} (Pass: {exam.passingMarks})</span>
+                        <span>
+                          Max Marks: {exam.maxMarks} (Pass: {exam.passingMarks})
+                        </span>
                         <span>Semester {exam.semester}</span>
                       </div>
                       {exam.syllabusNote && (
@@ -400,7 +460,8 @@ export default function ExamsPage() {
                           }}
                           className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
                         >
-                          <FileSpreadsheet className="h-3.5 w-3.5" /> Marks ({exam._count?.results ?? 0})
+                          <FileSpreadsheet className="h-3.5 w-3.5" /> Marks (
+                          {exam._count?.results ?? 0})
                         </button>
                         <button
                           type="button"
@@ -458,9 +519,7 @@ export default function ExamsPage() {
             <button
               type="button"
               onClick={() =>
-                setCalendarMonth(
-                  (m) => new Date(m.getFullYear(), m.getMonth() - 1, 1),
-                )
+                setCalendarMonth((m) => new Date(m.getFullYear(), m.getMonth() - 1, 1))
               }
               className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium dark:border-slate-700"
             >
@@ -472,9 +531,7 @@ export default function ExamsPage() {
             <button
               type="button"
               onClick={() =>
-                setCalendarMonth(
-                  (m) => new Date(m.getFullYear(), m.getMonth() + 1, 1),
-                )
+                setCalendarMonth((m) => new Date(m.getFullYear(), m.getMonth() + 1, 1))
               }
               className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium dark:border-slate-700"
             >
@@ -483,7 +540,9 @@ export default function ExamsPage() {
           </div>
           <div className="grid grid-cols-7 gap-2 text-center text-xs font-semibold text-slate-500">
             {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d) => (
-              <div key={d} className="py-1">{d}</div>
+              <div key={d} className="py-1">
+                {d}
+              </div>
             ))}
           </div>
           <div className="mt-2 grid grid-cols-7 gap-2">
@@ -498,7 +557,9 @@ export default function ExamsPage() {
               >
                 {cell.day && (
                   <>
-                    <div className="font-semibold text-slate-700 dark:text-slate-300">{cell.day}</div>
+                    <div className="font-semibold text-slate-700 dark:text-slate-300">
+                      {cell.day}
+                    </div>
                     <div className="mt-1 space-y-1">
                       {cell.exams.map((ex) => (
                         <div
@@ -527,7 +588,8 @@ export default function ExamsPage() {
             </div>
           ) : !myResultsQuery.data || myResultsQuery.data.semesters.length === 0 ? (
             <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500 dark:border-slate-800 dark:bg-slate-900">
-              No published results available yet. Results appear here once your teacher or admin publishes them.
+              No published results available yet. Results appear here once your teacher or admin
+              publishes them.
             </div>
           ) : (
             <>
@@ -541,13 +603,17 @@ export default function ExamsPage() {
                   </p>
                 </div>
                 <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
-                  <p className="text-xs font-semibold uppercase text-slate-500">Semesters Published</p>
+                  <p className="text-xs font-semibold uppercase text-slate-500">
+                    Semesters Published
+                  </p>
                   <p className="mt-2 text-3xl font-bold text-slate-900 dark:text-white">
                     {myResultsQuery.data.semesters.length}
                   </p>
                 </div>
                 <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
-                  <p className="text-xs font-semibold uppercase text-slate-500">Print Current View</p>
+                  <p className="text-xs font-semibold uppercase text-slate-500">
+                    Print Current View
+                  </p>
                   <button
                     type="button"
                     onClick={() => window.print()}
@@ -608,13 +674,17 @@ export default function ExamsPage() {
                           <tr key={r.id}>
                             <td className="px-4 py-3 font-medium text-slate-900 dark:text-white">
                               {r.courseCode}
-                              <div className="text-xs font-normal text-slate-500">{r.courseName}</div>
+                              <div className="text-xs font-normal text-slate-500">
+                                {r.courseName}
+                              </div>
                             </td>
                             <td className="px-4 py-3 text-xs text-slate-600 dark:text-slate-300">
                               {r.examTitle} ({r.examType})
                             </td>
                             <td className="px-4 py-3">
-                              {r.isAbsent ? 'ABSENT' : `${r.marksObtained} / ${r.maxMarks} (${r.percentage}%)`}
+                              {r.isAbsent
+                                ? 'ABSENT'
+                                : `${r.marksObtained} / ${r.maxMarks} (${r.percentage}%)`}
                             </td>
                             <td className="px-4 py-3 font-semibold">{r.grade}</td>
                             <td className="px-4 py-3">{r.gradePoint}</td>
@@ -692,11 +762,13 @@ export default function ExamsPage() {
                       </span>
                     </div>
                     <h3 className="font-semibold text-slate-900 dark:text-white">
-                      {item.result.exam.title} (Current: {item.result.marksObtained}/{item.result.exam.maxMarks}, Grade {item.result.grade})
+                      {item.result.exam.title} (Current: {item.result.marksObtained}/
+                      {item.result.exam.maxMarks}, Grade {item.result.grade})
                     </h3>
                     {item.student && (
                       <p className="text-xs text-slate-500">
-                        Student: {item.student.name} ({item.student.rollNumber || item.student.email})
+                        Student: {item.student.name} (
+                        {item.student.rollNumber || item.student.email})
                       </p>
                     )}
                     <p className="text-sm text-slate-700 dark:text-slate-300">
@@ -737,7 +809,9 @@ export default function ExamsPage() {
         open={createOpen}
         title="Schedule New Exam"
         subtitle="Room and student timetable clashes are automatically prevented."
-        errorMessage={createExamMutation.error ? extractApiErrorMessage(createExamMutation.error) : null}
+        errorMessage={
+          createExamMutation.error ? extractApiErrorMessage(createExamMutation.error) : null
+        }
         onClose={() => setCreateOpen(false)}
       >
         <form
@@ -759,7 +833,9 @@ export default function ExamsPage() {
           }}
         >
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">Course</label>
+            <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+              Course
+            </label>
             <select
               required
               value={courseId}
@@ -776,7 +852,9 @@ export default function ExamsPage() {
           </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">Exam Title</label>
+              <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                Exam Title
+              </label>
               <input
                 required
                 value={title}
@@ -786,7 +864,9 @@ export default function ExamsPage() {
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">Type</label>
+              <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                Type
+              </label>
               <select
                 value={examType}
                 onChange={(e) => setExamType(e.target.value as ExamType)}
@@ -801,7 +881,9 @@ export default function ExamsPage() {
           </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">Date</label>
+              <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                Date
+              </label>
               <input
                 type="date"
                 required
@@ -811,7 +893,9 @@ export default function ExamsPage() {
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">Start</label>
+              <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                Start
+              </label>
               <input
                 type="time"
                 required
@@ -821,7 +905,9 @@ export default function ExamsPage() {
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">End</label>
+              <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                End
+              </label>
               <input
                 type="time"
                 required
@@ -833,7 +919,9 @@ export default function ExamsPage() {
           </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">Room</label>
+              <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                Room
+              </label>
               <input
                 required
                 value={room}
@@ -842,7 +930,9 @@ export default function ExamsPage() {
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">Max Marks</label>
+              <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                Max Marks
+              </label>
               <input
                 type="number"
                 required
@@ -853,7 +943,9 @@ export default function ExamsPage() {
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">Passing Marks</label>
+              <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                Passing Marks
+              </label>
               <input
                 type="number"
                 required
@@ -865,7 +957,9 @@ export default function ExamsPage() {
             </div>
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">Syllabus Note</label>
+            <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+              Syllabus Note
+            </label>
             <textarea
               rows={2}
               value={syllabusNote}
@@ -914,7 +1008,9 @@ export default function ExamsPage() {
       >
         <div className="space-y-6">
           <div className="space-y-2">
-            <h3 className="text-sm font-semibold text-slate-900 dark:text-white">Single Entry (Enrolled Roster)</h3>
+            <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+              Single Entry (Enrolled Roster)
+            </h3>
             {rosterQuery.isLoading ? (
               <p className="text-xs text-slate-500">Loading enrolled students...</p>
             ) : (
@@ -939,8 +1035,12 @@ export default function ExamsPage() {
                       return (
                         <tr key={student.id}>
                           <td className="px-3 py-2">
-                            <div className="font-medium text-slate-900 dark:text-white">{student.name}</div>
-                            <div className="text-[11px] text-slate-500">{student.rollNumber || student.email}</div>
+                            <div className="font-medium text-slate-900 dark:text-white">
+                              {student.name}
+                            </div>
+                            <div className="text-[11px] text-slate-500">
+                              {student.rollNumber || student.email}
+                            </div>
                           </td>
                           <td className="px-3 py-2">
                             <input
@@ -998,9 +1098,12 @@ export default function ExamsPage() {
           </div>
 
           <div className="space-y-2 border-t border-slate-200 pt-4 dark:border-slate-800">
-            <h3 className="text-sm font-semibold text-slate-900 dark:text-white">Bulk CSV Upload</h3>
+            <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+              Bulk CSV Upload
+            </h3>
             <p className="text-xs text-slate-500">
-              Format: <code>email,marksObtained,isAbsent,remarks</code> (also accepts <code>rollNumber</code> or <code>enrollmentNumber</code>).
+              Format: <code>email,marksObtained,isAbsent,remarks</code> (also accepts{' '}
+              <code>rollNumber</code> or <code>enrollmentNumber</code>).
             </p>
             <textarea
               rows={4}
@@ -1024,7 +1127,9 @@ export default function ExamsPage() {
                 {csvSummary.errors.length > 0 && (
                   <ul className="mt-1 list-disc pl-5 text-rose-600">
                     {csvSummary.errors.map((err, i) => (
-                      <li key={i}>Line {err.line}: {err.message}</li>
+                      <li key={i}>
+                        Line {err.line}: {err.message}
+                      </li>
                     ))}
                   </ul>
                 )}
@@ -1038,7 +1143,11 @@ export default function ExamsPage() {
       <FormModal
         open={Boolean(statsExamId)}
         title="Class Performance Statistics"
-        subtitle={statsQuery.data ? `${statsQuery.data.exam.course.code} — ${statsQuery.data.exam.title}` : undefined}
+        subtitle={
+          statsQuery.data
+            ? `${statsQuery.data.exam.course.code} — ${statsQuery.data.exam.title}`
+            : undefined
+        }
         maxWidthClass="max-w-2xl"
         onClose={() => setStatsExamId(null)}
       >
@@ -1049,7 +1158,9 @@ export default function ExamsPage() {
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               <div className="rounded-xl border border-slate-200 p-3 dark:border-slate-800">
                 <p className="text-xs text-slate-500">Average</p>
-                <p className="mt-1 text-xl font-bold text-slate-900 dark:text-white">{statsQuery.data.average}</p>
+                <p className="mt-1 text-xl font-bold text-slate-900 dark:text-white">
+                  {statsQuery.data.average}
+                </p>
               </div>
               <div className="rounded-xl border border-slate-200 p-3 dark:border-slate-800">
                 <p className="text-xs text-slate-500">Highest</p>
@@ -1061,26 +1172,37 @@ export default function ExamsPage() {
               </div>
               <div className="rounded-xl border border-slate-200 p-3 dark:border-slate-800">
                 <p className="text-xs text-slate-500">Pass %</p>
-                <p className="mt-1 text-xl font-bold text-indigo-600">{statsQuery.data.passPercentage}%</p>
+                <p className="mt-1 text-xl font-bold text-indigo-600">
+                  {statsQuery.data.passPercentage}%
+                </p>
               </div>
             </div>
 
             <div>
-              <h4 className="mb-3 text-sm font-semibold text-slate-900 dark:text-white">Grade Distribution</h4>
+              <h4 className="mb-3 text-sm font-semibold text-slate-900 dark:text-white">
+                Grade Distribution
+              </h4>
               <div className="space-y-2">
                 {statsQuery.data.gradeDistribution.map((bar) => {
-                  const maxCount = Math.max(1, ...statsQuery.data!.gradeDistribution.map((g) => g.count));
+                  const maxCount = Math.max(
+                    1,
+                    ...statsQuery.data!.gradeDistribution.map((g) => g.count),
+                  );
                   const pct = Math.round((bar.count / maxCount) * 100);
                   return (
                     <div key={bar.grade} className="flex items-center gap-3 text-xs">
-                      <span className="w-8 font-semibold text-slate-700 dark:text-slate-300">{bar.grade}</span>
+                      <span className="w-8 font-semibold text-slate-700 dark:text-slate-300">
+                        {bar.grade}
+                      </span>
                       <div className="h-5 flex-1 overflow-hidden rounded-lg bg-slate-100 dark:bg-slate-800">
                         <div
                           className="h-full rounded-lg bg-indigo-600 transition-all"
                           style={{ width: `${pct}%` }}
                         />
                       </div>
-                      <span className="w-8 text-right text-slate-600 dark:text-slate-400">{bar.count}</span>
+                      <span className="w-8 text-right text-slate-600 dark:text-slate-400">
+                        {bar.count}
+                      </span>
                     </div>
                   );
                 })}
@@ -1094,7 +1216,9 @@ export default function ExamsPage() {
       <FormModal
         open={Boolean(reEvalResultId)}
         title="Request Re-evaluation"
-        errorMessage={reEvalCreateMutation.error ? extractApiErrorMessage(reEvalCreateMutation.error) : null}
+        errorMessage={
+          reEvalCreateMutation.error ? extractApiErrorMessage(reEvalCreateMutation.error) : null
+        }
         onClose={() => setReEvalResultId(null)}
       >
         <form
@@ -1119,10 +1243,18 @@ export default function ExamsPage() {
             />
           </div>
           <div className="flex justify-end gap-2">
-            <button type="button" onClick={() => setReEvalResultId(null)} className="rounded-xl border border-slate-300 px-4 py-2 text-sm dark:border-slate-700">
+            <button
+              type="button"
+              onClick={() => setReEvalResultId(null)}
+              className="rounded-xl border border-slate-300 px-4 py-2 text-sm dark:border-slate-700"
+            >
               Cancel
             </button>
-            <button type="submit" disabled={reEvalCreateMutation.isPending} className="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700">
+            <button
+              type="submit"
+              disabled={reEvalCreateMutation.isPending}
+              className="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
+            >
               Submit Request
             </button>
           </div>
@@ -1133,7 +1265,9 @@ export default function ExamsPage() {
       <FormModal
         open={Boolean(reviewTarget)}
         title="Review Re-evaluation Request"
-        errorMessage={reEvalReviewMutation.error ? extractApiErrorMessage(reEvalReviewMutation.error) : null}
+        errorMessage={
+          reEvalReviewMutation.error ? extractApiErrorMessage(reEvalReviewMutation.error) : null
+        }
         onClose={() => setReviewTarget(null)}
       >
         {reviewTarget && (
@@ -1145,7 +1279,10 @@ export default function ExamsPage() {
                 id: reviewTarget.id,
                 status: reviewStatus,
                 remark: reviewerRemark,
-                revised: reviewStatus === 'APPROVED' && revisedMarks !== '' ? Number(revisedMarks) : undefined,
+                revised:
+                  reviewStatus === 'APPROVED' && revisedMarks !== ''
+                    ? Number(revisedMarks)
+                    : undefined,
               });
             }}
           >
@@ -1186,10 +1323,18 @@ export default function ExamsPage() {
               />
             </div>
             <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setReviewTarget(null)} className="rounded-xl border border-slate-300 px-4 py-2 text-sm dark:border-slate-700">
+              <button
+                type="button"
+                onClick={() => setReviewTarget(null)}
+                className="rounded-xl border border-slate-300 px-4 py-2 text-sm dark:border-slate-700"
+              >
                 Cancel
               </button>
-              <button type="submit" disabled={reEvalReviewMutation.isPending} className="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700">
+              <button
+                type="submit"
+                disabled={reEvalReviewMutation.isPending}
+                className="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
+              >
                 Save Decision
               </button>
             </div>

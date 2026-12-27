@@ -18,12 +18,8 @@ vi.mock('../notifications/notifications.service.js', () => ({
   notify: vi.fn().mockResolvedValue({ createdCount: 0, pushedCount: 0 }),
 }));
 
-const {
-  revokeIdCard,
-  signIdCardToken,
-  verifyPublicIdToken,
-  verifySignedIdCardToken,
-} = await import('./idcard.service.js');
+const { revokeIdCard, signIdCardToken, verifyPublicIdToken, verifySignedIdCardToken } =
+  await import('./idcard.service.js');
 
 const student = { id: 'stu-1', email: 's1@campusly.local', role: Role.STUDENT };
 

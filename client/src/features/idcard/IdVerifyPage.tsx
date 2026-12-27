@@ -63,7 +63,8 @@ export default function IdVerifyPage() {
               </p>
               {verifyQuery.data.cardNumber && (
                 <p className="mt-2 font-mono text-xs text-slate-500">
-                  {verifyQuery.data.cardNumber} • Valid until {verifyQuery.data.validUntil?.slice(0, 10)}
+                  {verifyQuery.data.cardNumber} • Valid until{' '}
+                  {verifyQuery.data.validUntil?.slice(0, 10)}
                 </p>
               )}
             </div>
@@ -80,7 +81,10 @@ export default function IdVerifyPage() {
         )}
 
         <div className="mt-6 text-center">
-          <Link to="/" className="text-xs font-medium text-indigo-600 hover:underline dark:text-indigo-400">
+          <Link
+            to="/"
+            className="text-xs font-medium text-indigo-600 hover:underline dark:text-indigo-400"
+          >
             Open Campusly App
           </Link>
         </div>

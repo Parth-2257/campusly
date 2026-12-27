@@ -1,5 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { FeeCategory, FeePaymentMethod, FeePaymentStatus, Role, StudentFeeStatus } from '@prisma/client';
+import {
+  FeeCategory,
+  FeePaymentMethod,
+  FeePaymentStatus,
+  Role,
+  StudentFeeStatus,
+} from '@prisma/client';
 import { MockPaymentProvider } from './payment.provider.js';
 
 const mockTx = {
@@ -39,7 +45,9 @@ describe('fees payment signature verification, idempotency, receipts & permissio
     const due = new Date('2026-12-01T00:00:00Z');
     expect(calculateLateFinePaise(due, new Date('2026-12-01T00:00:00Z'), 5000, 100000)).toBe(0);
     expect(calculateLateFinePaise(due, new Date('2026-12-06T00:00:00Z'), 5000, 100000)).toBe(25000);
-    expect(calculateLateFinePaise(due, new Date('2027-01-30T00:00:00Z'), 5000, 100000)).toBe(100000);
+    expect(calculateLateFinePaise(due, new Date('2027-01-30T00:00:00Z'), 5000, 100000)).toBe(
+      100000,
+    );
   });
 
   it('generates unique formatted receipt numbers', () => {

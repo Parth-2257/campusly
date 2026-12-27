@@ -85,7 +85,11 @@ async function downloadCardAsPng(card: DigitalIdCardResponse) {
   const rows = [
     `Department: ${card.holder.department ? `${card.holder.department.code} — ${card.holder.department.name}` : 'Campus Operations'}`,
     `${card.holder.identifierLabel}: ${card.holder.identifierValue}`,
-    ...(card.holder.year ? [`Year / Sem: Year ${card.holder.year}${card.holder.semester ? ` • Sem ${card.holder.semester}` : ''}`] : []),
+    ...(card.holder.year
+      ? [
+          `Year / Sem: Year ${card.holder.year}${card.holder.semester ? ` • Sem ${card.holder.semester}` : ''}`,
+        ]
+      : []),
     ...(card.holder.bloodGroup ? [`Blood Group: ${card.holder.bloodGroup}`] : []),
     `Valid: ${card.validFrom.slice(0, 10)} to ${card.validUntil.slice(0, 10)}`,
   ];
@@ -201,6 +205,9 @@ export default function IdCardPage() {
     };
   }, []);
 
+  const verifyMutateRef = useRef(verifyMutation.mutate);
+  verifyMutateRef.current = verifyMutation.mutate;
+
   useEffect(() => {
     if (!cameraActive) return;
     let rafId = 0;
@@ -218,7 +225,7 @@ export default function IdCardPage() {
           const code = jsQR(imageData.data, imageData.width, imageData.height);
           if (code?.data) {
             stopCamera();
-            verifyMutation.mutate(code.data);
+            verifyMutateRef.current(code.data);
             return;
           }
         }
@@ -263,7 +270,8 @@ export default function IdCardPage() {
       <div>
         <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Digital ID Card</h1>
         <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-          Cryptographically signed campus ID card with offline PWA caching, QR verification, and scanner.
+          Cryptographically signed campus ID card with offline PWA caching, QR verification, and
+          scanner.
         </p>
       </div>
 
@@ -329,7 +337,8 @@ export default function IdCardPage() {
           {myCardQuery.data?.fromOfflineCache && (
             <div className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs text-amber-800 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
               <WifiOff className="h-4 w-4 shrink-0" />
-              Viewing offline cached ID card (last synced {myCardQuery.data.cachedAt?.slice(0, 16).replace('T', ' ')}).
+              Viewing offline cached ID card (last synced{' '}
+              {myCardQuery.data.cachedAt?.slice(0, 16).replace('T', ' ')}).
             </div>
           )}
 
@@ -516,7 +525,9 @@ export default function IdCardPage() {
               {!cameraActive && (
                 <div className="flex h-64 flex-col items-center justify-center text-slate-400">
                   <QrCode className="h-12 w-12 opacity-60" />
-                  <p className="mt-2 text-xs">Click &quot;Start Camera&quot; to scan a Campusly ID QR code</p>
+                  <p className="mt-2 text-xs">
+                    Click &quot;Start Camera&quot; to scan a Campusly ID QR code
+                  </p>
                 </div>
               )}
             </div>
@@ -631,7 +642,9 @@ export default function IdCardPage() {
                     <tr key={c.id}>
                       <td className="px-4 py-3 font-mono font-medium">{c.cardNumber}</td>
                       <td className="px-4 py-3">
-                        <div className="font-medium text-slate-900 dark:text-white">{c.user.name}</div>
+                        <div className="font-medium text-slate-900 dark:text-white">
+                          {c.user.name}
+                        </div>
                         <div className="text-slate-500">{c.user.email}</div>
                       </td>
                       <td className="px-4 py-3">
@@ -697,7 +710,9 @@ export default function IdCardPage() {
       <FormModal
         open={Boolean(revokeTarget)}
         title="Revoke Digital ID Card"
-        subtitle={revokeTarget ? `${revokeTarget.cardNumber} — ${revokeTarget.user.name}` : undefined}
+        subtitle={
+          revokeTarget ? `${revokeTarget.cardNumber} — ${revokeTarget.user.name}` : undefined
+        }
         errorMessage={revokeMutation.error ? extractApiErrorMessage(revokeMutation.error) : null}
         onClose={() => setRevokeTarget(null)}
       >
@@ -722,10 +737,18 @@ export default function IdCardPage() {
               />
             </div>
             <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setRevokeTarget(null)} className="rounded-xl border border-slate-300 px-4 py-2 text-sm dark:border-slate-700">
+              <button
+                type="button"
+                onClick={() => setRevokeTarget(null)}
+                className="rounded-xl border border-slate-300 px-4 py-2 text-sm dark:border-slate-700"
+              >
                 Cancel
               </button>
-              <button type="submit" disabled={revokeMutation.isPending} className="rounded-xl bg-rose-600 px-4 py-2 text-sm font-medium text-white hover:bg-rose-700">
+              <button
+                type="submit"
+                disabled={revokeMutation.isPending}
+                className="rounded-xl bg-rose-600 px-4 py-2 text-sm font-medium text-white hover:bg-rose-700"
+              >
                 Revoke Card
               </button>
             </div>
@@ -737,8 +760,12 @@ export default function IdCardPage() {
       <FormModal
         open={Boolean(validityTarget)}
         title="Update Card Validity"
-        subtitle={validityTarget ? `${validityTarget.cardNumber} — ${validityTarget.user.name}` : undefined}
-        errorMessage={validityMutation.error ? extractApiErrorMessage(validityMutation.error) : null}
+        subtitle={
+          validityTarget ? `${validityTarget.cardNumber} — ${validityTarget.user.name}` : undefined
+        }
+        errorMessage={
+          validityMutation.error ? extractApiErrorMessage(validityMutation.error) : null
+        }
         onClose={() => setValidityTarget(null)}
       >
         {validityTarget && (
@@ -760,10 +787,18 @@ export default function IdCardPage() {
               />
             </div>
             <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setValidityTarget(null)} className="rounded-xl border border-slate-300 px-4 py-2 text-sm dark:border-slate-700">
+              <button
+                type="button"
+                onClick={() => setValidityTarget(null)}
+                className="rounded-xl border border-slate-300 px-4 py-2 text-sm dark:border-slate-700"
+              >
                 Cancel
               </button>
-              <button type="submit" disabled={validityMutation.isPending} className="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700">
+              <button
+                type="submit"
+                disabled={validityMutation.isPending}
+                className="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
+              >
                 Save Validity
               </button>
             </div>

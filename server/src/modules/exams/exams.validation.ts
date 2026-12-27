@@ -33,13 +33,10 @@ export const createExamSchema = z
     message: 'End time must be after start time',
     path: ['endTime'],
   })
-  .refine(
-    (data) => data.passingMarks === undefined || data.passingMarks <= data.maxMarks,
-    {
-      message: 'Passing marks cannot exceed max marks',
-      path: ['passingMarks'],
-    },
-  );
+  .refine((data) => data.passingMarks === undefined || data.passingMarks <= data.maxMarks, {
+    message: 'Passing marks cannot exceed max marks',
+    path: ['passingMarks'],
+  });
 
 export const updateExamSchema = z
   .object({
@@ -57,13 +54,10 @@ export const updateExamSchema = z
     syllabusNote: z.string().trim().max(2000).optional().nullable(),
     semester: z.coerce.number().int().min(1).max(12).optional(),
   })
-  .refine(
-    (data) => !(data.startTime && data.endTime) || data.endTime > data.startTime,
-    {
-      message: 'End time must be after start time',
-      path: ['endTime'],
-    },
-  );
+  .refine((data) => !(data.startTime && data.endTime) || data.endTime > data.startTime, {
+    message: 'End time must be after start time',
+    path: ['endTime'],
+  });
 
 export const listExamsQuerySchema = z.object({
   courseId: z.string().optional(),
@@ -96,7 +90,11 @@ export const myResultsQuerySchema = z.object({
 
 export const createReEvalSchema = z.object({
   resultId: z.string().min(1),
-  reason: z.string().trim().min(10, 'Please explain your re-evaluation request (min 10 chars)').max(1000),
+  reason: z
+    .string()
+    .trim()
+    .min(10, 'Please explain your re-evaluation request (min 10 chars)')
+    .max(1000),
 });
 
 export const reviewReEvalSchema = z.object({

@@ -1,10 +1,5 @@
 import crypto from 'node:crypto';
-import {
-  FeePaymentMethod,
-  FeePaymentStatus,
-  Role,
-  StudentFeeStatus,
-} from '@prisma/client';
+import { FeePaymentMethod, FeePaymentStatus, Role, StudentFeeStatus } from '@prisma/client';
 import { prisma } from '../../config/db.js';
 import type { AuthUser } from '../../types/express.js';
 import { AppError } from '../../utils/AppError.js';
@@ -291,7 +286,8 @@ export async function initiateFeePayment(
       studentId: studentFee.studentId,
       amountPaise: balancePaise,
       lateFinePaise,
-      method: provider.name === 'razorpay' ? FeePaymentMethod.RAZORPAY : FeePaymentMethod.MOCK_GATEWAY,
+      method:
+        provider.name === 'razorpay' ? FeePaymentMethod.RAZORPAY : FeePaymentMethod.MOCK_GATEWAY,
       status: FeePaymentStatus.INITIATED,
       provider: provider.name,
       gatewayOrderId: order.orderId,
@@ -345,11 +341,7 @@ export async function verifyFeePayment(
   const isValid = provider.verifySignature(input.orderId, input.paymentId, input.signature);
 
   if (!isValid) {
-    throw new AppError(
-      'Payment signature verification failed',
-      400,
-      'INVALID_PAYMENT_SIGNATURE',
-    );
+    throw new AppError('Payment signature verification failed', 400, 'INVALID_PAYMENT_SIGNATURE');
   }
 
   const receiptNumber = generateReceiptNumber();
@@ -426,7 +418,11 @@ export async function generateReceiptPdf(authUser: AuthUser, paymentId: string) 
     throw new AppError('You can only download your own receipts', 403, 'FORBIDDEN');
   }
   if (payment.status !== FeePaymentStatus.COMPLETED || !payment.receiptNumber) {
-    throw new AppError('Receipt is only available for completed payments', 400, 'PAYMENT_NOT_COMPLETED');
+    throw new AppError(
+      'Receipt is only available for completed payments',
+      400,
+      'PAYMENT_NOT_COMPLETED',
+    );
   }
 
   const basePaidPaise = Math.max(0, payment.amountPaise - payment.lateFinePaise);
@@ -436,12 +432,29 @@ export async function generateReceiptPdf(authUser: AuthUser, paymentId: string) 
     badge: 'PAID',
     metadata: [
       { label: 'Receipt Number', value: payment.receiptNumber },
-      { label: 'Payment Date', value: (payment.paidAt ?? payment.createdAt).toISOString().slice(0, 10) },
+      {
+        label: 'Payment Date',
+        value: (payment.paidAt ?? payment.createdAt).toISOString().slice(0, 10),
+      },
       { label: 'Student Name', value: payment.student.name },
-      { label: 'Roll / Enroll No', value: payment.student.enrollmentNumber || payment.student.rollNumber || payment.student.id.slice(0, 10) },
-      { label: 'Department', value: payment.student.department ? `${payment.student.department.code} - ${payment.student.department.name}` : 'General' },
+      {
+        label: 'Roll / Enroll No',
+        value:
+          payment.student.enrollmentNumber ||
+          payment.student.rollNumber ||
+          payment.student.id.slice(0, 10),
+      },
+      {
+        label: 'Department',
+        value: payment.student.department
+          ? `${payment.student.department.code} - ${payment.student.department.name}`
+          : 'General',
+      },
       { label: 'Payment Method', value: `${payment.method} (${payment.provider.toUpperCase()})` },
-      { label: 'Transaction Ref', value: payment.gatewayPaymentId || payment.manualReference || payment.id.slice(0, 14) },
+      {
+        label: 'Transaction Ref',
+        value: payment.gatewayPaymentId || payment.manualReference || payment.id.slice(0, 14),
+      },
       { label: 'Academic Year', value: payment.studentFee.feeStructure.academicYear },
     ],
     table: {
@@ -605,7 +618,10 @@ export async function getAdminFeeDashboard(authUser: AuthUser) {
   let totalPendingPaise = 0;
   let overdueCount = 0;
 
-  const deptPendingMap = new Map<string, { code: string; name: string; pendingPaise: number; studentCount: number }>();
+  const deptPendingMap = new Map<
+    string,
+    { code: string; name: string; pendingPaise: number; studentCount: number }
+  >();
   for (const d of departments) {
     deptPendingMap.set(d.id, { code: d.code, name: d.name, pendingPaise: 0, studentCount: 0 });
   }
@@ -726,7 +742,9 @@ export async function dispatchFeeDueReminders() {
 
   const dueItems = await prisma.studentFee.findMany({
     where: {
-      status: { in: [StudentFeeStatus.PENDING, StudentFeeStatus.PARTIAL, StudentFeeStatus.OVERDUE] },
+      status: {
+        in: [StudentFeeStatus.PENDING, StudentFeeStatus.PARTIAL, StudentFeeStatus.OVERDUE],
+      },
       dueDate: { lte: in3Days },
       OR: [{ lastReminderAt: null }, { lastReminderAt: { lt: oneDayAgo } }],
     },
@@ -737,7 +755,9 @@ export async function dispatchFeeDueReminders() {
     const overdue = item.dueDate < now;
     await notify([item.studentId], {
       type: 'FEE',
-      title: overdue ? `Overdue Fee Reminder: ${item.feeStructure.name}` : `Upcoming Fee Due: ${item.feeStructure.name}`,
+      title: overdue
+        ? `Overdue Fee Reminder: ${item.feeStructure.name}`
+        : `Upcoming Fee Due: ${item.feeStructure.name}`,
       body: `Due date: ${item.dueDate.toISOString().slice(0, 10)}. Please clear your pending dues.`,
       link: '/fees',
       metadata: { studentFeeId: item.id },
@@ -752,7 +772,10 @@ export async function dispatchFeeDueReminders() {
 
 export function startFeeReminderCron() {
   if (feeReminderInterval) return;
-  feeReminderInterval = setInterval(() => {
-    void dispatchFeeDueReminders().catch(() => {});
-  }, 6 * 60 * 60 * 1000);
+  feeReminderInterval = setInterval(
+    () => {
+      void dispatchFeeDueReminders().catch(() => {});
+    },
+    6 * 60 * 60 * 1000,
+  );
 }

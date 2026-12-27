@@ -110,13 +110,7 @@ export function generateSimplePdf(options: PdfDocumentOptions): Buffer {
   }
   if (options.badge) {
     const badgeW = Math.max(76, options.badge.length * 6.5 + 16);
-    drawRect(
-      marginX + contentWidth - badgeW - 14,
-      y - 44,
-      badgeW,
-      22,
-      [1, 1, 1],
-    );
+    drawRect(marginX + contentWidth - badgeW - 14, y - 44, badgeW, 22, [1, 1, 1]);
     drawText(
       options.badge,
       marginX + contentWidth - badgeW - 6,
@@ -133,7 +127,14 @@ export function generateSimplePdf(options: PdfDocumentOptions): Buffer {
   if (options.metadata && options.metadata.length > 0) {
     const rowsCount = Math.ceil(options.metadata.length / 2);
     const boxHeight = rowsCount * 22 + 16;
-    drawRect(marginX, y - boxHeight, contentWidth, boxHeight, [0.97, 0.98, 0.99], [0.88, 0.91, 0.94]);
+    drawRect(
+      marginX,
+      y - boxHeight,
+      contentWidth,
+      boxHeight,
+      [0.97, 0.98, 0.99],
+      [0.88, 0.91, 0.94],
+    );
 
     const colWidth = contentWidth / 2;
     options.metadata.forEach((item, idx) => {
@@ -142,14 +143,7 @@ export function generateSimplePdf(options: PdfDocumentOptions): Buffer {
       const cellX = marginX + 14 + col * colWidth;
       const cellY = y - 20 - row * 22;
       drawText(`${item.label}:`, cellX, cellY, 9, true, [0.39, 0.45, 0.55]);
-      drawText(
-        truncateText(item.value, 32),
-        cellX + 95,
-        cellY,
-        9.5,
-        false,
-        [0.08, 0.11, 0.18],
-      );
+      drawText(truncateText(item.value, 32), cellX + 95, cellY, 9.5, false, [0.08, 0.11, 0.18]);
     });
 
     y -= boxHeight + 18;
@@ -174,13 +168,21 @@ export function generateSimplePdf(options: PdfDocumentOptions): Buffer {
     const maxRows = Math.min(rows.length, Math.max(1, Math.floor((y - 140) / rowH)));
     for (let r = 0; r < maxRows; r++) {
       const row = rows[r];
-      const bg: [number, number, number] | undefined = r % 2 === 1 ? [0.985, 0.988, 0.995] : undefined;
+      const bg: [number, number, number] | undefined =
+        r % 2 === 1 ? [0.985, 0.988, 0.995] : undefined;
       drawRect(marginX, y - rowH, contentWidth, rowH, bg, [0.9, 0.92, 0.95]);
       curX = marginX;
       columns.forEach((col, i) => {
         const cellVal = row[i] ?? '';
         const maxChars = Math.max(4, Math.floor((scaledWidths[i] - 10) / 5.2));
-        drawText(truncateText(cellVal, maxChars), curX + 6, y - 14.5, 8.5, false, [0.12, 0.16, 0.24]);
+        drawText(
+          truncateText(cellVal, maxChars),
+          curX + 6,
+          y - 14.5,
+          8.5,
+          false,
+          [0.12, 0.16, 0.24],
+        );
         curX += scaledWidths[i];
       });
       y -= rowH;
@@ -202,7 +204,14 @@ export function generateSimplePdf(options: PdfDocumentOptions): Buffer {
         ? [0.25, 0.22, 0.78]
         : [0.15, 0.2, 0.3];
       drawText(line.label, boxX + 12, lineY, line.highlight ? 10 : 9, true, color);
-      drawText(line.value, boxX + 135, lineY, line.highlight ? 10.5 : 9.5, Boolean(line.highlight), color);
+      drawText(
+        line.value,
+        boxX + 135,
+        lineY,
+        line.highlight ? 10.5 : 9.5,
+        Boolean(line.highlight),
+        color,
+      );
     });
 
     y -= boxH + 16;
@@ -212,7 +221,8 @@ export function generateSimplePdf(options: PdfDocumentOptions): Buffer {
   const footerY = 42;
   drawRect(marginX, footerY + 14, contentWidth, 0.75, [0.85, 0.88, 0.92]);
   drawText(
-    options.footerNote || `Generated electronically by Campusly on ${new Date().toISOString().slice(0, 10)}`,
+    options.footerNote ||
+      `Generated electronically by Campusly on ${new Date().toISOString().slice(0, 10)}`,
     marginX,
     footerY,
     8,

@@ -109,10 +109,7 @@ export async function fetchMyIdCard(userId?: string): Promise<{
 }
 
 export async function downloadMyIdCardPdf(cardNumber?: string) {
-  await downloadProtectedFile(
-    '/idcard/me/pdf',
-    `campusly-id-${cardNumber || 'card'}.pdf`,
-  );
+  await downloadProtectedFile('/idcard/me/pdf', `campusly-id-${cardNumber || 'card'}.pdf`);
 }
 
 export async function verifyIdCardToken(token: string) {
@@ -149,6 +146,9 @@ export async function updateIdCardValidity(
   id: string,
   payload: { validFrom?: string; validUntil: string },
 ) {
-  const res = await api.patch<ApiResponse<AdminIdCardRecord>>(`/idcard/admin/${id}/validity`, payload);
+  const res = await api.patch<ApiResponse<AdminIdCardRecord>>(
+    `/idcard/admin/${id}/validity`,
+    payload,
+  );
   return res.data.data;
 }

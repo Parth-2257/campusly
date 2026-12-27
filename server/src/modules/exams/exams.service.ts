@@ -25,14 +25,78 @@ export interface GradeBand {
 }
 
 export const DEFAULT_GRADE_SCALE: GradeBand[] = [
-  { grade: 'O', minPercent: 90, maxPercent: 100, gradePoint: 10, isPassing: true, description: 'Outstanding', sortOrder: 1 },
-  { grade: 'A+', minPercent: 80, maxPercent: 89.99, gradePoint: 9, isPassing: true, description: 'Excellent', sortOrder: 2 },
-  { grade: 'A', minPercent: 70, maxPercent: 79.99, gradePoint: 8, isPassing: true, description: 'Very Good', sortOrder: 3 },
-  { grade: 'B+', minPercent: 60, maxPercent: 69.99, gradePoint: 7, isPassing: true, description: 'Good', sortOrder: 4 },
-  { grade: 'B', minPercent: 50, maxPercent: 59.99, gradePoint: 6, isPassing: true, description: 'Above Average', sortOrder: 5 },
-  { grade: 'C', minPercent: 45, maxPercent: 49.99, gradePoint: 5, isPassing: true, description: 'Average', sortOrder: 6 },
-  { grade: 'P', minPercent: 40, maxPercent: 44.99, gradePoint: 4, isPassing: true, description: 'Pass', sortOrder: 7 },
-  { grade: 'F', minPercent: 0, maxPercent: 39.99, gradePoint: 0, isPassing: false, description: 'Fail', sortOrder: 8 },
+  {
+    grade: 'O',
+    minPercent: 90,
+    maxPercent: 100,
+    gradePoint: 10,
+    isPassing: true,
+    description: 'Outstanding',
+    sortOrder: 1,
+  },
+  {
+    grade: 'A+',
+    minPercent: 80,
+    maxPercent: 89.99,
+    gradePoint: 9,
+    isPassing: true,
+    description: 'Excellent',
+    sortOrder: 2,
+  },
+  {
+    grade: 'A',
+    minPercent: 70,
+    maxPercent: 79.99,
+    gradePoint: 8,
+    isPassing: true,
+    description: 'Very Good',
+    sortOrder: 3,
+  },
+  {
+    grade: 'B+',
+    minPercent: 60,
+    maxPercent: 69.99,
+    gradePoint: 7,
+    isPassing: true,
+    description: 'Good',
+    sortOrder: 4,
+  },
+  {
+    grade: 'B',
+    minPercent: 50,
+    maxPercent: 59.99,
+    gradePoint: 6,
+    isPassing: true,
+    description: 'Above Average',
+    sortOrder: 5,
+  },
+  {
+    grade: 'C',
+    minPercent: 45,
+    maxPercent: 49.99,
+    gradePoint: 5,
+    isPassing: true,
+    description: 'Average',
+    sortOrder: 6,
+  },
+  {
+    grade: 'P',
+    minPercent: 40,
+    maxPercent: 44.99,
+    gradePoint: 4,
+    isPassing: true,
+    description: 'Pass',
+    sortOrder: 7,
+  },
+  {
+    grade: 'F',
+    minPercent: 0,
+    maxPercent: 39.99,
+    gradePoint: 0,
+    isPassing: false,
+    description: 'Fail',
+    sortOrder: 8,
+  },
 ];
 
 export function timesOverlap(startA: string, endA: string, startB: string, endB: string): boolean {
@@ -60,8 +124,9 @@ export function calculateGrade(
   const percentage = Math.round((clampedMarks / safeMax) * 10000) / 100;
 
   const sorted = [...scale].sort((a, b) => b.minPercent - a.minPercent);
-  const matched =
-    sorted.find((band) => percentage >= band.minPercent && percentage <= band.maxPercent + 0.001) ??
+  const matched = sorted.find(
+    (band) => percentage >= band.minPercent && percentage <= band.maxPercent + 0.001,
+  ) ??
     sorted[sorted.length - 1] ?? {
       grade: 'F',
       gradePoint: 0,
@@ -130,9 +195,20 @@ export function parseMarksCsv(csvText: string): {
 
   const headers = lines[0].split(',').map((h) => h.trim().toLowerCase());
   const idIdx = headers.findIndex((h) =>
-    ['email', 'rollnumber', 'roll_number', 'enrollmentnumber', 'enrollment_number', 'studentid', 'student_id', 'student'].includes(h),
+    [
+      'email',
+      'rollnumber',
+      'roll_number',
+      'enrollmentnumber',
+      'enrollment_number',
+      'studentid',
+      'student_id',
+      'student',
+    ].includes(h),
   );
-  const marksIdx = headers.findIndex((h) => ['marks', 'marksobtained', 'marks_obtained', 'score'].includes(h));
+  const marksIdx = headers.findIndex((h) =>
+    ['marks', 'marksobtained', 'marks_obtained', 'score'].includes(h),
+  );
   const absentIdx = headers.findIndex((h) => ['absent', 'isabsent', 'is_absent'].includes(h));
   const remarksIdx = headers.findIndex((h) => ['remarks', 'remark', 'note'].includes(h));
 
@@ -164,7 +240,8 @@ export function parseMarksCsv(csvText: string): {
       continue;
     }
 
-    const isAbsent = ['true', '1', 'yes', 'y', 'ab'].includes(absentRaw) || marksRaw.toUpperCase() === 'AB';
+    const isAbsent =
+      ['true', '1', 'yes', 'y', 'ab'].includes(absentRaw) || marksRaw.toUpperCase() === 'AB';
     const marksObtained = isAbsent ? 0 : Number(marksRaw);
 
     if (!isAbsent && (marksRaw === '' || Number.isNaN(marksObtained) || marksObtained < 0)) {
@@ -569,7 +646,8 @@ export async function bulkUploadMarksCsv(authUser: AuthUser, examId: string, csv
     lookup.set(e.student.id.toLowerCase(), e.student.id);
     lookup.set(e.student.email.toLowerCase(), e.student.id);
     if (e.student.rollNumber) lookup.set(e.student.rollNumber.toLowerCase(), e.student.id);
-    if (e.student.enrollmentNumber) lookup.set(e.student.enrollmentNumber.toLowerCase(), e.student.id);
+    if (e.student.enrollmentNumber)
+      lookup.set(e.student.enrollmentNumber.toLowerCase(), e.student.id);
   }
 
   const scale = await getActiveGradeScale();
@@ -812,7 +890,10 @@ export async function getStudentPublishedResults(authUser: AuthUser, semesterFil
     .sort(([a], [b]) => a - b)
     .map(([semester, semResults]) => {
       // For SGPA, aggregate per-course best/latest exam gradePoint weighted by course credits
-      const courseBest = new Map<string, { credits: number; gradePoint: number; isPassed: boolean }>();
+      const courseBest = new Map<
+        string,
+        { credits: number; gradePoint: number; isPassed: boolean }
+      >();
       for (const r of semResults) {
         const prev = courseBest.get(r.exam.courseId);
         if (!prev || r.exam.type === 'FINAL') {
@@ -851,9 +932,7 @@ export async function getStudentPublishedResults(authUser: AuthUser, semesterFil
           marksObtained: r.marksObtained,
           isAbsent: r.isAbsent,
           percentage:
-            r.exam.maxMarks > 0
-              ? Math.round((r.marksObtained / r.exam.maxMarks) * 10000) / 100
-              : 0,
+            r.exam.maxMarks > 0 ? Math.round((r.marksObtained / r.exam.maxMarks) * 10000) / 100 : 0,
           grade: r.grade,
           gradePoint: r.gradePoint,
           isPassed: r.isPassed,
@@ -898,7 +977,11 @@ export async function generateMarksheetPdf(authUser: AuthUser, semester: number)
   const data = await getStudentPublishedResults(authUser, semester);
   const semData = data.semesters.find((s) => s.semester === semester);
   if (!semData || semData.results.length === 0) {
-    throw new AppError(`No published results found for Semester ${semester}`, 404, 'NO_PUBLISHED_RESULTS');
+    throw new AppError(
+      `No published results found for Semester ${semester}`,
+      404,
+      'NO_PUBLISHED_RESULTS',
+    );
   }
 
   const pdfBuffer = generateSimplePdf({
@@ -907,8 +990,14 @@ export async function generateMarksheetPdf(authUser: AuthUser, semester: number)
     badge: semData.status,
     metadata: [
       { label: 'Student Name', value: user.name },
-      { label: 'Roll / Enroll No', value: user.enrollmentNumber || user.rollNumber || user.id.slice(0, 10) },
-      { label: 'Department', value: user.department ? `${user.department.code} - ${user.department.name}` : 'General' },
+      {
+        label: 'Roll / Enroll No',
+        value: user.enrollmentNumber || user.rollNumber || user.id.slice(0, 10),
+      },
+      {
+        label: 'Department',
+        value: user.department ? `${user.department.code} - ${user.department.name}` : 'General',
+      },
       { label: 'Semester', value: `Semester ${semester}` },
       { label: 'Email', value: user.email },
       { label: 'Issued Date', value: new Date().toISOString().slice(0, 10) },
@@ -968,14 +1057,22 @@ export async function createReEvaluationRequest(authUser: AuthUser, input: Creat
     throw new AppError('Result not found', 404, 'RESULT_NOT_FOUND');
   }
   if (!result.exam.resultsPublished) {
-    throw new AppError('Cannot request re-evaluation before results are published', 400, 'RESULTS_NOT_PUBLISHED');
+    throw new AppError(
+      'Cannot request re-evaluation before results are published',
+      400,
+      'RESULTS_NOT_PUBLISHED',
+    );
   }
 
   const pending = await prisma.reEvaluationRequest.findFirst({
     where: { resultId: input.resultId, studentId: authUser.id, status: ReEvaluationStatus.PENDING },
   });
   if (pending) {
-    throw new AppError('A re-evaluation request is already pending for this exam', 409, 'REEVAL_ALREADY_PENDING');
+    throw new AppError(
+      'A re-evaluation request is already pending for this exam',
+      409,
+      'REEVAL_ALREADY_PENDING',
+    );
   }
 
   const created = await prisma.reEvaluationRequest.create({
@@ -1169,7 +1266,10 @@ export async function dispatchUpcomingExamReminders() {
 
 export function startExamReminderCron() {
   if (examReminderInterval) return;
-  examReminderInterval = setInterval(() => {
-    void dispatchUpcomingExamReminders().catch(() => {});
-  }, 60 * 60 * 1000);
+  examReminderInterval = setInterval(
+    () => {
+      void dispatchUpcomingExamReminders().catch(() => {});
+    },
+    60 * 60 * 1000,
+  );
 }

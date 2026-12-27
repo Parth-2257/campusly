@@ -138,7 +138,10 @@ export async function fetchMyFees() {
 }
 
 export async function initiatePayment(payload: { studentFeeId: string; idempotencyKey?: string }) {
-  const res = await api.post<ApiResponse<InitiatedPaymentOrder>>('/fees/payments/initiate', payload);
+  const res = await api.post<ApiResponse<InitiatedPaymentOrder>>(
+    '/fees/payments/initiate',
+    payload,
+  );
   return res.data.data;
 }
 
@@ -182,7 +185,10 @@ export async function createFeeStructure(payload: {
   return res.data.data;
 }
 
-export async function assignFeeStructure(id: string, payload: { assignAllMatching?: boolean; departmentId?: string | null; semester?: number | null }) {
+export async function assignFeeStructure(
+  id: string,
+  payload: { assignAllMatching?: boolean; departmentId?: string | null; semester?: number | null },
+) {
   const res = await api.post<ApiResponse<{ assignedCount: number; totalMatching: number }>>(
     `/fees/structures/${id}/assign`,
     payload,

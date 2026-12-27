@@ -44,7 +44,9 @@ export function verifySignedIdCardToken(
   token: string,
   secretOverride?: string,
   nowMs: number = Date.now(),
-): { ok: true; payload: IdTokenPayload } | { ok: false; reason: 'MALFORMED' | 'INVALID_SIGNATURE' | 'EXPIRED' } {
+):
+  | { ok: true; payload: IdTokenPayload }
+  | { ok: false; reason: 'MALFORMED' | 'INVALID_SIGNATURE' | 'EXPIRED' } {
   const parts = token.trim().split('.');
   if (parts.length !== 2 || !parts[0] || !parts[1]) {
     return { ok: false, reason: 'MALFORMED' };
@@ -58,13 +60,18 @@ export function verifySignedIdCardToken(
 
   const bufProvided = Buffer.from(providedSig, 'utf8');
   const bufExpected = Buffer.from(expectedSig, 'utf8');
-  if (bufProvided.length !== bufExpected.length || !crypto.timingSafeEqual(bufProvided, bufExpected)) {
+  if (
+    bufProvided.length !== bufExpected.length ||
+    !crypto.timingSafeEqual(bufProvided, bufExpected)
+  ) {
     return { ok: false, reason: 'INVALID_SIGNATURE' };
   }
 
   let payload: IdTokenPayload;
   try {
-    payload = JSON.parse(Buffer.from(encodedPayload, 'base64url').toString('utf8')) as IdTokenPayload;
+    payload = JSON.parse(
+      Buffer.from(encodedPayload, 'base64url').toString('utf8'),
+    ) as IdTokenPayload;
   } catch {
     return { ok: false, reason: 'MALFORMED' };
   }
