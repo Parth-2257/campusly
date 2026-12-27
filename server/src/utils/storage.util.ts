@@ -141,6 +141,22 @@ export const CAMPUS_MAP_IMAGE_POLICY: UploadPolicy = {
   label: 'image (PNG, JPG, WebP, or GIF)',
 };
 
+export const HOSTEL_COMPLAINT_IMAGE_POLICY: UploadPolicy = {
+  folder: 'hostelcomplaints',
+  maxBytes: 5 * 1024 * 1024, // 5 MB
+  allowedMimeTypes: ['image/png', 'image/jpeg', 'image/webp', 'image/gif'],
+  allowedExtensions: ['.png', '.jpg', '.jpeg', '.webp', '.gif'],
+  label: 'image (PNG, JPG, WebP, or GIF)',
+};
+
+export const MESS_ISSUE_IMAGE_POLICY: UploadPolicy = {
+  folder: 'mess',
+  maxBytes: 5 * 1024 * 1024, // 5 MB
+  allowedMimeTypes: ['image/png', 'image/jpeg', 'image/webp', 'image/gif'],
+  allowedExtensions: ['.png', '.jpg', '.jpeg', '.webp', '.gif'],
+  label: 'image (PNG, JPG, WebP, or GIF)',
+};
+
 export const COMPANY_LOGO_POLICY: UploadPolicy = {
   folder: 'companies',
   maxBytes: 3 * 1024 * 1024, // 3 MB
