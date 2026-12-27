@@ -3643,12 +3643,48 @@ async function main() {
 
   // Full weekly mess menu (Tuesday–Sunday alongside Monday)
   const extraMenus: Array<[DayOfWeek, string, string, string, string]> = [
-    [DayOfWeek.TUESDAY, 'Idli Sambar, Chutney', 'Dal Makhani, Jeera Rice, Roti', 'Poha & Tea', 'Veg Pulao, Raita, Paneer Curry'],
-    [DayOfWeek.WEDNESDAY, 'Poha, Banana, Milk', 'Chole Bhature, Salad', 'Veg Cutlet', 'Egg/Paneer Curry, Rice, Roti'],
-    [DayOfWeek.THURSDAY, 'Upma, Boiled Egg/Sprouts', 'Kadhi Pakora, Rice, Roti', 'Bhel Puri', 'Mix Veg, Dal Fry, Chapati'],
-    [DayOfWeek.FRIDAY, 'Dosa, Sambar, Chutney', 'Veg Biryani, Raita', 'Bread Pakora', 'Malai Kofta, Naan, Rice'],
-    [DayOfWeek.SATURDAY, 'Pav Bhaji, Tea', 'Aloo Gobhi, Dal, Rice', 'Cookies & Chai', 'Chilli Paneer, Fried Rice'],
-    [DayOfWeek.SUNDAY, 'Chole Kulche, Lassi', 'Special Thali & Sweet', 'Maggi & Coffee', 'Dal Khichdi, Papad, Salad'],
+    [
+      DayOfWeek.TUESDAY,
+      'Idli Sambar, Chutney',
+      'Dal Makhani, Jeera Rice, Roti',
+      'Poha & Tea',
+      'Veg Pulao, Raita, Paneer Curry',
+    ],
+    [
+      DayOfWeek.WEDNESDAY,
+      'Poha, Banana, Milk',
+      'Chole Bhature, Salad',
+      'Veg Cutlet',
+      'Egg/Paneer Curry, Rice, Roti',
+    ],
+    [
+      DayOfWeek.THURSDAY,
+      'Upma, Boiled Egg/Sprouts',
+      'Kadhi Pakora, Rice, Roti',
+      'Bhel Puri',
+      'Mix Veg, Dal Fry, Chapati',
+    ],
+    [
+      DayOfWeek.FRIDAY,
+      'Dosa, Sambar, Chutney',
+      'Veg Biryani, Raita',
+      'Bread Pakora',
+      'Malai Kofta, Naan, Rice',
+    ],
+    [
+      DayOfWeek.SATURDAY,
+      'Pav Bhaji, Tea',
+      'Aloo Gobhi, Dal, Rice',
+      'Cookies & Chai',
+      'Chilli Paneer, Fried Rice',
+    ],
+    [
+      DayOfWeek.SUNDAY,
+      'Chole Kulche, Lassi',
+      'Special Thali & Sweet',
+      'Maggi & Coffee',
+      'Dal Khichdi, Papad, Salad',
+    ],
   ];
   for (const [dayOfWeek, breakfast, lunch, snacks, dinner] of extraMenus) {
     await prisma.hostelMessMenu.upsert({
@@ -3666,7 +3702,9 @@ async function main() {
     });
   }
 
-  const tomorrowDate = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), new Date().getUTCDate() + 1));
+  const tomorrowDate = new Date(
+    Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), new Date().getUTCDate() + 1),
+  );
   await prisma.hostelMealSkip.upsert({
     where: {
       studentId_mealDate_mealType: {
@@ -3685,7 +3723,9 @@ async function main() {
     },
   });
 
-  const todayDate = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), new Date().getUTCDate()));
+  const todayDate = new Date(
+    Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), new Date().getUTCDate()),
+  );
   await prisma.hostelMealRating.upsert({
     where: {
       studentId_mealDate_mealType: {

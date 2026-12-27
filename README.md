@@ -104,41 +104,41 @@ All seeded demo accounts use the password **`Campusly@123`** (configurable via `
 
 ## Modules & Ownership
 
-| Module              | Phase   | Backend Path                       | Frontend Path                       | Owner / Team           |
-| ------------------- | ------- | ---------------------------------- | ----------------------------------- | ---------------------- |
-| `timetable`         | Phase 1 | `server/src/modules/timetable`     | `client/src/features/timetable`     | Core Academics         |
-| `attendance`        | Phase 1 | `server/src/modules/attendance`    | `client/src/features/attendance`    | Core Academics         |
-| `users` / `profile` | Phase 1 | `server/src/modules/users`         | `client/src/features/profile`       | Profile & Admin        |
-| `admin`             | Phase 1 | `server/src/modules/admin`         | `client/src/features/admin`         | Profile & Admin        |
-| `assignments`       | Phase 2 | `server/src/modules/assignments`   | `client/src/features/assignments`   | Academics Core         |
-| `notes`             | Phase 2 | `server/src/modules/notes`         | `client/src/features/notes`         | Academics Core         |
-| `doubts`            | Phase 2 | `server/src/modules/doubts`        | `client/src/features/doubts`        | Academics Core         |
-| `clubs`             | Phase 2 | `server/src/modules/clubs`         | `client/src/features/clubs`         | Campus Life            |
-| `events`            | Phase 2 | `server/src/modules/events`        | `client/src/features/events`        | Campus Life            |
-| `lostfound`         | Phase 2 | `server/src/modules/lostfound`     | `client/src/features/lostfound`     | Campus Life            |
-| `canteen`           | Phase 2 | `server/src/modules/canteen`       | `client/src/features/canteen`       | Campus Life            |
-| `chat`              | Phase 2 | `server/src/modules/chat`          | `client/src/features/chat`          | Chat & Notifications   |
-| `notifications`     | Phase 2 | `server/src/modules/notifications` | `client/src/features/notifications` | Chat & Notifications   |
-| `library`           | Phase 3 | `server/src/modules/library`       | `client/src/features/library`       | Library & Hostel       |
-| `hostel`            | Phase 3 | `server/src/modules/hostel`        | `client/src/features/hostel`        | Library & Hostel       |
-| `outpass`           | Phase 3 | `server/src/modules/outpass`       | `client/src/features/outpass`       | Hostel Management      |
-| `hostelcomplaints`  | Phase 3 | `server/src/modules/hostelcomplaints` | `client/src/features/hostelcomplaints` | Hostel Management   |
-| `mess`              | Phase 3 | `server/src/modules/mess`          | `client/src/features/mess`          | Hostel Management      |
-| `placements`        | Phase 3 | `server/src/modules/placements`    | `client/src/features/placements`    | Placements             |
-| `resumes`           | Phase 3 | `server/src/modules/resumes`       | `client/src/features/resumes`       | Resume                 |
-| `interviews`        | Phase 3 | `server/src/modules/interviews`    | `client/src/features/interviews`    | Rach                   |
-| `alumni`            | Phase 3 | `server/src/modules/alumni`        | `client/src/features/alumni`        | Rach                   |
-| `marketplace`       | Phase 3 | `server/src/modules/marketplace`   | `client/src/features/marketplace`   | Aditya                 |
-| `carpool`           | Phase 3 | `server/src/modules/carpool`       | `client/src/features/carpool`       | Aditya                 |
-| `feedback`          | Phase 3 | `server/src/modules/feedback`      | `client/src/features/feedback`      | Feedback/Wellbeing/Map |
-| `counselling`       | Phase 3 | `server/src/modules/counselling`   | `client/src/features/counselling`   | Feedback/Wellbeing/Map |
-| `campusmap`         | Phase 3 | `server/src/modules/campusmap`     | `client/src/features/campusmap`     | Feedback/Wellbeing/Map |
-| `exams`             | Phase 4 | `server/src/modules/exams`         | `client/src/features/exams`         | Exams/Fees/ID          |
-| `fees`              | Phase 4 | `server/src/modules/fees`          | `client/src/features/fees`          | Exams/Fees/ID          |
-| `idcard`            | Phase 4 | `server/src/modules/idcard`        | `client/src/features/idcard`        | Exams/Fees/ID          |
-| `chatbot`           | Phase 4 | `server/src/modules/chatbot`       | `client/src/features/chatbot`       | AI/Analytics/i18n      |
-| `analytics`         | Phase 4 | `server/src/modules/analytics`     | `client/src/features/analytics`     | AI/Analytics/i18n      |
-| `dashboard`         | Phase 4 | `server/src/modules/dashboard`     | `client/src/features/dashboard`     | AI/Analytics/i18n      |
+| Module              | Phase   | Backend Path                          | Frontend Path                          | Owner / Team           |
+| ------------------- | ------- | ------------------------------------- | -------------------------------------- | ---------------------- |
+| `timetable`         | Phase 1 | `server/src/modules/timetable`        | `client/src/features/timetable`        | Core Academics         |
+| `attendance`        | Phase 1 | `server/src/modules/attendance`       | `client/src/features/attendance`       | Core Academics         |
+| `users` / `profile` | Phase 1 | `server/src/modules/users`            | `client/src/features/profile`          | Profile & Admin        |
+| `admin`             | Phase 1 | `server/src/modules/admin`            | `client/src/features/admin`            | Profile & Admin        |
+| `assignments`       | Phase 2 | `server/src/modules/assignments`      | `client/src/features/assignments`      | Academics Core         |
+| `notes`             | Phase 2 | `server/src/modules/notes`            | `client/src/features/notes`            | Academics Core         |
+| `doubts`            | Phase 2 | `server/src/modules/doubts`           | `client/src/features/doubts`           | Academics Core         |
+| `clubs`             | Phase 2 | `server/src/modules/clubs`            | `client/src/features/clubs`            | Campus Life            |
+| `events`            | Phase 2 | `server/src/modules/events`           | `client/src/features/events`           | Campus Life            |
+| `lostfound`         | Phase 2 | `server/src/modules/lostfound`        | `client/src/features/lostfound`        | Campus Life            |
+| `canteen`           | Phase 2 | `server/src/modules/canteen`          | `client/src/features/canteen`          | Campus Life            |
+| `chat`              | Phase 2 | `server/src/modules/chat`             | `client/src/features/chat`             | Chat & Notifications   |
+| `notifications`     | Phase 2 | `server/src/modules/notifications`    | `client/src/features/notifications`    | Chat & Notifications   |
+| `library`           | Phase 3 | `server/src/modules/library`          | `client/src/features/library`          | Library & Hostel       |
+| `hostel`            | Phase 3 | `server/src/modules/hostel`           | `client/src/features/hostel`           | Library & Hostel       |
+| `outpass`           | Phase 3 | `server/src/modules/outpass`          | `client/src/features/outpass`          | Hostel Management      |
+| `hostelcomplaints`  | Phase 3 | `server/src/modules/hostelcomplaints` | `client/src/features/hostelcomplaints` | Hostel Management      |
+| `mess`              | Phase 3 | `server/src/modules/mess`             | `client/src/features/mess`             | Hostel Management      |
+| `placements`        | Phase 3 | `server/src/modules/placements`       | `client/src/features/placements`       | Placements             |
+| `resumes`           | Phase 3 | `server/src/modules/resumes`          | `client/src/features/resumes`          | Resume                 |
+| `interviews`        | Phase 3 | `server/src/modules/interviews`       | `client/src/features/interviews`       | Rach                   |
+| `alumni`            | Phase 3 | `server/src/modules/alumni`           | `client/src/features/alumni`           | Rach                   |
+| `marketplace`       | Phase 3 | `server/src/modules/marketplace`      | `client/src/features/marketplace`      | Aditya                 |
+| `carpool`           | Phase 3 | `server/src/modules/carpool`          | `client/src/features/carpool`          | Aditya                 |
+| `feedback`          | Phase 3 | `server/src/modules/feedback`         | `client/src/features/feedback`         | Feedback/Wellbeing/Map |
+| `counselling`       | Phase 3 | `server/src/modules/counselling`      | `client/src/features/counselling`      | Feedback/Wellbeing/Map |
+| `campusmap`         | Phase 3 | `server/src/modules/campusmap`        | `client/src/features/campusmap`        | Feedback/Wellbeing/Map |
+| `exams`             | Phase 4 | `server/src/modules/exams`            | `client/src/features/exams`            | Exams/Fees/ID          |
+| `fees`              | Phase 4 | `server/src/modules/fees`             | `client/src/features/fees`             | Exams/Fees/ID          |
+| `idcard`            | Phase 4 | `server/src/modules/idcard`           | `client/src/features/idcard`           | Exams/Fees/ID          |
+| `chatbot`           | Phase 4 | `server/src/modules/chatbot`          | `client/src/features/chatbot`          | AI/Analytics/i18n      |
+| `analytics`         | Phase 4 | `server/src/modules/analytics`        | `client/src/features/analytics`        | AI/Analytics/i18n      |
+| `dashboard`         | Phase 4 | `server/src/modules/dashboard`        | `client/src/features/dashboard`        | AI/Analytics/i18n      |
 
 > **Note:** Standalone `auth` and `notices` modules listed in early planning docs are not yet merged on `main`; session login is handled via `/api/v1/auth/login` (aliased to `/api/v1/users/session`) and campus announcements appear via Clubs/Hostel announcements.
 
