@@ -47,6 +47,10 @@ import LostFoundPage from './features/lostfound/LostFoundPage';
 import CanteenPage from './features/canteen/CanteenPage';
 import LibraryPage from './features/library/LibraryPage';
 import HostelPage from './features/hostel/HostelPage';
+import OutpassPage from './features/outpass/OutpassPage';
+import ParentConfirmPage from './features/outpass/ParentConfirmPage';
+import HostelComplaintsPage from './features/hostelcomplaints/HostelComplaintsPage';
+import MessPage from './features/mess/MessPage';
 import PlacementsPage from './features/placements/PlacementsPage';
 import ResumesPage from './features/resumes/ResumesPage';
 import InterviewsPage from './features/interviews/InterviewsPage';
@@ -481,6 +485,7 @@ export default function App() {
   return (
     <Routes>
       <Route path="/id-verify" element={<IdVerifyPage />} />
+      <Route path="/outpass/parent-confirm" element={<ParentConfirmPage />} />
       <Route element={<DashboardLayout />}>
         <Route path="/" element={<DashboardHomePage />} />
         <Route path="/overview-directory" element={<OverviewPage />} />
@@ -500,6 +505,9 @@ export default function App() {
         <Route path="/canteen" element={<CanteenPage />} />
         <Route path="/library" element={<LibraryPage />} />
         <Route path="/hostel" element={<HostelPage />} />
+        <Route path="/outpass" element={<OutpassPage />} />
+        <Route path="/hostelcomplaints" element={<HostelComplaintsPage />} />
+        <Route path="/mess" element={<MessPage />} />
         <Route path="/placements" element={<PlacementsPage />} />
         <Route path="/resumes" element={<ResumesPage />} />
         <Route path="/interviews" element={<InterviewsPage />} />

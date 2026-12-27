@@ -12,7 +12,8 @@ export type UserRole =
   | 'WARDEN'
   | 'PLACEMENT_OFFICER'
   | 'ALUMNI'
-  | 'COUNSELLOR';
+  | 'COUNSELLOR'
+  | 'SECURITY';
 
 export interface CurrentUser {
   id: string;
