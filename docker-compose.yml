@@ -8,7 +8,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me_local_dev}
       POSTGRES_DB: ${POSTGRES_DB:-campusly_db}
     ports:
-      - '5432:5432'
+      - '${POSTGRES_PORT:-5432}:5432'
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -22,7 +22,7 @@ services:
     container_name: campusly-redis
     restart: unless-stopped
     ports:
-      - '6379:6379'
+      - '${REDIS_PORT:-6379}:6379'
     volumes:
       - redis_data:/data
     healthcheck:
@@ -43,7 +43,7 @@ services:
       redis:
         condition: service_healthy
     environment:
-      NODE_ENV: ${NODE_ENV:-development}
+      NODE_ENV: production
       PORT: ${PORT:-4000}
       CLIENT_URL: ${CLIENT_URL:-http://localhost:5173}
       DATABASE_URL: postgresql://${POSTGRES_USER:-campusly}:${POSTGRES_PASSWORD:-change_me_local_dev}@postgres:5432/${POSTGRES_DB:-campusly_db}?schema=public
@@ -52,6 +52,10 @@ services:
       JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-replace_with_32_plus_char_refresh_secret}
       JWT_ACCESS_EXPIRES_IN: ${JWT_ACCESS_EXPIRES_IN:-15m}
       JWT_REFRESH_EXPIRES_IN: ${JWT_REFRESH_EXPIRES_IN:-7d}
+      ID_CARD_TOKEN_SECRET: ${ID_CARD_TOKEN_SECRET:-replace_with_32_plus_char_id_card_secret}
+      FEE_MOCK_PAYMENT_SECRET: ${FEE_MOCK_PAYMENT_SECRET:-replace_with_dev_mock_payment_secret}
+      RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID:-}
+      RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET:-}
       SMTP_HOST: ${SMTP_HOST:-}
       SMTP_PORT: ${SMTP_PORT:-587}
       SMTP_USER: ${SMTP_USER:-}
@@ -60,27 +64,48 @@ services:
       CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME:-}
       CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY:-}
       CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET:-}
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      VAPID_SUBJECT: ${VAPID_SUBJECT:-mailto:admin@campusly.local}
+      LLM_PROVIDER: ${LLM_PROVIDER:-mock}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      CAMPUS_MAP_DEFAULT_LAT: ${CAMPUS_MAP_DEFAULT_LAT:-28.545}
+      CAMPUS_MAP_DEFAULT_LNG: ${CAMPUS_MAP_DEFAULT_LNG:-77.1926}
     ports:
       - '${PORT:-4000}:4000'
     volumes:
-      - ./server/src:/app/server/src
+      - uploads_data:/app/server/uploads
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -qO- http://127.0.0.1:4000/health >/dev/null || exit 1']
+      interval: 15s
+      timeout: 5s
+      start_period: 25s
+      retries: 5
 
   client:
     build:
       context: .
       dockerfile: client/Dockerfile
+      args:
+        VITE_API_URL: ${DOCKER_VITE_API_URL:-/api/v1}
+        VITE_SOCKET_URL: ${DOCKER_VITE_SOCKET_URL:-}
     container_name: campusly-client
     restart: unless-stopped
     depends_on:
-      - server
-    environment:
-      VITE_API_URL: ${VITE_API_URL:-http://localhost:4000/api/v1}
-      VITE_SOCKET_URL: ${VITE_SOCKET_URL:-http://localhost:4000}
+      server:
+        condition: service_healthy
     ports:
-      - '5173:5173'
-    volumes:
-      - ./client/src:/app/client/src
+      - '5173:80'
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -qO- http://127.0.0.1:80/ >/dev/null || exit 1']
+      interval: 15s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
 
 volumes:
   postgres_data:
   redis_data:
+  uploads_data:

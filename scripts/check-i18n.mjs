@@ -20,8 +20,14 @@ function flattenKeys(obj, prefix = '') {
   return keys;
 }
 
-const enFiles = fs.readdirSync(enDir).filter((f) => f.endsWith('.json')).sort();
-const hiFiles = fs.readdirSync(hiDir).filter((f) => f.endsWith('.json')).sort();
+const enFiles = fs
+  .readdirSync(enDir)
+  .filter((f) => f.endsWith('.json'))
+  .sort();
+const hiFiles = fs
+  .readdirSync(hiDir)
+  .filter((f) => f.endsWith('.json'))
+  .sort();
 
 let failed = false;
 

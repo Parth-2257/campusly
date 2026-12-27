@@ -27,14 +27,5 @@ jobs:
       - name: Generate Prisma Client
         run: npm run prisma:generate --workspace=server
 
-      - name: Check formatting
-        run: npm run format:check
-
-      - name: Run ESLint
-        run: npm run lint
-
-      - name: Typecheck workspaces
-        run: npm run typecheck
-
-      - name: Build workspaces
-        run: npm run build
+      - name: Run full check (format, i18n, lint, typecheck, test, build)
+        run: npm run check
