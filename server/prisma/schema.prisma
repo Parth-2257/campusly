@@ -155,6 +155,8 @@ model User {
   designation       String?
   employeeId        String?             @unique
   bloodGroup        String?
+  preferredLanguage String              @default("en")
+  dashboardWidgets  Json?
   tokenVersion      Int                 @default(0)
   lastLogoutAllAt   DateTime?
   isActive          Boolean             @default(true)
@@ -274,6 +276,8 @@ model User {
   digitalIdCards           DigitalIdCard[]         @relation("DigitalIdUser")
   issuedDigitalIdCards     DigitalIdCard[]         @relation("DigitalIdIssuer")
   revokedDigitalIdCards    DigitalIdCard[]         @relation("DigitalIdRevoker")
+  chatbotConversations     ChatbotConversation[]   @relation("ChatbotUser")
+  chatbotFaqsUpdated       ChatbotFaq[]            @relation("ChatbotFaqUpdater")
 
   @@index([departmentId, semester, section])
 }
@@ -2484,4 +2488,65 @@ model DigitalIdCard {
 
   @@index([userId, status])
   @@index([status, validUntil])
+}
+
+// =============================================================================
+// AI Chatbot & FAQ Knowledge Base Module
+// =============================================================================
+
+enum ChatbotFeedback {
+  UP
+  DOWN
+}
+
+enum ChatbotMessageRole {
+  USER
+  ASSISTANT
+  SYSTEM
+}
+
+model ChatbotConversation {
+  id        String           @id @default(cuid())
+  userId    String
+  title     String           @default("New Chat")
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+  user      User             @relation("ChatbotUser", fields: [userId], references: [id], onDelete: Cascade)
+  messages  ChatbotMessage[]
+
+  @@index([userId, updatedAt])
+}
+
+model ChatbotMessage {
+  id             String              @id @default(cuid())
+  conversationId String
+  role           ChatbotMessageRole
+  content        String
+  language       String              @default("en")
+  sources        Json?
+  provider       String?
+  isMock         Boolean             @default(false)
+  feedback       ChatbotFeedback?
+  createdAt      DateTime            @default(now())
+  conversation   ChatbotConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, createdAt])
+}
+
+model ChatbotFaq {
+  id          String   @id @default(cuid())
+  category    String
+  question    String
+  answer      String
+  questionHi  String?
+  answerHi    String?
+  keywords    String[] @default([])
+  isActive    Boolean  @default(true)
+  updatedById String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  updatedBy   User?    @relation("ChatbotFaqUpdater", fields: [updatedById], references: [id], onDelete: SetNull)
+
+  @@index([category, isActive])
+  @@index([isActive])
 }

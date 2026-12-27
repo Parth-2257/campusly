@@ -26,6 +26,9 @@ import campusmapRouter from './campusmap/campusmap.routes.js';
 import examsRouter from './exams/exams.routes.js';
 import feesRouter from './fees/fees.routes.js';
 import idcardRouter from './idcard/idcard.routes.js';
+import chatbotRouter from './chatbot/chatbot.routes.js';
+import analyticsRouter from './analytics/analytics.routes.js';
+import dashboardRouter from './dashboard/dashboard.routes.js';
 
 const router = Router();
 
@@ -56,5 +59,8 @@ router.use('/campusmap', campusmapRouter);
 router.use('/exams', examsRouter);
 router.use('/fees', feesRouter);
 router.use('/idcard', idcardRouter);
+router.use('/chatbot', chatbotRouter);
+router.use('/analytics', analyticsRouter);
+router.use('/dashboard', dashboardRouter);
 
 export default router;
