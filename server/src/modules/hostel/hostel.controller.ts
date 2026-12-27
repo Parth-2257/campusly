@@ -1,5 +1,5 @@
 import type { NextFunction, Request, Response } from 'express';
-import { Role } from '@prisma/client';
+import { HostelRoomStatus, Role, RoomApplicationStatus } from '@prisma/client';
 import { sendSuccess } from '../../utils/apiResponse.js';
 import * as hostelService from './hostel.service.js';
 
@@ -16,7 +16,40 @@ export async function createHostel(req: Request, res: Response, next: NextFuncti
     sendSuccess(res, {
       statusCode: 201,
       message: 'Hostel created',
-      data: await hostelService.createHostel(req.body),
+      data: await hostelService.createHostel(req.user!, req.body),
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function updateHostel(req: Request, res: Response, next: NextFunction) {
+  try {
+    sendSuccess(res, {
+      message: 'Hostel updated',
+      data: await hostelService.updateHostel(req.user!, req.params.id as string, req.body),
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function createBlock(req: Request, res: Response, next: NextFunction) {
+  try {
+    sendSuccess(res, {
+      statusCode: 201,
+      message: 'Block created',
+      data: await hostelService.createBlock(req.user!, req.body),
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function listBlocks(req: Request, res: Response, next: NextFunction) {
+  try {
+    sendSuccess(res, {
+      data: await hostelService.listBlocks(req.query.hostelId as string | undefined),
     });
   } catch (err) {
     next(err);
@@ -28,7 +61,17 @@ export async function createFloor(req: Request, res: Response, next: NextFunctio
     sendSuccess(res, {
       statusCode: 201,
       message: 'Floor created',
-      data: await hostelService.createFloor(req.body),
+      data: await hostelService.createFloor(req.user!, req.body),
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function listFloors(req: Request, res: Response, next: NextFunction) {
+  try {
+    sendSuccess(res, {
+      data: await hostelService.listFloors(req.query.hostelId as string | undefined),
     });
   } catch (err) {
     next(err);
@@ -40,7 +83,30 @@ export async function createRoom(req: Request, res: Response, next: NextFunction
     sendSuccess(res, {
       statusCode: 201,
       message: 'Room created',
-      data: await hostelService.createRoom(req.body),
+      data: await hostelService.createRoom(req.user!, req.body),
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function updateRoom(req: Request, res: Response, next: NextFunction) {
+  try {
+    sendSuccess(res, {
+      message: 'Room updated',
+      data: await hostelService.updateRoom(req.user!, req.params.id as string, req.body),
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function createBed(req: Request, res: Response, next: NextFunction) {
+  try {
+    sendSuccess(res, {
+      statusCode: 201,
+      message: 'Bed added',
+      data: await hostelService.createBed(req.user!, req.body),
     });
   } catch (err) {
     next(err);
@@ -50,7 +116,24 @@ export async function createRoom(req: Request, res: Response, next: NextFunction
 export async function listRooms(req: Request, res: Response, next: NextFunction) {
   try {
     sendSuccess(res, {
-      data: await hostelService.listRooms(req.query.hostelId as string | undefined),
+      data: await hostelService.listRooms({
+        hostelId: req.query.hostelId as string | undefined,
+        blockId: req.query.blockId as string | undefined,
+        status: req.query.status as HostelRoomStatus | undefined,
+      }),
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function listStudents(req: Request, res: Response, next: NextFunction) {
+  try {
+    sendSuccess(res, {
+      data: await hostelService.listStudentsForAllocation(
+        req.user!,
+        req.query.search as string | undefined,
+      ),
     });
   } catch (err) {
     next(err);
@@ -62,7 +145,7 @@ export async function allocateStudent(req: Request, res: Response, next: NextFun
     sendSuccess(res, {
       statusCode: 201,
       message: 'Student allocated',
-      data: await hostelService.allocateStudent(req.body),
+      data: await hostelService.allocateStudent(req.body, req.user!),
     });
   } catch (err) {
     next(err);
@@ -73,8 +156,35 @@ export async function vacateStudent(req: Request, res: Response, next: NextFunct
   try {
     sendSuccess(res, {
       message: 'Room vacated',
-      data: await hostelService.vacateStudent(req.params.id as string),
+      data: await hostelService.vacateStudent(req.params.id as string, req.body, req.user!),
     });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function listAllocations(req: Request, res: Response, next: NextFunction) {
+  try {
+    sendSuccess(res, {
+      data: await hostelService.listActiveAllocations(
+        req.user!,
+        req.query.hostelId as string | undefined,
+      ),
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function exportResidentsCsv(req: Request, res: Response, next: NextFunction) {
+  try {
+    const result = await hostelService.exportResidentsCsv(
+      req.user!,
+      req.query.hostelId as string | undefined,
+    );
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="${result.filename}"`);
+    res.send(result.csv);
   } catch (err) {
     next(err);
   }
@@ -83,6 +193,42 @@ export async function vacateStudent(req: Request, res: Response, next: NextFunct
 export async function getMyHostel(req: Request, res: Response, next: NextFunction) {
   try {
     sendSuccess(res, { data: await hostelService.getMyHostel(req.user!.id) });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function createApplication(req: Request, res: Response, next: NextFunction) {
+  try {
+    sendSuccess(res, {
+      statusCode: 201,
+      message: 'Hostel application submitted',
+      data: await hostelService.createApplication(req.user!.id, req.body),
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function listApplications(req: Request, res: Response, next: NextFunction) {
+  try {
+    sendSuccess(res, {
+      data: await hostelService.listApplications(req.user!, {
+        hostelId: req.query.hostelId as string | undefined,
+        status: req.query.status as RoomApplicationStatus | undefined,
+      }),
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function reviewApplication(req: Request, res: Response, next: NextFunction) {
+  try {
+    sendSuccess(res, {
+      message: 'Application reviewed',
+      data: await hostelService.reviewApplication(req.user!, req.params.id as string, req.body),
+    });
   } catch (err) {
     next(err);
   }
@@ -100,6 +246,14 @@ export async function requestRoomChange(req: Request, res: Response, next: NextF
   }
 }
 
+export async function listRoomChanges(req: Request, res: Response, next: NextFunction) {
+  try {
+    sendSuccess(res, { data: await hostelService.listRoomChangeRequests(req.user!) });
+  } catch (err) {
+    next(err);
+  }
+}
+
 export async function reviewRoomChange(req: Request, res: Response, next: NextFunction) {
   try {
     sendSuccess(res, {
@@ -109,6 +263,7 @@ export async function reviewRoomChange(req: Request, res: Response, next: NextFu
         req.user!.id,
         req.body.status,
         req.body.reviewReason,
+        req.user!,
       ),
     });
   } catch (err) {
@@ -268,16 +423,16 @@ export async function createAnnouncement(req: Request, res: Response, next: Next
     sendSuccess(res, {
       statusCode: 201,
       message: 'Announcement posted',
-      data: await hostelService.createAnnouncement(req.user!.id, req.body),
+      data: await hostelService.createAnnouncement(req.user!.id, req.body, req.user!),
     });
   } catch (err) {
     next(err);
   }
 }
 
-export async function getDashboard(_req: Request, res: Response, next: NextFunction) {
+export async function getDashboard(req: Request, res: Response, next: NextFunction) {
   try {
-    sendSuccess(res, { data: await hostelService.getWardenDashboard() });
+    sendSuccess(res, { data: await hostelService.getWardenDashboard(req.user!) });
   } catch (err) {
     next(err);
   }

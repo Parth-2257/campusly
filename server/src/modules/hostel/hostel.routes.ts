@@ -5,8 +5,12 @@ import { validate } from '../../middleware/validate.middleware.js';
 import * as controller from './hostel.controller.js';
 import {
   allocateRoomSchema,
+  applicationFilterQuerySchema,
   complaintCommentSchema,
   createAnnouncementSchema,
+  createApplicationSchema,
+  createBedSchema,
+  createBlockSchema,
   createComplaintSchema,
   createFloorSchema,
   createHostelSchema,
@@ -16,10 +20,14 @@ import {
   hostelFilterQuerySchema,
   idParamsSchema,
   rateComplaintSchema,
+  reviewApplicationSchema,
   reviewDecisionSchema,
   roomChangeRequestSchema,
   updateComplaintStatusSchema,
+  updateHostelSchema,
+  updateRoomSchema,
   upsertMessMenuSchema,
+  vacateRoomSchema,
 } from './hostel.validation.js';
 
 const router = Router();
@@ -30,7 +38,7 @@ router.use(authenticate);
  * /hostel/hostels:
  *   get:
  *     tags: [Hostel]
- *     summary: List hostels
+ *     summary: List hostels with blocks and occupancy counts
  *     responses:
  *       200:
  *         description: List of hostels
@@ -42,12 +50,29 @@ router.post(
   validate({ body: createHostelSchema }),
   controller.createHostel,
 );
+router.patch(
+  '/hostels/:id',
+  requireRole(Role.WARDEN, Role.ADMIN),
+  validate({ params: idParamsSchema, body: updateHostelSchema }),
+  controller.updateHostel,
+);
+
+router.get('/blocks', validate({ query: hostelFilterQuerySchema }), controller.listBlocks);
+router.post(
+  '/blocks',
+  requireRole(Role.WARDEN, Role.ADMIN),
+  validate({ body: createBlockSchema }),
+  controller.createBlock,
+);
+
+router.get('/floors', validate({ query: hostelFilterQuerySchema }), controller.listFloors);
 router.post(
   '/floors',
   requireRole(Role.WARDEN, Role.ADMIN),
   validate({ body: createFloorSchema }),
   controller.createFloor,
 );
+
 router.get('/rooms', validate({ query: hostelFilterQuerySchema }), controller.listRooms);
 router.post(
   '/rooms',
@@ -55,7 +80,26 @@ router.post(
   validate({ body: createRoomSchema }),
   controller.createRoom,
 );
+router.patch(
+  '/rooms/:id',
+  requireRole(Role.WARDEN, Role.ADMIN),
+  validate({ params: idParamsSchema, body: updateRoomSchema }),
+  controller.updateRoom,
+);
+router.post(
+  '/beds',
+  requireRole(Role.WARDEN, Role.ADMIN),
+  validate({ body: createBedSchema }),
+  controller.createBed,
+);
 
+router.get('/students', requireRole(Role.WARDEN, Role.ADMIN), controller.listStudents);
+router.get(
+  '/allocations',
+  requireRole(Role.WARDEN, Role.ADMIN),
+  validate({ query: hostelFilterQuerySchema }),
+  controller.listAllocations,
+);
 router.post(
   '/allocations',
   requireRole(Role.WARDEN, Role.ADMIN),
@@ -65,11 +109,46 @@ router.post(
 router.post(
   '/allocations/:id/vacate',
   requireRole(Role.WARDEN, Role.ADMIN),
-  validate({ params: idParamsSchema }),
+  validate({ params: idParamsSchema, body: vacateRoomSchema }),
   controller.vacateStudent,
 );
+router.get(
+  '/residents/export',
+  requireRole(Role.WARDEN, Role.ADMIN),
+  validate({ query: hostelFilterQuerySchema }),
+  controller.exportResidentsCsv,
+);
 
+/**
+ * @openapi
+ * /hostel/my-hostel:
+ *   get:
+ *     tags: [Hostel]
+ *     summary: Get current student's room, roommates (privacy-filtered), warden contact, rules, and notices
+ *     responses:
+ *       200:
+ *         description: Student hostel summary
+ */
 router.get('/my-hostel', controller.getMyHostel);
+
+router.get(
+  '/applications',
+  validate({ query: applicationFilterQuerySchema }),
+  controller.listApplications,
+);
+router.post(
+  '/applications',
+  validate({ body: createApplicationSchema }),
+  controller.createApplication,
+);
+router.patch(
+  '/applications/:id',
+  requireRole(Role.WARDEN, Role.ADMIN),
+  validate({ params: idParamsSchema, body: reviewApplicationSchema }),
+  controller.reviewApplication,
+);
+
+router.get('/room-changes', controller.listRoomChanges);
 router.post(
   '/room-changes',
   validate({ body: roomChangeRequestSchema }),
@@ -141,6 +220,17 @@ router.post(
   validate({ body: createAnnouncementSchema }),
   controller.createAnnouncement,
 );
+
+/**
+ * @openapi
+ * /hostel/dashboard:
+ *   get:
+ *     tags: [Hostel]
+ *     summary: Warden dashboard with occupancy by hostel and block
+ *     responses:
+ *       200:
+ *         description: Dashboard summary
+ */
 router.get('/dashboard', requireRole(Role.WARDEN, Role.ADMIN), controller.getDashboard);
 
 export default router;
