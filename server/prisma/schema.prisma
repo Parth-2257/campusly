@@ -134,6 +134,7 @@ model Department {
   timetableEntries TimetableEntry[]
   notes            Note[]
   alumniProfiles   AlumniProfile[]  @relation("AlumniDepartment")
+  feeStructures    FeeStructure[]
 }
 
 model User {
@@ -153,6 +154,7 @@ model User {
   avatarUrl         String?
   designation       String?
   employeeId        String?             @unique
+  bloodGroup        String?
   tokenVersion      Int                 @default(0)
   lastLogoutAllAt   DateTime?
   isActive          Boolean             @default(true)
@@ -260,6 +262,18 @@ model User {
   counsellingResources     CounsellingResource[]   @relation("CounsellingResourceAuthor")
   wellbeingCheckIns        WellbeingCheckIn[]      @relation("WellbeingStudent")
   campusPlacesCreated      CampusPlace[]           @relation("CampusPlaceCreator")
+  createdExams             Exam[]                  @relation("ExamCreator")
+  examResults              ExamResult[]            @relation("ExamResultStudent")
+  enteredExamResults       ExamResult[]            @relation("ExamResultGrader")
+  reEvalRequests           ReEvaluationRequest[]   @relation("ReEvalStudent")
+  reviewedReEvals          ReEvaluationRequest[]   @relation("ReEvalReviewer")
+  createdFeeStructures     FeeStructure[]          @relation("FeeStructureCreator")
+  studentFees              StudentFee[]            @relation("StudentFeeStudent")
+  feePayments              FeePayment[]            @relation("FeePaymentStudent")
+  recordedFeePayments      FeePayment[]            @relation("FeePaymentRecorder")
+  digitalIdCards           DigitalIdCard[]         @relation("DigitalIdUser")
+  issuedDigitalIdCards     DigitalIdCard[]         @relation("DigitalIdIssuer")
+  revokedDigitalIdCards    DigitalIdCard[]         @relation("DigitalIdRevoker")
 
   @@index([departmentId, semester, section])
 }
@@ -301,6 +315,7 @@ model Course {
   conversation       Conversation?
   courseFeedbacks    CourseFeedback[]
   courseFeedbackReceipts CourseFeedbackReceipt[]
+  exams              Exam[]
 
   @@index([departmentId, semester])
   @@index([teacherId])
@@ -2220,4 +2235,253 @@ model CampusPlace {
   @@index([category, isActive])
   @@index([name])
   @@index([latitude, longitude])
+}
+
+// =============================================================================
+// Exams & Results Module
+// =============================================================================
+
+enum ExamType {
+  INTERNAL
+  MIDTERM
+  FINAL
+  PRACTICAL
+}
+
+enum ReEvaluationStatus {
+  PENDING
+  APPROVED
+  DECLINED
+}
+
+model Exam {
+  id               String       @id @default(cuid())
+  courseId         String
+  createdById      String
+  title            String
+  type             ExamType
+  examDate         DateTime
+  startTime        String
+  endTime          String
+  room             String
+  maxMarks         Int
+  passingMarks     Int
+  syllabusNote     String?
+  semester         Int
+  resultsPublished Boolean      @default(false)
+  publishedAt      DateTime?
+  publishedById    String?
+  reminderSentAt   DateTime?
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+  course           Course       @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  createdBy        User         @relation("ExamCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  results          ExamResult[]
+
+  @@index([courseId, examDate])
+  @@index([examDate, room])
+  @@index([semester, resultsPublished])
+  @@index([createdById])
+}
+
+model GradeScale {
+  id          String   @id @default(cuid())
+  grade       String   @unique
+  minPercent  Float
+  maxPercent  Float
+  gradePoint  Float
+  isPassing   Boolean  @default(true)
+  description String?
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([sortOrder])
+}
+
+model ExamResult {
+  id            String                @id @default(cuid())
+  examId        String
+  studentId     String
+  marksObtained Float
+  isAbsent      Boolean               @default(false)
+  grade         String
+  gradePoint    Float
+  isPassed      Boolean
+  remarks       String?
+  enteredById   String
+  createdAt     DateTime              @default(now())
+  updatedAt     DateTime              @updatedAt
+  exam          Exam                  @relation(fields: [examId], references: [id], onDelete: Cascade)
+  student       User                  @relation("ExamResultStudent", fields: [studentId], references: [id], onDelete: Cascade)
+  enteredBy     User                  @relation("ExamResultGrader", fields: [enteredById], references: [id], onDelete: Restrict)
+  reEvaluations ReEvaluationRequest[]
+
+  @@unique([examId, studentId])
+  @@index([studentId, createdAt])
+  @@index([examId, isPassed])
+}
+
+model ReEvaluationRequest {
+  id             String             @id @default(cuid())
+  resultId       String
+  studentId      String
+  reason         String
+  status         ReEvaluationStatus @default(PENDING)
+  reviewerId     String?
+  reviewerRemark String?
+  revisedMarks   Float?
+  reviewedAt     DateTime?
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+  result         ExamResult         @relation(fields: [resultId], references: [id], onDelete: Cascade)
+  student        User               @relation("ReEvalStudent", fields: [studentId], references: [id], onDelete: Cascade)
+  reviewer       User?              @relation("ReEvalReviewer", fields: [reviewerId], references: [id], onDelete: SetNull)
+
+  @@index([resultId, status])
+  @@index([studentId, createdAt])
+  @@index([status, createdAt])
+}
+
+// =============================================================================
+// Fee Payment Module (All monetary values stored in integer paise)
+// =============================================================================
+
+enum FeeCategory {
+  TUITION
+  HOSTEL
+  LIBRARY
+  EXAM
+  LAB
+  TRANSPORT
+  OTHER
+}
+
+enum StudentFeeStatus {
+  PENDING
+  PARTIAL
+  PAID
+  OVERDUE
+  WAIVED
+}
+
+enum FeePaymentMethod {
+  RAZORPAY
+  MOCK_GATEWAY
+  CASH
+  CHEQUE
+}
+
+enum FeePaymentStatus {
+  INITIATED
+  COMPLETED
+  FAILED
+  REFUNDED
+}
+
+model FeeStructure {
+  id                  String       @id @default(cuid())
+  name                String
+  description         String?
+  departmentId        String?
+  semester            Int?
+  category            FeeCategory
+  amountPaise         Int
+  dueDate             DateTime
+  lateFinePerDayPaise Int          @default(0)
+  lateFineCapPaise    Int          @default(0)
+  academicYear        String
+  isActive            Boolean      @default(true)
+  createdById         String
+  createdAt           DateTime     @default(now())
+  updatedAt           DateTime     @updatedAt
+  department          Department?  @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  createdBy           User         @relation("FeeStructureCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  studentFees         StudentFee[]
+
+  @@index([departmentId, semester, category])
+  @@index([dueDate, isActive])
+}
+
+model StudentFee {
+  id             String           @id @default(cuid())
+  feeStructureId String
+  studentId      String
+  amountPaise    Int
+  paidPaise      Int              @default(0)
+  lateFinePaise  Int              @default(0)
+  dueDate        DateTime
+  status         StudentFeeStatus @default(PENDING)
+  lastReminderAt DateTime?
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  feeStructure   FeeStructure     @relation(fields: [feeStructureId], references: [id], onDelete: Cascade)
+  student        User             @relation("StudentFeeStudent", fields: [studentId], references: [id], onDelete: Cascade)
+  payments       FeePayment[]
+
+  @@unique([feeStructureId, studentId])
+  @@index([studentId, status])
+  @@index([dueDate, status])
+}
+
+model FeePayment {
+  id               String           @id @default(cuid())
+  studentFeeId     String
+  studentId        String
+  amountPaise      Int
+  lateFinePaise    Int              @default(0)
+  method           FeePaymentMethod
+  status           FeePaymentStatus @default(INITIATED)
+  provider         String
+  gatewayOrderId   String?          @unique
+  gatewayPaymentId String?          @unique
+  gatewaySignature String?
+  idempotencyKey   String?          @unique
+  receiptNumber    String?          @unique
+  manualReference  String?
+  manualReason     String?
+  recordedById     String?
+  paidAt           DateTime?
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+  studentFee       StudentFee       @relation(fields: [studentFeeId], references: [id], onDelete: Cascade)
+  student          User             @relation("FeePaymentStudent", fields: [studentId], references: [id], onDelete: Cascade)
+  recordedBy       User?            @relation("FeePaymentRecorder", fields: [recordedById], references: [id], onDelete: SetNull)
+
+  @@index([studentId, status, createdAt])
+  @@index([studentFeeId, status])
+  @@index([paidAt])
+}
+
+// =============================================================================
+// Digital ID Card Module
+// =============================================================================
+
+enum DigitalIdStatus {
+  ACTIVE
+  REVOKED
+  EXPIRED
+}
+
+model DigitalIdCard {
+  id               String          @id @default(cuid())
+  userId           String
+  cardNumber       String          @unique
+  tokenNonce       String
+  status           DigitalIdStatus @default(ACTIVE)
+  issuedAt         DateTime        @default(now())
+  validFrom        DateTime        @default(now())
+  validUntil       DateTime
+  issuedById       String?
+  revokedAt        DateTime?
+  revokedById      String?
+  revocationReason String?
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+  user             User            @relation("DigitalIdUser", fields: [userId], references: [id], onDelete: Cascade)
+  issuedBy         User?           @relation("DigitalIdIssuer", fields: [issuedById], references: [id], onDelete: SetNull)
+  revokedBy        User?           @relation("DigitalIdRevoker", fields: [revokedById], references: [id], onDelete: SetNull)
+
+  @@index([userId, status])
+  @@index([status, validUntil])
 }

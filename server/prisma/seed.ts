@@ -39,6 +39,12 @@ import {
   CounsellingBookingStatus,
   WellbeingMood,
   CampusPlaceCategory,
+  ExamType,
+  FeeCategory,
+  StudentFeeStatus,
+  FeePaymentMethod,
+  FeePaymentStatus,
+  DigitalIdStatus,
 } from '@prisma/client';
 import { hashPassword } from '../src/utils/password.util.js';
 
@@ -2705,6 +2711,373 @@ async function main() {
         openingHours: p.openingHours,
         buildingCode: p.buildingCode ?? null,
         createdById: admin.id,
+      },
+    });
+  }
+
+  // =========================================================================
+  // Exams & Results Seed Data
+  // =========================================================================
+  const defaultGradeBands = [
+    {
+      grade: 'O',
+      minPercent: 90,
+      maxPercent: 100,
+      gradePoint: 10,
+      isPassing: true,
+      description: 'Outstanding',
+      sortOrder: 1,
+    },
+    {
+      grade: 'A+',
+      minPercent: 80,
+      maxPercent: 89.99,
+      gradePoint: 9,
+      isPassing: true,
+      description: 'Excellent',
+      sortOrder: 2,
+    },
+    {
+      grade: 'A',
+      minPercent: 70,
+      maxPercent: 79.99,
+      gradePoint: 8,
+      isPassing: true,
+      description: 'Very Good',
+      sortOrder: 3,
+    },
+    {
+      grade: 'B+',
+      minPercent: 60,
+      maxPercent: 69.99,
+      gradePoint: 7,
+      isPassing: true,
+      description: 'Good',
+      sortOrder: 4,
+    },
+    {
+      grade: 'B',
+      minPercent: 50,
+      maxPercent: 59.99,
+      gradePoint: 6,
+      isPassing: true,
+      description: 'Above Average',
+      sortOrder: 5,
+    },
+    {
+      grade: 'C',
+      minPercent: 45,
+      maxPercent: 49.99,
+      gradePoint: 5,
+      isPassing: true,
+      description: 'Average',
+      sortOrder: 6,
+    },
+    {
+      grade: 'P',
+      minPercent: 40,
+      maxPercent: 44.99,
+      gradePoint: 4,
+      isPassing: true,
+      description: 'Pass',
+      sortOrder: 7,
+    },
+    {
+      grade: 'F',
+      minPercent: 0,
+      maxPercent: 39.99,
+      gradePoint: 0,
+      isPassing: false,
+      description: 'Fail',
+      sortOrder: 8,
+    },
+  ];
+
+  for (const band of defaultGradeBands) {
+    await prisma.gradeScale.upsert({
+      where: { grade: band.grade },
+      update: {},
+      create: band,
+    });
+  }
+
+  const nowMs = Date.now();
+  const seedExamOsMid = await prisma.exam.upsert({
+    where: { id: 'seed-exam-cs501-mid' },
+    update: {},
+    create: {
+      id: 'seed-exam-cs501-mid',
+      courseId: cs501.id,
+      createdById: teacher1.id,
+      title: 'Mid-Semester Examination',
+      type: ExamType.MIDTERM,
+      examDate: new Date(nowMs - 10 * 86400000),
+      startTime: '09:30',
+      endTime: '11:30',
+      room: 'LH-101',
+      maxMarks: 100,
+      passingMarks: 40,
+      syllabusNote: 'Units 1–3: Processes, Threads, CPU Scheduling, Synchronization.',
+      semester: 5,
+      resultsPublished: true,
+      publishedAt: new Date(nowMs - 3 * 86400000),
+      publishedById: teacher1.id,
+    },
+  });
+
+  const seedExamDbmsMid = await prisma.exam.upsert({
+    where: { id: 'seed-exam-cs502-mid' },
+    update: {},
+    create: {
+      id: 'seed-exam-cs502-mid',
+      courseId: cs502.id,
+      createdById: teacher2.id,
+      title: 'Mid-Semester Examination',
+      type: ExamType.MIDTERM,
+      examDate: new Date(nowMs - 8 * 86400000),
+      startTime: '14:00',
+      endTime: '16:00',
+      room: 'LH-102',
+      maxMarks: 100,
+      passingMarks: 40,
+      syllabusNote: 'ER Modeling, Relational Algebra, SQL, Normalization.',
+      semester: 5,
+      resultsPublished: true,
+      publishedAt: new Date(nowMs - 2 * 86400000),
+      publishedById: teacher2.id,
+    },
+  });
+
+  await prisma.exam.upsert({
+    where: { id: 'seed-exam-cs503-final' },
+    update: {},
+    create: {
+      id: 'seed-exam-cs503-final',
+      courseId: cs503.id,
+      createdById: teacher1.id,
+      title: 'End-Semester Examination',
+      type: ExamType.FINAL,
+      examDate: new Date(nowMs + 7 * 86400000),
+      startTime: '10:00',
+      endTime: '13:00',
+      room: 'EXAM-HALL-A',
+      maxMarks: 100,
+      passingMarks: 40,
+      syllabusNote: 'Full syllabus: OSI layers, TCP/IP, Routing, Congestion Control.',
+      semester: 5,
+      resultsPublished: false,
+    },
+  });
+
+  const seedExamResults = [
+    {
+      examId: seedExamOsMid.id,
+      studentId: student1.id,
+      marksObtained: 88,
+      grade: 'A+',
+      gradePoint: 9,
+      isPassed: true,
+      enteredById: teacher1.id,
+    },
+    {
+      examId: seedExamOsMid.id,
+      studentId: student2.id,
+      marksObtained: 94,
+      grade: 'O',
+      gradePoint: 10,
+      isPassed: true,
+      enteredById: teacher1.id,
+    },
+    {
+      examId: seedExamOsMid.id,
+      studentId: student3.id,
+      marksObtained: 68,
+      grade: 'B+',
+      gradePoint: 7,
+      isPassed: true,
+      enteredById: teacher1.id,
+    },
+    {
+      examId: seedExamDbmsMid.id,
+      studentId: student1.id,
+      marksObtained: 79,
+      grade: 'A',
+      gradePoint: 8,
+      isPassed: true,
+      enteredById: teacher2.id,
+    },
+    {
+      examId: seedExamDbmsMid.id,
+      studentId: student2.id,
+      marksObtained: 84,
+      grade: 'A+',
+      gradePoint: 9,
+      isPassed: true,
+      enteredById: teacher2.id,
+    },
+  ];
+
+  for (const r of seedExamResults) {
+    await prisma.examResult.upsert({
+      where: { examId_studentId: { examId: r.examId, studentId: r.studentId } },
+      update: {},
+      create: r,
+    });
+  }
+
+  // =========================================================================
+  // Fee Payment Seed Data (integer paise)
+  // =========================================================================
+  const tuitionFee = await prisma.feeStructure.upsert({
+    where: { id: 'seed-fee-tuition-sem5' },
+    update: {},
+    create: {
+      id: 'seed-fee-tuition-sem5',
+      name: 'Semester 5 Tuition Fee',
+      description: 'Core academic tuition for CSE Semester 5.',
+      departmentId: cse.id,
+      semester: 5,
+      category: FeeCategory.TUITION,
+      amountPaise: 4500000, // INR 45,000.00
+      dueDate: new Date(nowMs + 15 * 86400000),
+      lateFinePerDayPaise: 5000, // INR 50/day
+      lateFineCapPaise: 150000, // INR 1,500 cap
+      academicYear: '2026-27',
+      createdById: admin.id,
+    },
+  });
+
+  const examFee = await prisma.feeStructure.upsert({
+    where: { id: 'seed-fee-exam-sem5' },
+    update: {},
+    create: {
+      id: 'seed-fee-exam-sem5',
+      name: 'End-Semester Exam Registration Fee',
+      description: 'Mandatory examination hall ticket and evaluation fee.',
+      departmentId: cse.id,
+      semester: 5,
+      category: FeeCategory.EXAM,
+      amountPaise: 250000, // INR 2,500.00
+      dueDate: new Date(nowMs - 5 * 86400000), // Overdue
+      lateFinePerDayPaise: 2500, // INR 25/day
+      lateFineCapPaise: 50000, // INR 500 cap
+      academicYear: '2026-27',
+      createdById: admin.id,
+    },
+  });
+
+  const s1Tuition = await prisma.studentFee.upsert({
+    where: { feeStructureId_studentId: { feeStructureId: tuitionFee.id, studentId: student1.id } },
+    update: {},
+    create: {
+      feeStructureId: tuitionFee.id,
+      studentId: student1.id,
+      amountPaise: tuitionFee.amountPaise,
+      paidPaise: tuitionFee.amountPaise,
+      dueDate: tuitionFee.dueDate,
+      status: StudentFeeStatus.PAID,
+    },
+  });
+
+  await prisma.feePayment.upsert({
+    where: { receiptNumber: 'CMP-RCP-20261220-SEED01' },
+    update: {},
+    create: {
+      studentFeeId: s1Tuition.id,
+      studentId: student1.id,
+      amountPaise: tuitionFee.amountPaise,
+      lateFinePaise: 0,
+      method: FeePaymentMethod.MOCK_GATEWAY,
+      status: FeePaymentStatus.COMPLETED,
+      provider: 'mock',
+      gatewayOrderId: 'order_mock_seed_001',
+      gatewayPaymentId: 'pay_mock_seed_001',
+      receiptNumber: 'CMP-RCP-20261220-SEED01',
+      paidAt: new Date(nowMs - 7 * 86400000),
+    },
+  });
+
+  await prisma.studentFee.upsert({
+    where: { feeStructureId_studentId: { feeStructureId: examFee.id, studentId: student1.id } },
+    update: {},
+    create: {
+      feeStructureId: examFee.id,
+      studentId: student1.id,
+      amountPaise: examFee.amountPaise,
+      paidPaise: 0,
+      dueDate: examFee.dueDate,
+      status: StudentFeeStatus.OVERDUE,
+    },
+  });
+
+  await prisma.studentFee.upsert({
+    where: { feeStructureId_studentId: { feeStructureId: tuitionFee.id, studentId: student2.id } },
+    update: {},
+    create: {
+      feeStructureId: tuitionFee.id,
+      studentId: student2.id,
+      amountPaise: tuitionFee.amountPaise,
+      paidPaise: 0,
+      dueDate: tuitionFee.dueDate,
+      status: StudentFeeStatus.PENDING,
+    },
+  });
+
+  // =========================================================================
+  // Digital ID Card Seed Data
+  // =========================================================================
+  await prisma.user.update({
+    where: { id: student1.id },
+    data: { bloodGroup: 'O+' },
+  });
+  await prisma.user.update({
+    where: { id: teacher1.id },
+    data: { bloodGroup: 'B+' },
+  });
+
+  const validFromSeed = new Date(nowMs - 30 * 86400000);
+  const validUntilSeed = new Date(nowMs + 335 * 86400000);
+
+  const seedIdCards = [
+    {
+      id: 'seed-idcard-student1',
+      userId: student1.id,
+      cardNumber: 'CMP-ID-2026-STU001',
+      tokenNonce: 'seednonce001stu',
+    },
+    {
+      id: 'seed-idcard-student2',
+      userId: student2.id,
+      cardNumber: 'CMP-ID-2026-STU002',
+      tokenNonce: 'seednonce002stu',
+    },
+    {
+      id: 'seed-idcard-teacher1',
+      userId: teacher1.id,
+      cardNumber: 'CMP-ID-2026-TCH101',
+      tokenNonce: 'seednonce101tch',
+    },
+    {
+      id: 'seed-idcard-admin',
+      userId: admin.id,
+      cardNumber: 'CMP-ID-2026-ADM001',
+      tokenNonce: 'seednonce001adm',
+    },
+  ];
+
+  for (const c of seedIdCards) {
+    await prisma.digitalIdCard.upsert({
+      where: { cardNumber: c.cardNumber },
+      update: {},
+      create: {
+        id: c.id,
+        userId: c.userId,
+        cardNumber: c.cardNumber,
+        tokenNonce: c.tokenNonce,
+        status: DigitalIdStatus.ACTIVE,
+        validFrom: validFromSeed,
+        validUntil: validUntilSeed,
+        issuedById: admin.id,
       },
     });
   }

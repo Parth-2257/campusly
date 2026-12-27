@@ -12,6 +12,19 @@ export default defineConfig({
       workbox: {
         importScripts: ['/sw-push.js'],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
+        runtimeCaching: [
+          {
+            urlPattern: /\/api\/v1\/idcard\/me$/,
+            handler: 'NetworkFirst',
+            options: {
+              cacheName: 'campusly-digital-id-cache',
+              expiration: {
+                maxEntries: 5,
+                maxAgeSeconds: 60 * 60 * 24 * 7,
+              },
+            },
+          },
+        ],
       },
       manifest: {
         name: 'Campusly — Campus Super App',
