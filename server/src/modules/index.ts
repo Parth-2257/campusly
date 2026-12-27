@@ -1,4 +1,8 @@
 import { Router } from 'express';
+import { rateLimit } from '../middleware/rateLimit.middleware.js';
+import { validate } from '../middleware/validate.middleware.js';
+import * as usersController from './users/users.controller.js';
+import { devSessionSchema } from './users/users.validation.js';
 import timetableRouter from './timetable/timetable.routes.js';
 import attendanceRouter from './attendance/attendance.routes.js';
 import usersRouter from './users/users.routes.js';
@@ -31,6 +35,20 @@ import analyticsRouter from './analytics/analytics.routes.js';
 import dashboardRouter from './dashboard/dashboard.routes.js';
 
 const router = Router();
+
+const authLoginRateLimit = rateLimit({
+  prefix: 'auth:login',
+  limit: 20,
+  windowSeconds: 15 * 60,
+  message: 'Too many login attempts. Please try again in 15 minutes.',
+});
+
+router.post(
+  '/auth/login',
+  authLoginRateLimit,
+  validate({ body: devSessionSchema }),
+  usersController.createDevSession,
+);
 
 router.use('/timetable', timetableRouter);
 router.use('/attendance', attendanceRouter);

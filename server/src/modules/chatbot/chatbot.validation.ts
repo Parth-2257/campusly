@@ -15,6 +15,10 @@ export const sendMessageSchema = z.object({
   language: chatLanguageSchema,
 });
 
+export const createConversationSchema = z.object({
+  title: z.string().trim().max(80).optional(),
+});
+
 export const conversationParamsSchema = z.object({
   id: z.string().trim().min(1, 'Conversation ID is required'),
 });
@@ -52,6 +56,7 @@ export const faqParamsSchema = z.object({
   id: z.string().trim().min(1, 'FAQ ID is required'),
 });
 
+export type CreateConversationInput = z.infer<typeof createConversationSchema>;
 export type SendMessageInput = z.infer<typeof sendMessageSchema>;
 export type MessageFeedbackInput = z.infer<typeof messageFeedbackSchema>;
 export type CreateFaqInput = z.infer<typeof createFaqSchema>;

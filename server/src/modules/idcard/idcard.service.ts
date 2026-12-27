@@ -21,12 +21,20 @@ export interface IdTokenPayload {
 }
 
 function getSigningSecret(secretOverride?: string): string {
-  return (
+  const configured =
     secretOverride?.trim() ||
     process.env.ID_CARD_TOKEN_SECRET?.trim() ||
-    process.env.JWT_ACCESS_SECRET?.trim() ||
-    'campusly_digital_id_dev_secret_change_in_prod'
-  );
+    process.env.JWT_ACCESS_SECRET?.trim();
+  if (configured) return configured;
+
+  if (process.env.NODE_ENV === 'production') {
+    throw new AppError(
+      'ID_CARD_TOKEN_SECRET or JWT_ACCESS_SECRET must be configured in production',
+      500,
+      'SERVER_CONFIG_ERROR',
+    );
+  }
+  return 'campusly_digital_id_dev_secret_change_in_prod';
 }
 
 /**

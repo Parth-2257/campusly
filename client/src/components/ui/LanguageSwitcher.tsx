@@ -1,22 +1,41 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { Globe } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { api } from '../../lib/api';
 import { useAuth } from '../../context/AuthContext';
+import {
+  DASHBOARD_PREFS_PREFIX,
+  savePreferences,
+  type UserPreferences,
+  writeDashboardCache,
+} from '../../features/dashboard/api';
 import { LANGUAGE_STORAGE_KEY } from '../../lib/i18n';
 
 export default function LanguageSwitcher() {
   const { i18n, t } = useTranslation('common');
   const { user } = useAuth();
+  const queryClient = useQueryClient();
   const currentLang = i18n.language?.startsWith('hi') ? 'hi' : 'en';
 
   const handleToggle = async (next: 'en' | 'hi') => {
     if (next === currentLang) return;
-    await i18n.changeLanguage(next);
     localStorage.setItem(LANGUAGE_STORAGE_KEY, next);
+    void queryClient.cancelQueries({ queryKey: ['dashboard', 'preferences'] });
+    queryClient.setQueryData<UserPreferences | undefined>(['dashboard', 'preferences'], (prev) => {
+      const updated = prev ? { ...prev, preferredLanguage: next } : prev;
+      if (updated && user?.id) {
+        writeDashboardCache(DASHBOARD_PREFS_PREFIX, user.id, updated);
+      }
+      return updated;
+    });
+    await i18n.changeLanguage(next);
     if (user) {
-      void api.put('/dashboard/preferences', { preferredLanguage: next }).catch(() => {
+      try {
+        const saved = await savePreferences({ preferredLanguage: next });
+        writeDashboardCache(DASHBOARD_PREFS_PREFIX, user.id, saved);
+        queryClient.setQueryData(['dashboard', 'preferences'], saved);
+      } catch {
         // Non-blocking sync when offline
-      });
+      }
     }
   };
 

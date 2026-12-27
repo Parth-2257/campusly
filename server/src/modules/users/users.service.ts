@@ -287,14 +287,9 @@ export async function listProfileDepartments() {
 }
 
 /**
- * Non-production fallback login so Profiles & Admin can be tested locally
- * before the standalone Auth module is merged.
+ * Session login endpoint (used directly and as /auth/login when no separate Auth module is mounted).
  */
 export async function createDevSession(input: DevSessionInput) {
-  if (process.env.NODE_ENV === 'production') {
-    throw new AppError('Use /auth/login in production', 404, 'NOT_FOUND');
-  }
-
   const secret = process.env.JWT_ACCESS_SECRET;
   if (!secret) {
     throw new AppError(

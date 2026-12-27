@@ -190,6 +190,12 @@ function SignInCard({
             { label: 'Admin', email: 'admin@campusly.local' },
             { label: 'Teacher', email: 'anita.sharma@campusly.local' },
             { label: 'Student', email: 'aarav.patel@campusly.local' },
+            { label: 'Librarian', email: 'librarian@campusly.local' },
+            { label: 'Warden', email: 'warden@campusly.local' },
+            { label: 'Canteen', email: 'canteen@campusly.local' },
+            { label: 'Placement', email: 'placement@campusly.local' },
+            { label: 'Alumni', email: 'rohan.kapoor@campusly.local' },
+            { label: 'Counsellor', email: 'counsellor@campusly.local' },
           ].map((preset) => (
             <button
               key={preset.email}

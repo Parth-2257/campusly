@@ -280,6 +280,8 @@ model User {
   chatbotFaqsUpdated       ChatbotFaq[]            @relation("ChatbotFaqUpdater")
 
   @@index([departmentId, semester, section])
+  @@index([role, isActive])
+  @@index([isActive, createdAt])
 }
 
 model AdminAuditLog {
@@ -657,6 +659,7 @@ model Club {
   events        Event[]
 
   @@index([category, isActive])
+  @@index([isActive, name])
   @@index([createdAt])
 }
 
@@ -877,6 +880,8 @@ model CanteenOrder {
   items            CanteenOrderItem[]
 
   @@index([studentId, createdAt])
+  @@index([studentId, placedAt])
+  @@index([placedAt, status])
   @@index([status, createdAt])
   @@index([pickupDate, status])
 }
@@ -1257,6 +1262,8 @@ model HostelRoomChangeRequest {
   reviewedBy      User?            @relation("RoomChangeReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
 
   @@index([studentId, status])
+  @@index([studentId, createdAt])
+  @@index([status, createdAt])
 }
 
 model HostelComplaint {
@@ -1279,8 +1286,8 @@ model HostelComplaint {
   student     User                     @relation(fields: [studentId], references: [id], onDelete: Cascade)
   comments    HostelComplaintComment[]
 
-  @@index([status])
-  @@index([studentId])
+  @@index([status, createdAt])
+  @@index([studentId, createdAt])
 }
 
 model HostelComplaintComment {
@@ -1310,6 +1317,8 @@ model HostelOutpass {
   reviewedBy   User?         @relation("OutpassReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
 
   @@index([studentId, status])
+  @@index([studentId, createdAt])
+  @@index([status, createdAt])
 }
 
 model HostelVisitor {
@@ -1657,6 +1666,8 @@ model MentorshipRequest {
 
   @@index([alumniId, status])
   @@index([studentId, status])
+  @@index([studentId, createdAt])
+  @@index([status, createdAt])
 }
 
 model AlumniPost {

@@ -112,6 +112,13 @@ export async function downloadMyIdCardPdf(cardNumber?: string) {
   await downloadProtectedFile('/idcard/me/pdf', `campusly-id-${cardNumber || 'card'}.pdf`);
 }
 
+export function getHolderInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return 'ID';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
 export async function verifyIdCardToken(token: string) {
   const res = await api.get<ApiResponse<PublicVerifyResponse>>('/idcard/verify', {
     params: { token },

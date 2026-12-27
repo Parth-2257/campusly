@@ -40,7 +40,9 @@ export function getLastSynced(): string | null {
   }
 }
 
-export async function enqueueOfflineAction(action: Omit<QueuedAction, 'id' | 'createdAt'>): Promise<void> {
+export async function enqueueOfflineAction(
+  action: Omit<QueuedAction, 'id' | 'createdAt'>,
+): Promise<void> {
   const db = await openQueueDb();
   const record: QueuedAction = {
     ...action,
@@ -85,12 +87,23 @@ export async function removeQueuedAction(id: string): Promise<void> {
 
 export async function clearOfflineCaches(): Promise<void> {
   try {
+    for (let i = localStorage.length - 1; i >= 0; i -= 1) {
+      const key = localStorage.key(i);
+      if (
+        key &&
+        (key.startsWith('campusly_digital_id_cache_') || key.startsWith('campusly_dashboard_'))
+      ) {
+        localStorage.removeItem(key);
+      }
+    }
+  } catch {
+    // ignore storage errors
+  }
+  try {
     if ('caches' in window) {
       const names = await caches.keys();
       await Promise.all(
-        names
-          .filter((name) => name.startsWith('campusly-'))
-          .map((name) => caches.delete(name)),
+        names.filter((name) => name.startsWith('campusly-')).map((name) => caches.delete(name)),
       );
     }
   } catch {

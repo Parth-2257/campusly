@@ -280,7 +280,23 @@ export async function updateComplaintStatus(id: string, status: ComplaintStatus)
   return prisma.hostelComplaint.update({ where: { id }, data: { status } });
 }
 
-export async function addComplaintComment(complaintId: string, authorId: string, content: string) {
+export async function addComplaintComment(
+  complaintId: string,
+  authorId: string,
+  content: string,
+  isStaff = false,
+) {
+  const complaint = await prisma.hostelComplaint.findUnique({
+    where: { id: complaintId },
+    select: { id: true, studentId: true },
+  });
+  if (!complaint) {
+    throw new AppError('Complaint not found', 404);
+  }
+  if (!isStaff && complaint.studentId !== authorId) {
+    throw new AppError('You can only comment on your own hostel complaints', 403);
+  }
+
   return prisma.hostelComplaintComment.create({
     data: { complaintId, authorId, content },
     include: { author: { select: { id: true, name: true } } },

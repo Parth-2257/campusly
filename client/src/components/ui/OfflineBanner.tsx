@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { RefreshCw, WifiOff } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { api } from '../../lib/api';
@@ -17,12 +17,12 @@ export default function OfflineBanner() {
   const [syncing, setSyncing] = useState(false);
   const [updateReady, setUpdateReady] = useState(false);
 
-  const refreshQueueCount = async () => {
+  const refreshQueueCount = useCallback(async () => {
     const items = await listQueuedActions();
     setQueuedCount(items.length);
-  };
+  }, []);
 
-  const flushQueue = async () => {
+  const flushQueue = useCallback(async () => {
     if (!navigator.onLine) return;
     setSyncing(true);
     try {
@@ -41,7 +41,7 @@ export default function OfflineBanner() {
     } finally {
       setSyncing(false);
     }
-  };
+  }, [refreshQueueCount]);
 
   useEffect(() => {
     if (navigator.onLine) {
@@ -66,7 +66,7 @@ export default function OfflineBanner() {
       window.removeEventListener('offline', handleOffline);
       window.removeEventListener('campusly:sw-update', handleSwUpdate);
     };
-  }, []);
+  }, [flushQueue, refreshQueueCount]);
 
   const lastSynced = getLastSynced();
 

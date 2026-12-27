@@ -50,7 +50,9 @@ export async function fetchConversations(): Promise<ChatConversationSummary[]> {
 }
 
 export async function fetchConversation(id: string): Promise<ChatConversationDetail> {
-  const { data } = await api.get<ApiResponse<ChatConversationDetail>>(`/chatbot/conversations/${id}`);
+  const { data } = await api.get<ApiResponse<ChatConversationDetail>>(
+    `/chatbot/conversations/${id}`,
+  );
   return data.data;
 }
 
@@ -83,7 +85,10 @@ export async function sendChatMessage(payload: {
   return data.data;
 }
 
-export async function submitChatFeedback(messageId: string, feedback: 'UP' | 'DOWN'): Promise<void> {
+export async function submitChatFeedback(
+  messageId: string,
+  feedback: 'UP' | 'DOWN',
+): Promise<void> {
   await api.post(`/chatbot/messages/${messageId}/feedback`, { feedback });
 }
 

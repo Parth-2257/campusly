@@ -23,7 +23,8 @@ export async function getConversation(req: Request, res: Response, next: NextFun
 
 export async function createConversation(req: Request, res: Response, next: NextFunction) {
   try {
-    const item = await chatbotService.createConversation(req.user!.id);
+    const title = (req.body as { title?: string } | undefined)?.title;
+    const item = await chatbotService.createConversation(req.user!.id, title);
     sendSuccess(res, { statusCode: 201, message: 'Conversation created', data: item });
   } catch (err) {
     next(err);

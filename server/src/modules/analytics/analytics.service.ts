@@ -29,14 +29,21 @@ function parseDateRange(query: AnalyticsQuery): { from: Date; to: Date } {
   return { from: validFrom, to: validTo };
 }
 
-function resolveEffectiveDepartment(user: AuthUser, requestedDepartmentId?: string): string | undefined {
+function resolveEffectiveDepartment(
+  user: AuthUser,
+  requestedDepartmentId?: string,
+): string | undefined {
   // Admins can view all departments or filter to one.
   // HODs (represented as TEACHER with designation containing HOD in this schema) are scoped strictly to their own department.
   if (user.role === 'ADMIN') {
     return requestedDepartmentId || undefined;
   }
   if (!user.departmentId) {
-    throw new AppError('Department scope is required for non-admin analytics access', 403, 'FORBIDDEN');
+    throw new AppError(
+      'Department scope is required for non-admin analytics access',
+      403,
+      'FORBIDDEN',
+    );
   }
   return user.departmentId;
 }
@@ -97,7 +104,10 @@ export async function getAnalyticsOverview(user: AuthUser, query: AnalyticsQuery
     examsTotal,
     examResultsByPassRaw,
   ] = await Promise.all([
-    prisma.department.findMany({ select: { id: true, code: true, name: true }, orderBy: { code: 'asc' } }),
+    prisma.department.findMany({
+      select: { id: true, code: true, name: true },
+      orderBy: { code: 'asc' },
+    }),
     prisma.user.groupBy({ by: ['role'], where: userWhere, _count: { _all: true } }),
     prisma.user.groupBy({ by: ['departmentId'], where: userWhere, _count: { _all: true } }),
     prisma.user.count({ where: userWhere }),
@@ -119,7 +129,11 @@ export async function getAnalyticsOverview(user: AuthUser, query: AnalyticsQuery
     }),
     prisma.notification.count({ where: { createdAt: { gte: from, lte: to } } }),
     prisma.notification.count({ where: { createdAt: { gte: from, lte: to }, read: true } }),
-    prisma.libraryIssue.groupBy({ by: ['status'], where: { issuedAt: { gte: from, lte: to } }, _count: { _all: true } }),
+    prisma.libraryIssue.groupBy({
+      by: ['status'],
+      where: { issuedAt: { gte: from, lte: to } },
+      _count: { _all: true },
+    }),
     prisma.libraryBook.count(),
     prisma.canteenOrder.groupBy({
       by: ['status'],
@@ -189,7 +203,8 @@ export async function getAnalyticsOverview(user: AuthUser, query: AnalyticsQuery
     .filter((r) => r.status === 'PRESENT' || r.status === 'LATE' || r.status === 'EXCUSED')
     .reduce((acc, r) => acc + r.count, 0);
 
-  const feeTotalPaise = (feesTotalsAgg._sum.amountPaise ?? 0) + (feesTotalsAgg._sum.lateFinePaise ?? 0);
+  const feeTotalPaise =
+    (feesTotalsAgg._sum.amountPaise ?? 0) + (feesTotalsAgg._sum.lateFinePaise ?? 0);
   const feePaidPaise = feesTotalsAgg._sum.paidPaise ?? 0;
 
   const data = {
@@ -213,7 +228,10 @@ export async function getAnalyticsOverview(user: AuthUser, query: AnalyticsQuery
       available: true,
       sessions: attendanceSessionsCount,
       totalRecords: totalAttendanceRecords,
-      overallRate: totalAttendanceRecords > 0 ? Math.round((presentRecords / totalAttendanceRecords) * 100) : 0,
+      overallRate:
+        totalAttendanceRecords > 0
+          ? Math.round((presentRecords / totalAttendanceRecords) * 100)
+          : 0,
       byStatus: attendanceByStatus,
     },
     notifications: {
@@ -221,7 +239,8 @@ export async function getAnalyticsOverview(user: AuthUser, query: AnalyticsQuery
       note: 'Using Notification read-rate metrics (Notices module is not on main yet).',
       totalSent: notificationsTotal,
       totalRead: notificationsRead,
-      readRate: notificationsTotal > 0 ? Math.round((notificationsRead / notificationsTotal) * 100) : 0,
+      readRate:
+        notificationsTotal > 0 ? Math.round((notificationsRead / notificationsTotal) * 100) : 0,
     },
     library: {
       available: true,
@@ -295,22 +314,40 @@ export async function exportAnalyticsCsv(
   let csv = '';
   switch (report) {
     case 'users':
-      csv = toCsv(['Role', 'Count'], overview.users.byRole.map((r) => [r.role, r.count]));
+      csv = toCsv(
+        ['Role', 'Count'],
+        overview.users.byRole.map((r) => [r.role, r.count]),
+      );
       break;
     case 'attendance':
-      csv = toCsv(['Status', 'Count'], overview.attendance.byStatus.map((r) => [r.status, r.count]));
+      csv = toCsv(
+        ['Status', 'Count'],
+        overview.attendance.byStatus.map((r) => [r.status, r.count]),
+      );
       break;
     case 'notifications':
       csv = toCsv(
         ['TotalSent', 'TotalRead', 'ReadRatePercent'],
-        [[overview.notifications.totalSent, overview.notifications.totalRead, overview.notifications.readRate]],
+        [
+          [
+            overview.notifications.totalSent,
+            overview.notifications.totalRead,
+            overview.notifications.readRate,
+          ],
+        ],
       );
       break;
     case 'library':
-      csv = toCsv(['Status', 'Count'], overview.library.byStatus.map((r) => [r.status, r.count]));
+      csv = toCsv(
+        ['Status', 'Count'],
+        overview.library.byStatus.map((r) => [r.status, r.count]),
+      );
       break;
     case 'canteen':
-      csv = toCsv(['Status', 'Count'], overview.canteen.byStatus.map((r) => [r.status, r.count]));
+      csv = toCsv(
+        ['Status', 'Count'],
+        overview.canteen.byStatus.map((r) => [r.status, r.count]),
+      );
       break;
     case 'fees':
       csv = toCsv(
@@ -319,13 +356,22 @@ export async function exportAnalyticsCsv(
       );
       break;
     case 'placements':
-      csv = toCsv(['Status', 'Count'], overview.placements.byStatus.map((r) => [r.status, r.count]));
+      csv = toCsv(
+        ['Status', 'Count'],
+        overview.placements.byStatus.map((r) => [r.status, r.count]),
+      );
       break;
     case 'feedback':
-      csv = toCsv(['Category', 'Count'], overview.feedback.byCategory.map((r) => [r.category, r.count]));
+      csv = toCsv(
+        ['Category', 'Count'],
+        overview.feedback.byCategory.map((r) => [r.category, r.count]),
+      );
       break;
     case 'exams':
-      csv = toCsv(['Grade', 'Count'], overview.exams.gradeDistribution.map((r) => [r.grade, r.count]));
+      csv = toCsv(
+        ['Grade', 'Count'],
+        overview.exams.gradeDistribution.map((r) => [r.grade, r.count]),
+      );
       break;
   }
 

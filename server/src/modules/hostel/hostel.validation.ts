@@ -10,6 +10,10 @@ import { z } from 'zod';
 
 export const idParamsSchema = z.object({ id: z.string().min(1) });
 
+export const hostelFilterQuerySchema = z.object({
+  hostelId: z.string().trim().min(1).optional(),
+});
+
 export const createHostelSchema = z.object({
   name: z.string().trim().min(1).max(120),
   type: z.nativeEnum(HostelType),

@@ -1,7 +1,7 @@
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { ShieldAlert, ShieldCheck } from 'lucide-react';
-import { verifyIdCardToken } from './idcard.api';
+import { getHolderInitials, verifyIdCardToken } from './idcard.api';
 
 export default function IdVerifyPage() {
   const [params] = useSearchParams();
@@ -47,7 +47,7 @@ export default function IdVerifyPage() {
                 />
               ) : (
                 <div className="flex h-24 w-24 items-center justify-center rounded-2xl bg-emerald-200 text-2xl font-bold text-emerald-800">
-                  {verifyQuery.data.holder.name.slice(0, 2).toUpperCase()}
+                  {getHolderInitials(verifyQuery.data.holder.name)}
                 </div>
               )}
               <h2 className="mt-3 text-xl font-bold text-slate-900 dark:text-white">

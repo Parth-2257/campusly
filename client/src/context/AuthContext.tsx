@@ -1,4 +1,5 @@
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { AUTH_TOKEN_KEY, AUTH_USER_KEY } from '../lib/api';
 import { clearOfflineCaches } from '../lib/offlineQueue';
 
@@ -42,6 +43,7 @@ function readStoredUser(): CurrentUser | null {
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const queryClient = useQueryClient();
   const [token, setToken] = useState<string | null>(() => localStorage.getItem(AUTH_TOKEN_KEY));
   const [user, setUser] = useState<CurrentUser | null>(() => readStoredUser());
 
@@ -52,6 +54,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setSession: (nextToken, nextUser) => {
         localStorage.setItem(AUTH_TOKEN_KEY, nextToken);
         localStorage.setItem(AUTH_USER_KEY, JSON.stringify(nextUser));
+        queryClient.clear();
         setToken(nextToken);
         setUser(nextUser);
       },
@@ -59,16 +62,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         localStorage.removeItem(AUTH_TOKEN_KEY);
         localStorage.removeItem(AUTH_USER_KEY);
         void clearOfflineCaches();
+        queryClient.clear();
         setToken(null);
         setUser(null);
       },
     }),
-    [token, user],
+    [token, user, queryClient],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export function useAuth(): AuthContextValue {
   const ctx = useContext(AuthContext);
   if (!ctx) {

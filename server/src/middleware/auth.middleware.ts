@@ -12,9 +12,10 @@ interface AccessTokenPayload extends jwt.JwtPayload {
   departmentId?: string | null;
   semester?: number | null;
   section?: string | null;
+  tokenVersion?: number;
 }
 
-export function verifyAccessToken(token: string): AuthUser {
+function verifyAccessTokenInternal(token: string): { user: AuthUser; tokenVersion?: number } {
   const secret = process.env.JWT_ACCESS_SECRET;
   if (!secret) {
     throw new AppError(
@@ -37,16 +38,27 @@ export function verifyAccessToken(token: string): AuthUser {
   }
 
   return {
-    id,
-    email: decoded.email ?? '',
-    role: decoded.role,
-    departmentId: decoded.departmentId ?? null,
-    semester: decoded.semester ?? null,
-    section: decoded.section ?? null,
+    user: {
+      id,
+      email: decoded.email ?? '',
+      role: decoded.role,
+      departmentId: decoded.departmentId ?? null,
+      semester: decoded.semester ?? null,
+      section: decoded.section ?? null,
+    },
+    tokenVersion: typeof decoded.tokenVersion === 'number' ? decoded.tokenVersion : undefined,
   };
 }
 
-export function authenticate(req: Request, _res: Response, next: NextFunction): void {
+export function verifyAccessToken(token: string): AuthUser {
+  return verifyAccessTokenInternal(token).user;
+}
+
+export async function authenticate(
+  req: Request,
+  _res: Response,
+  next: NextFunction,
+): Promise<void> {
   const authHeader = req.headers.authorization;
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
     next(new AppError('Authentication required', 401, 'UNAUTHORIZED'));
@@ -60,7 +72,40 @@ export function authenticate(req: Request, _res: Response, next: NextFunction): 
   }
 
   try {
-    req.user = verifyAccessToken(token);
+    const { user, tokenVersion } = verifyAccessTokenInternal(token);
+
+    const { prisma } = await import('../config/db.js');
+    const dbUser = await prisma.user.findUnique({
+      where: { id: user.id },
+      select: {
+        isActive: true,
+        tokenVersion: true,
+        role: true,
+        email: true,
+        departmentId: true,
+        semester: true,
+        section: true,
+      },
+    });
+
+    if (!dbUser || !dbUser.isActive) {
+      next(new AppError('Account is inactive or no longer exists', 401, 'UNAUTHORIZED'));
+      return;
+    }
+
+    if (tokenVersion !== undefined && dbUser.tokenVersion !== tokenVersion) {
+      next(new AppError('Session has been revoked. Please sign in again.', 401, 'SESSION_REVOKED'));
+      return;
+    }
+
+    req.user = {
+      id: user.id,
+      email: dbUser.email,
+      role: dbUser.role,
+      departmentId: dbUser.departmentId,
+      semester: dbUser.semester,
+      section: dbUser.section,
+    };
     next();
   } catch (err) {
     next(err);

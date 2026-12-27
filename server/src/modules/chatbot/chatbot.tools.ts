@@ -263,9 +263,7 @@ export async function getLatestAnnouncements(language: SupportedLang): Promise<s
   });
 
   if (announcements.length === 0) {
-    return language === 'hi'
-      ? 'कोई हालिया घोषणा उपलब्ध नहीं है।'
-      : 'No recent announcements found.';
+    return language === 'hi' ? 'कोई हालिया घोषणा उपलब्ध नहीं है।' : 'No recent announcements found.';
   }
 
   const lines = announcements.map(

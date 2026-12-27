@@ -132,9 +132,7 @@ export default function FloatingChatWidget() {
                 )}
               </div>
             ))}
-            {sending && (
-              <p className="text-xs italic text-slate-400">{t('thinking')}</p>
-            )}
+            {sending && <p className="text-xs italic text-slate-400">{t('thinking')}</p>}
             {error && <p className="text-xs text-rose-600">{error}</p>}
           </div>
 
@@ -142,7 +140,10 @@ export default function FloatingChatWidget() {
             {t('disclaimer')}
           </p>
 
-          <form onSubmit={(e) => void handleSend(e)} className="flex gap-2 border-t border-slate-200 p-2.5 dark:border-slate-800">
+          <form
+            onSubmit={(e) => void handleSend(e)}
+            className="flex gap-2 border-t border-slate-200 p-2.5 dark:border-slate-800"
+          >
             <input
               type="text"
               value={input}

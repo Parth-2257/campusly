@@ -13,6 +13,7 @@ import {
   createOutpassSchema,
   createRoomSchema,
   createVisitorSchema,
+  hostelFilterQuerySchema,
   idParamsSchema,
   rateComplaintSchema,
   reviewDecisionSchema,
@@ -47,7 +48,7 @@ router.post(
   validate({ body: createFloorSchema }),
   controller.createFloor,
 );
-router.get('/rooms', controller.listRooms);
+router.get('/rooms', validate({ query: hostelFilterQuerySchema }), controller.listRooms);
 router.post(
   '/rooms',
   requireRole(Role.WARDEN, Role.ADMIN),
@@ -109,7 +110,12 @@ router.patch(
   controller.reviewOutpass,
 );
 
-router.get('/visitors', requireRole(Role.WARDEN, Role.ADMIN), controller.listVisitors);
+router.get(
+  '/visitors',
+  requireRole(Role.WARDEN, Role.ADMIN),
+  validate({ query: hostelFilterQuerySchema }),
+  controller.listVisitors,
+);
 router.post(
   '/visitors',
   requireRole(Role.WARDEN, Role.ADMIN),
