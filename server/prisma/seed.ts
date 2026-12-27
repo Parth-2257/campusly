@@ -53,6 +53,9 @@ import {
   ComplaintPriority,
   ComplaintStatus,
   OutpassStatus,
+  OutpassType,
+  MealType,
+  Gender,
 } from '@prisma/client';
 import { hashPassword } from '../src/utils/password.util.js';
 
@@ -3458,10 +3461,247 @@ async function main() {
       id: 'seed-hostel-outpass-1',
       studentId: student1.id,
       hostelId: nilgiriHostel.id,
+      type: OutpassType.OVERNIGHT,
+      destination: 'Home (Pune)',
+      emergencyContact: '+91 98000 00999',
       fromDate: new Date(nowMs + 3 * 86400000),
       toDate: new Date(nowMs + 5 * 86400000),
       reason: 'Weekend family visit',
       status: OutpassStatus.PENDING,
+    },
+  });
+
+  // Security guard demo user
+  await prisma.user.upsert({
+    where: { email: 'security@campusly.local' },
+    update: {
+      passwordHash: defaultPasswordHash,
+      role: Role.SECURITY,
+      designation: 'Main Gate Security Officer',
+      employeeId: 'EMP-SEC-001',
+    },
+    create: {
+      email: 'security@campusly.local',
+      name: 'Rajesh Singh',
+      passwordHash: defaultPasswordHash,
+      role: Role.SECURITY,
+      departmentId: me.id,
+      phone: '+91 98000 00601',
+      bio: 'Handles hostel gate QR outpass verification and entry/exit logging.',
+      designation: 'Main Gate Security Officer',
+      employeeId: 'EMP-SEC-001',
+    },
+  });
+
+  // Set sample gender on seeded hostel residents
+  await prisma.user.update({ where: { id: student1.id }, data: { gender: Gender.MALE } });
+  await prisma.user.update({ where: { id: student2.id }, data: { gender: Gender.FEMALE } });
+  await prisma.user.update({ where: { id: student3.id }, data: { gender: Gender.MALE } });
+
+  // Hostel block, room metadata, and girls hostel
+  await prisma.hostel.update({
+    where: { id: nilgiriHostel.id },
+    data: { address: 'North Residential Zone, Campus Road 2' },
+  });
+
+  const blockA = await prisma.hostelBlock.upsert({
+    where: { hostelId_name: { hostelId: nilgiriHostel.id, name: 'Block A' } },
+    update: {},
+    create: {
+      id: 'seed-hostel-block-a',
+      hostelId: nilgiriHostel.id,
+      name: 'Block A',
+      code: 'N-A',
+    },
+  });
+
+  await prisma.hostelFloor.update({
+    where: { id: nilgiriFloor1.id },
+    data: { blockId: blockA.id },
+  });
+
+  await prisma.hostelRoom.update({
+    where: { id: room101.id },
+    data: {
+      blockId: blockA.id,
+      amenities: ['Wi-Fi', 'Study Desk', 'Ceiling Fan', 'Wardrobe'],
+      fee: 32000,
+    },
+  });
+
+  const room102 = await prisma.hostelRoom.update({
+    where: { id: 'seed-hostel-room-102' },
+    data: {
+      blockId: blockA.id,
+      amenities: ['Wi-Fi', 'Balcony', 'Study Desk', 'Wardrobe'],
+      fee: 35000,
+    },
+  });
+  await prisma.hostelBed.upsert({
+    where: { roomId_bedNumber: { roomId: room102.id, bedNumber: 'B1' } },
+    update: {},
+    create: { id: 'seed-bed-102-b1', roomId: room102.id, bedNumber: 'B1', isOccupied: false },
+  });
+  await prisma.hostelBed.upsert({
+    where: { roomId_bedNumber: { roomId: room102.id, bedNumber: 'B2' } },
+    update: {},
+    create: { id: 'seed-bed-102-b2', roomId: room102.id, bedNumber: 'B2', isOccupied: false },
+  });
+
+  const aravalliHostel = await prisma.hostel.upsert({
+    where: { name: 'Aravalli Girls Hostel' },
+    update: { wardenId: warden.id },
+    create: {
+      id: 'seed-hostel-aravalli',
+      name: 'Aravalli Girls Hostel',
+      type: HostelType.GIRLS,
+      wardenId: warden.id,
+      address: 'South Residential Zone, Lake View Road',
+      rules: 'Main gate closes at 10:00 PM. Overnight leave requires parent confirmation.',
+    },
+  });
+  const aravalliFloor1 = await prisma.hostelFloor.upsert({
+    where: { hostelId_floorNumber: { hostelId: aravalliHostel.id, floorNumber: 1 } },
+    update: {},
+    create: {
+      id: 'seed-hostel-aravalli-f1',
+      hostelId: aravalliHostel.id,
+      floorNumber: 1,
+      name: 'First Floor',
+    },
+  });
+  const aravalliRoom = await prisma.hostelRoom.upsert({
+    where: { hostelId_roomNumber: { hostelId: aravalliHostel.id, roomNumber: 'A-101' } },
+    update: {},
+    create: {
+      id: 'seed-hostel-room-a101',
+      hostelId: aravalliHostel.id,
+      floorId: aravalliFloor1.id,
+      roomNumber: 'A-101',
+      capacity: 2,
+      type: 'DOUBLE',
+      amenities: ['Wi-Fi', 'Geyser', 'Study Desk'],
+      fee: 34000,
+      status: HostelRoomStatus.AVAILABLE,
+    },
+  });
+  await prisma.hostelBed.upsert({
+    where: { roomId_bedNumber: { roomId: aravalliRoom.id, bedNumber: 'B1' } },
+    update: {},
+    create: { id: 'seed-bed-a101-b1', roomId: aravalliRoom.id, bedNumber: 'B1', isOccupied: false },
+  });
+
+  await prisma.hostelApplication.upsert({
+    where: { id: 'seed-hostel-app-1' },
+    update: {},
+    create: {
+      id: 'seed-hostel-app-1',
+      studentId: student2.id,
+      preferredHostelId: aravalliHostel.id,
+      preferredRoomType: 'DOUBLE',
+      notes: 'Prefer quiet floor near study room.',
+    },
+  });
+
+  // Sample approved outpass + late return outpass
+  await prisma.hostelOutpass.upsert({
+    where: { id: 'seed-hostel-outpass-2' },
+    update: {},
+    create: {
+      id: 'seed-hostel-outpass-2',
+      studentId: student3.id,
+      hostelId: nilgiriHostel.id,
+      type: OutpassType.DAY_OUTING,
+      destination: 'City Mall',
+      emergencyContact: '+91 98000 00888',
+      fromDate: new Date(nowMs - 86400000),
+      toDate: new Date(nowMs - 86400000 + 6 * 3600000),
+      actualExitAt: new Date(nowMs - 86400000),
+      actualEntryAt: new Date(nowMs - 86400000 + 7 * 3600000),
+      isLateReturn: true,
+      lateMinutes: 45,
+      reason: 'Shopping & movie',
+      status: OutpassStatus.APPROVED,
+      reviewedById: warden.id,
+      qrNonce: 'seed-nonce-outpass-2',
+    },
+  });
+
+  // Complaint timeline seed
+  await prisma.hostelComplaintTimeline.upsert({
+    where: { id: 'seed-cmp-tl-1' },
+    update: {},
+    create: {
+      id: 'seed-cmp-tl-1',
+      complaintId: 'seed-hostel-cmp-1',
+      actorId: student1.id,
+      fromStatus: null,
+      toStatus: ComplaintStatus.SUBMITTED,
+      note: 'Complaint submitted by student',
+    },
+  });
+
+  // Full weekly mess menu (Tuesday–Sunday alongside Monday)
+  const extraMenus: Array<[DayOfWeek, string, string, string, string]> = [
+    [DayOfWeek.TUESDAY, 'Idli Sambar, Chutney', 'Dal Makhani, Jeera Rice, Roti', 'Poha & Tea', 'Veg Pulao, Raita, Paneer Curry'],
+    [DayOfWeek.WEDNESDAY, 'Poha, Banana, Milk', 'Chole Bhature, Salad', 'Veg Cutlet', 'Egg/Paneer Curry, Rice, Roti'],
+    [DayOfWeek.THURSDAY, 'Upma, Boiled Egg/Sprouts', 'Kadhi Pakora, Rice, Roti', 'Bhel Puri', 'Mix Veg, Dal Fry, Chapati'],
+    [DayOfWeek.FRIDAY, 'Dosa, Sambar, Chutney', 'Veg Biryani, Raita', 'Bread Pakora', 'Malai Kofta, Naan, Rice'],
+    [DayOfWeek.SATURDAY, 'Pav Bhaji, Tea', 'Aloo Gobhi, Dal, Rice', 'Cookies & Chai', 'Chilli Paneer, Fried Rice'],
+    [DayOfWeek.SUNDAY, 'Chole Kulche, Lassi', 'Special Thali & Sweet', 'Maggi & Coffee', 'Dal Khichdi, Papad, Salad'],
+  ];
+  for (const [dayOfWeek, breakfast, lunch, snacks, dinner] of extraMenus) {
+    await prisma.hostelMessMenu.upsert({
+      where: { hostelId_dayOfWeek: { hostelId: nilgiriHostel.id, dayOfWeek } },
+      update: {},
+      create: {
+        hostelId: nilgiriHostel.id,
+        dayOfWeek,
+        breakfast,
+        lunch,
+        snacks,
+        dinner,
+        updatedById: warden.id,
+      },
+    });
+  }
+
+  const tomorrowDate = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), new Date().getUTCDate() + 1));
+  await prisma.hostelMealSkip.upsert({
+    where: {
+      studentId_mealDate_mealType: {
+        studentId: student1.id,
+        mealDate: tomorrowDate,
+        mealType: MealType.LUNCH,
+      },
+    },
+    update: {},
+    create: {
+      hostelId: nilgiriHostel.id,
+      studentId: student1.id,
+      mealDate: tomorrowDate,
+      mealType: MealType.LUNCH,
+      reason: 'Department workshop off-campus',
+    },
+  });
+
+  const todayDate = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), new Date().getUTCDate()));
+  await prisma.hostelMealRating.upsert({
+    where: {
+      studentId_mealDate_mealType: {
+        studentId: student1.id,
+        mealDate: todayDate,
+        mealType: MealType.BREAKFAST,
+      },
+    },
+    update: {},
+    create: {
+      hostelId: nilgiriHostel.id,
+      studentId: student1.id,
+      mealDate: todayDate,
+      mealType: MealType.BREAKFAST,
+      rating: 4,
+      comment: 'Hot and fresh parathas today.',
     },
   });
 
