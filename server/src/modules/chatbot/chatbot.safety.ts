@@ -83,5 +83,11 @@ export function evaluateMessageSafety(input: string, language: SupportedLang): S
 
 export function sanitizePromptInput(text: string): string {
   // Neutralize control characters and delimit user text clearly for downstream LLMs
-  return text.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '').trim();
+  return Array.from(text)
+    .filter((ch) => {
+      const code = ch.charCodeAt(0);
+      return code === 9 || code === 10 || code === 13 || (code >= 32 && code !== 127);
+    })
+    .join('')
+    .trim();
 }

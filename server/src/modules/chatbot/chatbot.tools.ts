@@ -23,7 +23,8 @@ export interface GroundedContext {
 export async function searchFaqs(query: string, language: SupportedLang) {
   const terms = query
     .toLowerCase()
-    .split(/[^a-z0-9\u0900-\u097F]+/i)
+    .split(/\s+/)
+    .map((t) => t.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, ''))
     .filter((t) => t.length >= 3);
 
   if (terms.length === 0) return [];

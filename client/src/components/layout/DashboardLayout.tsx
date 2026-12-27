@@ -1,12 +1,17 @@
 import { useEffect, useState } from 'react';
 import { Outlet } from 'react-router-dom';
 import { Menu } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import Sidebar from './Sidebar';
 import NotificationCenter from '../../features/notifications/NotificationCenter';
+import LanguageSwitcher from '../ui/LanguageSwitcher';
+import OfflineBanner from '../ui/OfflineBanner';
+import FloatingChatWidget from '../../features/chatbot/components/FloatingChatWidget';
 
 const THEME_KEY = 'campusly_theme';
 
 export default function DashboardLayout() {
+  const { t } = useTranslation('common');
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [darkMode, setDarkMode] = useState(() => localStorage.getItem(THEME_KEY) === 'dark');
 
@@ -41,17 +46,21 @@ export default function DashboardLayout() {
             <Menu className="h-5 w-5" />
           </button>
           <span className="text-sm font-medium text-slate-600 dark:text-slate-300">
-            Academic Workspace
+            {t('workspaceTitle')}
           </span>
           <div className="ml-auto flex items-center gap-2">
+            <LanguageSwitcher />
             <NotificationCenter />
           </div>
         </header>
+
+        <OfflineBanner />
 
         <main className="flex-1 p-4 lg:p-8">
           <Outlet />
         </main>
       </div>
+      <FloatingChatWidget />
     </div>
   );
 }

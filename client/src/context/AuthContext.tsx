@@ -1,5 +1,6 @@
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
 import { AUTH_TOKEN_KEY, AUTH_USER_KEY } from '../lib/api';
+import { clearOfflineCaches } from '../lib/offlineQueue';
 
 export type UserRole =
   | 'STUDENT'
@@ -57,6 +58,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       clearSession: () => {
         localStorage.removeItem(AUTH_TOKEN_KEY);
         localStorage.removeItem(AUTH_USER_KEY);
+        void clearOfflineCaches();
         setToken(null);
         setUser(null);
       },
