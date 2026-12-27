@@ -103,10 +103,15 @@ export class MockPaymentProvider implements PaymentProvider {
   private readonly secret: string;
 
   constructor(secret?: string) {
-    this.secret =
-      secret?.trim() ||
-      process.env.FEE_MOCK_PAYMENT_SECRET?.trim() ||
-      'campusly_test_mock_payment_secret_dev_only';
+    const configured = secret?.trim() || process.env.FEE_MOCK_PAYMENT_SECRET?.trim();
+    if (!configured && process.env.NODE_ENV === 'production') {
+      throw new AppError(
+        'FEE_MOCK_PAYMENT_SECRET must be configured in production when Razorpay keys are not set',
+        500,
+        'SERVER_CONFIG_ERROR',
+      );
+    }
+    this.secret = configured || 'campusly_test_mock_payment_secret_dev_only';
   }
 
   async createOrder(input: CreateOrderInput): Promise<CreateOrderOutput> {

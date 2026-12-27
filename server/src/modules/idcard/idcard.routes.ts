@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { Role } from '@prisma/client';
 import { authenticate, requireRole } from '../../middleware/auth.middleware.js';
+import { rateLimit } from '../../middleware/rateLimit.middleware.js';
 import { validate } from '../../middleware/validate.middleware.js';
 import * as controller from './idcard.controller.js';
 import {
@@ -26,7 +27,19 @@ const router = Router();
  *       200:
  *         description: Verification status and basic holder info if valid
  */
-router.get('/verify', validate({ query: verifyTokenQuerySchema }), controller.verifyPublic);
+const verifyRateLimit = rateLimit({
+  prefix: 'idcard:verify',
+  limit: 60,
+  windowSeconds: 60,
+  message: 'Too many ID verification lookups. Please wait a minute.',
+});
+
+router.get(
+  '/verify',
+  verifyRateLimit,
+  validate({ query: verifyTokenQuerySchema }),
+  controller.verifyPublic,
+);
 
 // All routes below require authentication
 router.use(authenticate);

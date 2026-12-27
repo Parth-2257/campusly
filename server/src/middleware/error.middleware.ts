@@ -28,9 +28,28 @@ export function errorHandler(
     return;
   }
 
+  if (err instanceof SyntaxError && 'body' in err) {
+    sendError(res, 400, 'Malformed JSON request body', 'INVALID_JSON');
+    return;
+  }
+
+  if (
+    typeof err === 'object' &&
+    err !== null &&
+    'type' in err &&
+    (err as { type?: string }).type === 'entity.too.large'
+  ) {
+    sendError(res, 413, 'Request payload is too large', 'PAYLOAD_TOO_LARGE');
+    return;
+  }
+
   if (err instanceof Prisma.PrismaClientKnownRequestError) {
     if (err.code === 'P2002') {
       sendError(res, 409, 'A record with this unique value already exists', 'CONFLICT');
+      return;
+    }
+    if (err.code === 'P2003') {
+      sendError(res, 400, 'Referenced record does not exist', 'INVALID_REFERENCE');
       return;
     }
     if (err.code === 'P2025') {

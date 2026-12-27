@@ -67,9 +67,66 @@ async function syncCourseConversationsForUser(userId: string): Promise<void> {
   const courseIds = Array.from(
     new Set([...taughtCourses.map((c) => c.id), ...enrollments.map((e) => e.courseId)]),
   );
+  if (courseIds.length === 0) return;
 
-  for (const courseId of courseIds) {
-    await ensureCourseConversationInternal(courseId);
+  const courses = await prisma.course.findMany({
+    where: { id: { in: courseIds } },
+    select: {
+      id: true,
+      code: true,
+      name: true,
+      teacherId: true,
+      enrollments: { select: { studentId: true } },
+      conversation: {
+        select: {
+          id: true,
+          members: { select: { userId: true } },
+        },
+      },
+    },
+  });
+
+  for (const course of courses) {
+    const desiredMembers = new Map<string, ConversationRole>();
+    for (const e of course.enrollments) {
+      desiredMembers.set(e.studentId, ConversationRole.MEMBER);
+    }
+    if (course.teacherId) {
+      desiredMembers.set(course.teacherId, ConversationRole.ADMIN);
+    }
+
+    if (!course.conversation) {
+      await prisma.conversation.create({
+        data: {
+          type: ConversationType.COURSE,
+          name: `${course.code} — ${course.name}`,
+          courseId: course.id,
+          createdById: course.teacherId ?? null,
+          members: {
+            create: Array.from(desiredMembers.entries()).map(([uid, role]) => ({
+              userId: uid,
+              role,
+            })),
+          },
+        },
+        select: { id: true },
+      });
+      continue;
+    }
+
+    const existingSet = new Set(course.conversation.members.map((m) => m.userId));
+    const missing = Array.from(desiredMembers.entries()).filter(([uid]) => !existingSet.has(uid));
+
+    if (missing.length > 0) {
+      await prisma.conversationMember.createMany({
+        data: missing.map(([uid, role]) => ({
+          conversationId: course.conversation!.id,
+          userId: uid,
+          role,
+        })),
+        skipDuplicates: true,
+      });
+    }
   }
 }
 

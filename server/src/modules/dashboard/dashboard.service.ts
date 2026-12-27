@@ -52,7 +52,10 @@ export async function getPreferences(user: AuthUser) {
     : null;
   return {
     preferredLanguage: row?.preferredLanguage === 'hi' ? 'hi' : 'en',
-    dashboardWidgets: storedWidgets && storedWidgets.length > 0 ? storedWidgets : getDefaultWidgetsForRole(user.role),
+    dashboardWidgets:
+      storedWidgets && storedWidgets.length > 0
+        ? storedWidgets
+        : getDefaultWidgetsForRole(user.role),
   };
 }
 
@@ -133,7 +136,12 @@ export async function globalSearch(q: string) {
       subtitle: `${b.author} (${b.availableCopies} avail)`,
       link: '/library',
     })),
-    courses: courses.map((c) => ({ id: c.id, title: `${c.code} — ${c.name}`, subtitle: 'Course', link: '/timetable' })),
+    courses: courses.map((c) => ({
+      id: c.id,
+      title: `${c.code} — ${c.name}`,
+      subtitle: 'Course',
+      link: '/timetable',
+    })),
   };
 }
 
@@ -175,18 +183,43 @@ export async function getDashboardSummary(user: AuthUser) {
   ]);
 
   let attendanceAlerts: Array<{ courseCode: string; courseName: string; percentage: number }> = [];
-  let pendingFees: Array<{ id: string; name: string; dueRupees: number; dueDate: string; status: string }> = [];
-  let libraryDues: Array<{ id: string; title: string; dueDate: string; status: string; fineAmount: number }> = [];
-  let upcomingExams: Array<{ id: string; title: string; courseCode: string; examDate: string; room: string }> = [];
-  let adminStats: { totalUsers: number; pendingFeedback: number; openPlacements: number; activeEvents: number } | null =
-    null;
+  let pendingFees: Array<{
+    id: string;
+    name: string;
+    dueRupees: number;
+    dueDate: string;
+    status: string;
+  }> = [];
+  let libraryDues: Array<{
+    id: string;
+    title: string;
+    dueDate: string;
+    status: string;
+    fineAmount: number;
+  }> = [];
+  let upcomingExams: Array<{
+    id: string;
+    title: string;
+    courseCode: string;
+    examDate: string;
+    room: string;
+  }> = [];
+  let adminStats: {
+    totalUsers: number;
+    pendingFeedback: number;
+    openPlacements: number;
+    activeEvents: number;
+  } | null = null;
   let teacherPending: { activeSessions: number; pendingSubmissions: number } | null = null;
 
   if (user.role === 'STUDENT') {
     const [attRecords, fees, issues, enrollments] = await Promise.all([
       prisma.attendanceRecord.findMany({
         where: { studentId: user.id },
-        select: { status: true, session: { select: { course: { select: { code: true, name: true } } } } },
+        select: {
+          status: true,
+          session: { select: { course: { select: { code: true, name: true } } } },
+        },
         take: 400,
       }),
       prisma.studentFee.findMany({
@@ -212,7 +245,8 @@ export async function getDashboardSummary(user: AuthUser) {
       const code = r.session.course.code;
       const entry = byCourse.get(code) ?? { name: r.session.course.name, total: 0, present: 0 };
       entry.total += 1;
-      if (r.status === 'PRESENT' || r.status === 'LATE' || r.status === 'EXCUSED') entry.present += 1;
+      if (r.status === 'PRESENT' || r.status === 'LATE' || r.status === 'EXCUSED')
+        entry.present += 1;
       byCourse.set(code, entry);
     }
     attendanceAlerts = Array.from(byCourse.entries())
@@ -243,7 +277,11 @@ export async function getDashboardSummary(user: AuthUser) {
     const exams = await prisma.exam.findMany({
       where: {
         examDate: { gte: now },
-        ...(courseIds.length > 0 ? { courseId: { in: courseIds } } : user.semester ? { semester: user.semester } : {}),
+        ...(courseIds.length > 0
+          ? { courseId: { in: courseIds } }
+          : user.semester
+            ? { semester: user.semester }
+            : {}),
       },
       include: { course: { select: { code: true } } },
       orderBy: { examDate: 'asc' },

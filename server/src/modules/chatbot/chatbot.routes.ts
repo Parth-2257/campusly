@@ -4,6 +4,7 @@ import { validate } from '../../middleware/validate.middleware.js';
 import * as controller from './chatbot.controller.js';
 import {
   conversationParamsSchema,
+  createConversationSchema,
   createFaqSchema,
   faqParamsSchema,
   faqQuerySchema,
@@ -28,7 +29,11 @@ router.use(authenticate);
  *         description: Conversation list
  */
 router.get('/conversations', controller.listConversations);
-router.post('/conversations', controller.createConversation);
+router.post(
+  '/conversations',
+  validate({ body: createConversationSchema }),
+  controller.createConversation,
+);
 router.delete('/conversations', controller.clearAllConversations);
 router.get(
   '/conversations/:id',

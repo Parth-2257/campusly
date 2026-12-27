@@ -150,6 +150,7 @@ export async function updateComplaintStatus(req: Request, res: Response, next: N
 
 export async function addComplaintComment(req: Request, res: Response, next: NextFunction) {
   try {
+    const isStaff = req.user!.role === Role.WARDEN || req.user!.role === Role.ADMIN;
     sendSuccess(res, {
       statusCode: 201,
       message: 'Comment added',
@@ -157,6 +158,7 @@ export async function addComplaintComment(req: Request, res: Response, next: Nex
         req.params.id as string,
         req.user!.id,
         req.body.content,
+        isStaff,
       ),
     });
   } catch (err) {

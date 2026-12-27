@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { authenticate } from '../../middleware/auth.middleware.js';
+import { rateLimit } from '../../middleware/rateLimit.middleware.js';
 import { validate } from '../../middleware/validate.middleware.js';
 import * as controller from './users.controller.js';
 import {
@@ -25,7 +26,27 @@ const router = Router();
  *       401:
  *         description: Invalid credentials
  */
-router.post('/session', validate({ body: devSessionSchema }), controller.createDevSession);
+const loginRateLimit = rateLimit({
+  prefix: 'auth:login',
+  limit: 20,
+  windowSeconds: 15 * 60,
+  message: 'Too many login attempts. Please try again in 15 minutes.',
+});
+
+const passwordRateLimit = rateLimit({
+  prefix: 'auth:password',
+  limit: 10,
+  windowSeconds: 15 * 60,
+  keyBy: 'userOrIp',
+  message: 'Too many password change attempts. Please wait 15 minutes.',
+});
+
+router.post(
+  '/session',
+  loginRateLimit,
+  validate({ body: devSessionSchema }),
+  controller.createDevSession,
+);
 
 router.use(authenticate);
 
@@ -79,6 +100,7 @@ router.patch('/me', validate({ body: updateMyProfileSchema }), controller.update
  */
 router.post(
   '/me/change-password',
+  passwordRateLimit,
   validate({ body: changePasswordSchema }),
   controller.changePassword,
 );

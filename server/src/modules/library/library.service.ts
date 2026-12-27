@@ -239,8 +239,17 @@ async function notifyNextWaitlistUser(bookId: string) {
 }
 
 export async function issueBook(input: IssueBookInput, issuedById: string) {
-  const book = await prisma.libraryBook.findUnique({ where: { id: input.bookId } });
+  const [book, targetUser] = await Promise.all([
+    prisma.libraryBook.findUnique({ where: { id: input.bookId } }),
+    prisma.user.findUnique({
+      where: { id: input.userId },
+      select: { id: true, isActive: true },
+    }),
+  ]);
   if (!book) throw new AppError('Book not found', 404);
+  if (!targetUser || !targetUser.isActive) {
+    throw new AppError('Active borrower account not found', 404);
+  }
 
   const activeCount = await prisma.libraryIssue.count({
     where: {
@@ -334,10 +343,10 @@ export async function renewBook(issueId: string, userId: string, isStaff: boolea
   if (!issue) throw new AppError('Issue record not found', 404);
   if (!isStaff && issue.userId !== userId) throw new AppError('Forbidden', 403);
   if (issue.status !== LibraryIssueStatus.ISSUED) {
-    throw new AppError('Only currently issued (non-overdue, 400) books can be renewed');
+    throw new AppError('Only currently issued (non-overdue) books can be renewed', 400);
   }
   if (!canRenewIssue(issue.renewalCount)) {
-    throw new AppError(`Maximum renewals (${LIBRARY_CONFIG.maxRenewals}, 400) reached`);
+    throw new AppError(`Maximum renewals (${LIBRARY_CONFIG.maxRenewals}) reached`, 400);
   }
 
   const newDueDate = new Date(
