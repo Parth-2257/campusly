@@ -121,6 +121,9 @@ All seeded demo accounts use the password **`Campusly@123`** (configurable via `
 | `notifications`     | Phase 2 | `server/src/modules/notifications` | `client/src/features/notifications` | Chat & Notifications   |
 | `library`           | Phase 3 | `server/src/modules/library`       | `client/src/features/library`       | Library & Hostel       |
 | `hostel`            | Phase 3 | `server/src/modules/hostel`        | `client/src/features/hostel`        | Library & Hostel       |
+| `outpass`           | Phase 3 | `server/src/modules/outpass`       | `client/src/features/outpass`       | Hostel Management      |
+| `hostelcomplaints`  | Phase 3 | `server/src/modules/hostelcomplaints` | `client/src/features/hostelcomplaints` | Hostel Management   |
+| `mess`              | Phase 3 | `server/src/modules/mess`          | `client/src/features/mess`          | Hostel Management      |
 | `placements`        | Phase 3 | `server/src/modules/placements`    | `client/src/features/placements`    | Placements             |
 | `resumes`           | Phase 3 | `server/src/modules/resumes`       | `client/src/features/resumes`       | Resume                 |
 | `interviews`        | Phase 3 | `server/src/modules/interviews`    | `client/src/features/interviews`    | Rach                   |
