@@ -55,6 +55,9 @@ import IdCardPage from './features/idcard/IdCardPage';
 import IdVerifyPage from './features/idcard/IdVerifyPage';
 import ChatPage from './features/chat/ChatPage';
 import NotificationsPage from './features/notifications/NotificationsPage';
+import DashboardHomePage from './features/dashboard/DashboardHomePage';
+import ChatbotPage from './features/chatbot/ChatbotPage';
+import AnalyticsPage from './features/analytics/AnalyticsPage';
 
 function OverviewPage() {
   return (
@@ -385,7 +388,10 @@ export default function App() {
     <Routes>
       <Route path="/id-verify" element={<IdVerifyPage />} />
       <Route element={<DashboardLayout />}>
-        <Route path="/" element={<OverviewPage />} />
+        <Route path="/" element={<DashboardHomePage />} />
+        <Route path="/overview-directory" element={<OverviewPage />} />
+        <Route path="/chatbot" element={<ChatbotPage />} />
+        <Route path="/analytics" element={<AnalyticsPage />} />
         <Route path="/timetable" element={<TimetablePage />} />
         <Route path="/attendance" element={<AttendancePage />} />
         <Route path="/assignments" element={<AssignmentsPage />} />

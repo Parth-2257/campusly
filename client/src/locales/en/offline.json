@@ -1,0 +1,11 @@
+{
+  "banner": "You are offline. Showing cached data.",
+  "lastSynced": "Last synced: {{time}}",
+  "queuedCount": "{{count}} queued action(s) waiting to sync",
+  "syncNow": "Sync now",
+  "updateAvailable": "A new version of Campusly is available.",
+  "updateNow": "Reload to update",
+  "blockedAction": "This action requires an internet connection (e.g., payments or bookings).",
+  "fallbackTitle": "You're currently offline",
+  "fallbackBody": "Some cached pages like Timetable, Notices, Campus Map, Digital ID, and Exam Schedule remain available while you reconnect."
+}

@@ -1,8 +1,10 @@
 import { Link, NavLink } from 'react-router-dom';
 import {
   Award,
+  BarChart3,
   Bell,
   BookOpen,
+  Bot,
   Briefcase,
   CalendarDays,
   CalendarRange,
@@ -30,6 +32,7 @@ import {
   Video,
   X,
 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../context/AuthContext';
 
 interface SidebarProps {
@@ -40,41 +43,48 @@ interface SidebarProps {
 }
 
 const baseNavItems = [
-  { to: '/', label: 'Overview', icon: Home, end: true },
-  { to: '/timetable', label: 'Timetable', icon: CalendarDays },
-  { to: '/attendance', label: 'Attendance', icon: ClipboardCheck },
-  { to: '/assignments', label: 'Assignments', icon: FileText },
-  { to: '/exams', label: 'Exams & Results', icon: Award },
-  { to: '/fees', label: 'Fee Payment', icon: CreditCard },
-  { to: '/id-card', label: 'Digital ID', icon: IdCard },
-  { to: '/notes', label: 'Notes', icon: BookOpen },
-  { to: '/doubts', label: 'Doubts', icon: MessageSquare },
-  { to: '/clubs', label: 'Clubs', icon: Users },
-  { to: '/events', label: 'Events', icon: CalendarRange },
-  { to: '/lostfound', label: 'Lost & Found', icon: PackageSearch },
-  { to: '/canteen', label: 'Canteen', icon: UtensilsCrossed },
-  { to: '/library', label: 'Library', icon: BookOpen },
-  { to: '/hostel', label: 'Hostel', icon: Home },
-  { to: '/placements', label: 'Placements', icon: Briefcase },
-  { to: '/resumes', label: 'Resume Builder', icon: FileSpreadsheet },
-  { to: '/interviews', label: 'Mock Interviews', icon: Video },
-  { to: '/alumni', label: 'Alumni', icon: GraduationCap },
-  { to: '/marketplace', label: 'Marketplace', icon: ShoppingBag },
-  { to: '/carpool', label: 'Carpool', icon: Car },
-  { to: '/feedback', label: 'Feedback', icon: MessageSquareWarning },
-  { to: '/counselling', label: 'Counselling', icon: HeartHandshake },
-  { to: '/map', label: 'Campus Map', icon: MapPin },
-  { to: '/chat', label: 'Chat', icon: MessageCircle },
-  { to: '/notifications', label: 'Notifications', icon: Bell },
-  { to: '/profile', label: 'Profile', icon: UserCircle },
+  { to: '/', labelKey: 'overview', icon: Home, end: true },
+  { to: '/timetable', labelKey: 'timetable', icon: CalendarDays },
+  { to: '/attendance', labelKey: 'attendance', icon: ClipboardCheck },
+  { to: '/assignments', labelKey: 'assignments', icon: FileText },
+  { to: '/exams', labelKey: 'exams', icon: Award },
+  { to: '/fees', labelKey: 'fees', icon: CreditCard },
+  { to: '/id-card', labelKey: 'idCard', icon: IdCard },
+  { to: '/notes', labelKey: 'notes', icon: BookOpen },
+  { to: '/doubts', labelKey: 'doubts', icon: MessageSquare },
+  { to: '/clubs', labelKey: 'clubs', icon: Users },
+  { to: '/events', labelKey: 'events', icon: CalendarRange },
+  { to: '/lostfound', labelKey: 'lostFound', icon: PackageSearch },
+  { to: '/canteen', labelKey: 'canteen', icon: UtensilsCrossed },
+  { to: '/library', labelKey: 'library', icon: BookOpen },
+  { to: '/hostel', labelKey: 'hostel', icon: Home },
+  { to: '/placements', labelKey: 'placements', icon: Briefcase },
+  { to: '/resumes', labelKey: 'resumes', icon: FileSpreadsheet },
+  { to: '/interviews', labelKey: 'interviews', icon: Video },
+  { to: '/alumni', labelKey: 'alumni', icon: GraduationCap },
+  { to: '/marketplace', labelKey: 'marketplace', icon: ShoppingBag },
+  { to: '/carpool', labelKey: 'carpool', icon: Car },
+  { to: '/feedback', labelKey: 'feedback', icon: MessageSquareWarning },
+  { to: '/counselling', labelKey: 'counselling', icon: HeartHandshake },
+  { to: '/map', labelKey: 'map', icon: MapPin },
+  { to: '/chat', labelKey: 'chat', icon: MessageCircle },
+  { to: '/chatbot', labelKey: 'chatbot', icon: Bot },
+  { to: '/notifications', labelKey: 'notifications', icon: Bell },
+  { to: '/profile', labelKey: 'profile', icon: UserCircle },
 ];
 
 export default function Sidebar({ open, onClose, darkMode, onToggleDarkMode }: SidebarProps) {
   const { user } = useAuth();
-  const navItems =
-    user?.role === 'ADMIN'
-      ? [...baseNavItems, { to: '/admin', label: 'Admin', icon: ShieldCheck }]
-      : baseNavItems;
+  const { t } = useTranslation(['nav', 'common']);
+  const navItems = [
+    ...baseNavItems,
+    ...(user?.role === 'ADMIN' || user?.role === 'TEACHER'
+      ? [{ to: '/analytics', labelKey: 'analytics', icon: BarChart3 }]
+      : []),
+    ...(user?.role === 'ADMIN'
+      ? [{ to: '/admin', labelKey: 'admin', icon: ShieldCheck }]
+      : []),
+  ];
 
   return (
     <>
@@ -96,9 +106,9 @@ export default function Sidebar({ open, onClose, darkMode, onToggleDarkMode }: S
             </div>
             <div>
               <p className="text-base font-semibold leading-tight text-slate-900 dark:text-white">
-                Campusly
+                {t('common:appName')}
               </p>
-              <p className="text-xs text-slate-500 dark:text-slate-400">Campus Super App</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">{t('common:appSubtitle')}</p>
             </div>
           </div>
           <button
@@ -129,7 +139,7 @@ export default function Sidebar({ open, onClose, darkMode, onToggleDarkMode }: S
                 }
               >
                 <Icon className="h-4 w-4 shrink-0" />
-                {item.label}
+                {t(`nav:${item.labelKey}`)}
               </NavLink>
             );
           })}
@@ -155,7 +165,7 @@ export default function Sidebar({ open, onClose, darkMode, onToggleDarkMode }: S
               onClick={onClose}
               className="block rounded-xl bg-amber-50 p-3 text-xs text-amber-800 transition-colors hover:bg-amber-100 dark:bg-amber-950/40 dark:text-amber-200 dark:hover:bg-amber-950/60"
             >
-              Not signed in yet. Click here to sign in with your Campusly account.
+              {t('common:signInPrompt')}
             </Link>
           )}
 
@@ -165,7 +175,7 @@ export default function Sidebar({ open, onClose, darkMode, onToggleDarkMode }: S
             className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
           >
             {darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-            {darkMode ? 'Light mode' : 'Dark mode'}
+            {darkMode ? t('common:lightMode') : t('common:darkMode')}
           </button>
         </div>
       </aside>
