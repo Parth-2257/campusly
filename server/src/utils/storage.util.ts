@@ -16,6 +16,39 @@ export interface UploadPolicy {
   label: string;
 }
 
+export const MATERIAL_UPLOAD_POLICY: UploadPolicy = {
+  folder: 'materials',
+  maxBytes: (Number(process.env.MATERIAL_MAX_FILE_SIZE_MB) || 50) * 1024 * 1024,
+  allowedMimeTypes: [
+    'application/pdf',
+    'application/msword',
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    'application/vnd.ms-powerpoint',
+    'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+    'text/plain',
+    'image/png',
+    'image/jpeg',
+    'image/webp',
+    'video/mp4',
+    'video/webm',
+  ],
+  allowedExtensions: [
+    '.pdf',
+    '.doc',
+    '.docx',
+    '.ppt',
+    '.pptx',
+    '.txt',
+    '.png',
+    '.jpg',
+    '.jpeg',
+    '.webp',
+    '.mp4',
+    '.webm',
+  ],
+  label: 'Course Material',
+};
+
 export const ASSIGNMENT_UPLOAD_POLICY: UploadPolicy = {
   folder: 'assignments',
   maxBytes: 10 * 1024 * 1024, // 10 MB
