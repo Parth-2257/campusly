@@ -37,6 +37,8 @@ import AttendancePage from './features/attendance/AttendancePage';
 import ProfilePage from './features/profile/ProfilePage';
 import AdminPage from './features/admin/AdminPage';
 import AssignmentsPage from './features/assignments/AssignmentsPage';
+import MaterialsPage from './features/materials/MaterialsPage';
+import CourseHubPage from './features/coursehub/CourseHubPage';
 import AssignmentsDashboardWidget from './features/assignments/components/AssignmentsDashboardWidget';
 import NotesPage from './features/notes/NotesPage';
 import DoubtsPage from './features/doubts/DoubtsPage';
@@ -494,6 +496,8 @@ export default function App() {
         <Route path="/timetable" element={<TimetablePage />} />
         <Route path="/attendance" element={<AttendancePage />} />
         <Route path="/assignments" element={<AssignmentsPage />} />
+        <Route path="/materials" element={<MaterialsPage />} />
+        <Route path="/coursehub" element={<CourseHubPage />} />
         <Route path="/exams" element={<ExamsPage />} />
         <Route path="/fees" element={<FeesPage />} />
         <Route path="/id-card" element={<IdCardPage />} />

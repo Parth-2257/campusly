@@ -2,6 +2,7 @@ import type { Request, Response, NextFunction } from 'express';
 import { sendSuccess } from '../../utils/apiResponse.js';
 import { sendStoredFile } from '../../utils/storage.util.js';
 import * as assignmentsService from './assignments.service.js';
+import * as lmsService from './assignments.lms.service.js';
 import type {
   CreateAssignmentInput,
   GradeSubmissionInput,
@@ -139,6 +140,85 @@ export async function downloadSubmissionFile(req: Request, res: Response, next: 
       req.params.submissionId,
     );
     await sendStoredFile(res, meta);
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function returnSubmission(req: Request, res: Response, next: NextFunction) {
+  try {
+    const data = await lmsService.returnSubmissionForResubmission(
+      req.user!,
+      req.params.id as string,
+      req.params.submissionId as string,
+      req.body.returnComment,
+    );
+    sendSuccess(res, { message: 'Submission returned for resubmission', data });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function bulkPublishGrades(req: Request, res: Response, next: NextFunction) {
+  try {
+    const data = await lmsService.bulkPublishGrades(
+      req.user!,
+      req.params.id as string,
+      req.body.submissionIds,
+    );
+    sendSuccess(res, { message: 'Grades published', data });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function getSimilarity(req: Request, res: Response, next: NextFunction) {
+  try {
+    const data = await lmsService.getAssignmentSimilarity(req.user!, req.params.id as string);
+    sendSuccess(res, { data });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function remindPending(req: Request, res: Response, next: NextFunction) {
+  try {
+    const data = await lmsService.remindPendingStudents(req.user!, req.params.id as string);
+    sendSuccess(res, { message: 'Reminders sent', data });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function downloadIcs(req: Request, res: Response, next: NextFunction) {
+  try {
+    const { ics, filename } = await lmsService.getAssignmentIcs(req.user!, req.params.id as string);
+    res.setHeader('Content-Type', 'text/calendar; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    res.send(ics);
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function downloadAllZip(req: Request, res: Response, next: NextFunction) {
+  try {
+    const { buffer, filename } = await lmsService.downloadAllSubmissionsZip(
+      req.user!,
+      req.params.id as string,
+    );
+    res.setHeader('Content-Type', 'application/zip');
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    res.send(buffer);
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function upcomingDeadlines(req: Request, res: Response, next: NextFunction) {
+  try {
+    const data = await lmsService.getUpcomingDeadlines(req.user!);
+    sendSuccess(res, { data });
   } catch (err) {
     next(err);
   }

@@ -8,9 +8,11 @@ import {
 import * as controller from './assignments.controller.js';
 import {
   assignmentIdParamsSchema,
+  bulkPublishGradesSchema,
   createAssignmentSchema,
   gradeSubmissionSchema,
   listAssignmentsQuerySchema,
+  returnSubmissionSchema,
   submissionParamsSchema,
   submitAssignmentSchema,
   updateAssignmentSchema,
@@ -44,6 +46,7 @@ router.get('/meta', controller.getMeta);
  *         description: Dashboard widget payload
  */
 router.get('/dashboard', controller.getDashboard);
+router.get('/upcoming', controller.upcomingDeadlines);
 
 /**
  * @openapi
@@ -206,6 +209,47 @@ router.get(
   '/:id/submissions/:submissionId/file',
   validate({ params: submissionParamsSchema }),
   controller.downloadSubmissionFile,
+);
+
+router.patch(
+  '/:id/submissions/:submissionId/return',
+  requireRole('TEACHER', 'ADMIN'),
+  validate({ params: submissionParamsSchema, body: returnSubmissionSchema }),
+  controller.returnSubmission,
+);
+
+router.post(
+  '/:id/publish-grades',
+  requireRole('TEACHER', 'ADMIN'),
+  validate({ params: assignmentIdParamsSchema, body: bulkPublishGradesSchema }),
+  controller.bulkPublishGrades,
+);
+
+router.get(
+  '/:id/similarity',
+  requireRole('TEACHER', 'ADMIN'),
+  validate({ params: assignmentIdParamsSchema }),
+  controller.getSimilarity,
+);
+
+router.post(
+  '/:id/remind',
+  requireRole('TEACHER', 'ADMIN'),
+  validate({ params: assignmentIdParamsSchema }),
+  controller.remindPending,
+);
+
+router.get(
+  '/:id/calendar.ics',
+  validate({ params: assignmentIdParamsSchema }),
+  controller.downloadIcs,
+);
+
+router.get(
+  '/:id/submissions/zip',
+  requireRole('TEACHER', 'ADMIN'),
+  validate({ params: assignmentIdParamsSchema }),
+  controller.downloadAllZip,
 );
 
 export default router;

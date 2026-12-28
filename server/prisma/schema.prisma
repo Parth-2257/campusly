@@ -296,6 +296,12 @@ model User {
   revokedDigitalIdCards    DigitalIdCard[]         @relation("DigitalIdRevoker")
   chatbotConversations     ChatbotConversation[]   @relation("ChatbotUser")
   chatbotFaqsUpdated       ChatbotFaq[]            @relation("ChatbotFaqUpdater")
+  courseMaterials          CourseMaterial[]        @relation("MaterialTeacher")
+  courseMaterialVisits     CourseMaterialVisit[]
+  courseAnnouncements      CourseAnnouncement[]    @relation("CourseAnnouncementAuthor")
+  courseQuestions          CourseQuestion[]        @relation("CourseQuestionAuthor")
+  courseAnswers            CourseAnswer[]          @relation("CourseAnswerAuthor")
+  courseQuestionReports    CourseQuestionReport[]  @relation("CourseQuestionReporter")
 
   @@index([departmentId, semester, section])
   @@index([role, isActive])
@@ -340,6 +346,10 @@ model Course {
   courseFeedbacks    CourseFeedback[]
   courseFeedbackReceipts CourseFeedbackReceipt[]
   exams              Exam[]
+  materials          CourseMaterial[]
+  materialVisits     CourseMaterialVisit[]
+  announcements      CourseAnnouncement[]
+  questions          CourseQuestion[]
 
   @@index([departmentId, semester])
   @@index([teacherId])
@@ -438,6 +448,11 @@ model Assignment {
   dueDate             DateTime
   maxMarks            Int
   allowLateSubmission Boolean                @default(false)
+  latePenaltyPercent  Int                    @default(0)
+  allowedFileTypes    String[]               @default([])
+  isGroup             Boolean                @default(false)
+  reminder24hSentAt   DateTime?
+  reminder2hSentAt    DateTime?
   attachmentUrl       String?
   attachmentName      String?
   attachmentMimeType  String?
@@ -457,15 +472,21 @@ model AssignmentSubmission {
   assignmentId String
   studentId    String
   textContent  String?
+  linkUrl      String?
   fileUrl      String?
   fileName     String?
   fileMimeType String?
   fileSize     Int?
   status       AssignmentSubmissionStatus @default(SUBMITTED)
   isLate       Boolean                    @default(false)
+  version      Int                        @default(1)
   submittedAt  DateTime                   @default(now())
   marks        Int?
   feedback     String?
+  gradesPublished Boolean                 @default(false)
+  publishedAt  DateTime?
+  returnedForResubmission Boolean         @default(false)
+  returnComment String?
   gradedById   String?
   gradedAt     DateTime?
   createdAt    DateTime                   @default(now())
@@ -473,6 +494,7 @@ model AssignmentSubmission {
   assignment   Assignment                 @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
   student      User                       @relation("AssignmentStudent", fields: [studentId], references: [id], onDelete: Cascade)
   gradedBy     User?                      @relation("AssignmentGrader", fields: [gradedById], references: [id], onDelete: SetNull)
+  versions     AssignmentSubmissionVersion[]
 
   @@unique([assignmentId, studentId])
   @@index([studentId, submittedAt])
@@ -2786,4 +2808,133 @@ model ChatbotFaq {
 
   @@index([category, isActive])
   @@index([isActive])
+}
+
+model AssignmentSubmissionVersion {
+  id           String               @id @default(cuid())
+  submissionId String
+  version      Int
+  textContent  String?
+  linkUrl      String?
+  fileUrl      String?
+  fileName     String?
+  fileMimeType String?
+  fileSize     Int?
+  isLate       Boolean              @default(false)
+  submittedAt  DateTime             @default(now())
+  submission   AssignmentSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+
+  @@unique([submissionId, version])
+  @@index([submissionId, submittedAt])
+}
+
+enum MaterialType {
+  FILE
+  LINK
+  NOTE
+}
+
+model CourseMaterial {
+  id            String       @id @default(cuid())
+  courseId      String
+  teacherId     String
+  title         String
+  description   String?
+  unit          String
+  tags          String[]     @default([])
+  type          MaterialType
+  fileUrl       String?
+  fileName      String?
+  fileMimeType  String?
+  fileSize      Int?
+  linkUrl       String?
+  content       String?
+  orderIndex    Int          @default(0)
+  isDraft       Boolean      @default(false)
+  publishAt     DateTime?
+  viewCount     Int          @default(0)
+  downloadCount Int          @default(0)
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  course        Course       @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  teacher       User         @relation("MaterialTeacher", fields: [teacherId], references: [id], onDelete: Restrict)
+
+  @@index([courseId, unit, orderIndex])
+  @@index([courseId, isDraft, publishAt])
+  @@index([teacherId])
+}
+
+model CourseMaterialVisit {
+  id            String   @id @default(cuid())
+  courseId      String
+  studentId     String
+  lastVisitedAt DateTime @default(now())
+  course        Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  student       User     @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([courseId, studentId])
+  @@index([studentId])
+}
+
+model CourseAnnouncement {
+  id        String   @id @default(cuid())
+  courseId  String
+  authorId  String
+  title     String
+  body      String
+  isPinned  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  author    User     @relation("CourseAnnouncementAuthor", fields: [authorId], references: [id], onDelete: Restrict)
+
+  @@index([courseId, isPinned, createdAt])
+}
+
+model CourseQuestion {
+  id          String                 @id @default(cuid())
+  courseId    String
+  authorId    String
+  title       String
+  body        String
+  isAnonymous Boolean                @default(false)
+  isResolved  Boolean                @default(false)
+  isHidden    Boolean                @default(false)
+  createdAt   DateTime               @default(now())
+  updatedAt   DateTime               @updatedAt
+  course      Course                 @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  author      User                   @relation("CourseQuestionAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  answers     CourseAnswer[]
+  reports     CourseQuestionReport[]
+
+  @@index([courseId, isHidden, createdAt])
+  @@index([authorId])
+}
+
+model CourseAnswer {
+  id         String         @id @default(cuid())
+  questionId String
+  authorId   String
+  body       String
+  isAccepted Boolean        @default(false)
+  isHidden   Boolean        @default(false)
+  createdAt  DateTime       @default(now())
+  updatedAt  DateTime       @updatedAt
+  question   CourseQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  author     User           @relation("CourseAnswerAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([questionId, isAccepted, createdAt])
+}
+
+model CourseQuestionReport {
+  id         String         @id @default(cuid())
+  questionId String
+  reporterId String
+  reason     String
+  status     String         @default("OPEN")
+  createdAt  DateTime       @default(now())
+  question   CourseQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  reporter   User           @relation("CourseQuestionReporter", fields: [reporterId], references: [id], onDelete: Cascade)
+
+  @@index([questionId, status])
 }
