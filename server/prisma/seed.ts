@@ -3745,6 +3745,219 @@ async function main() {
     },
   });
 
+  console.log('Seeding Forum, Study Groups, and Peer Notes...');
+
+  const moderator = await prisma.user.upsert({
+    where: { email: 'moderator@campusly.local' },
+    update: { passwordHash: defaultPasswordHash },
+    create: {
+      email: 'moderator@campusly.local',
+      name: 'Campus Moderator',
+      passwordHash: defaultPasswordHash,
+      role: Role.MODERATOR,
+      departmentId: cse.id,
+      designation: 'Community Moderator',
+      employeeId: 'EMP-MOD-001',
+    },
+  });
+
+  // Forum seed data
+  const existingForumCount = await prisma.forumQuestion.count();
+  if (existingForumCount === 0) {
+    const q1 = await prisma.forumQuestion.create({
+      data: {
+        title: 'How does B+ Tree node splitting work during concurrent inserts?',
+        body: 'In DBMS indexing, when a leaf node overflows, how do we keep parent pointers consistent?\n\n```sql\nCREATE INDEX idx_student_roll ON students(roll_number);\n```',
+        tags: ['dbms', 'indexing', 'b-tree'],
+        courseId: cs501.id,
+        departmentId: cse.id,
+        authorId: student1.id,
+        voteScore: 4,
+        answerCount: 1,
+      },
+    });
+
+    const a1 = await prisma.forumAnswer.create({
+      data: {
+        questionId: q1.id,
+        authorId: student2.id,
+        body: 'Split the leaf node in half, copy the middle key up to the parent, and use latch crabbing (lock coupling) to prevent concurrent readers from seeing partial splits.',
+        voteScore: 3,
+        isVerifiedByFaculty: true,
+        verifiedById: teacher1.id,
+        verifiedAt: new Date(),
+      },
+    });
+
+    await prisma.forumQuestion.update({
+      where: { id: q1.id },
+      data: { acceptedAnswerId: a1.id },
+    });
+
+    await prisma.forumQuestion.create({
+      data: {
+        title: 'Feeling overwhelmed before midterms — how do you structure revision?',
+        body: 'Looking for practical study schedules for 5-course semesters without burning out.',
+        tags: ['study-tips', 'midterms', 'wellness'],
+        departmentId: cse.id,
+        authorId: student3.id,
+        isAnonymous: true,
+        voteScore: 6,
+      },
+    });
+
+    await prisma.forumTagFollow.upsert({
+      where: { tag_userId: { tag: 'dbms', userId: student1.id } },
+      update: {},
+      create: { tag: 'dbms', userId: student1.id },
+    });
+
+    await prisma.user.update({
+      where: { id: student2.id },
+      data: { reputationPoints: { increment: 40 } },
+    });
+    await prisma.reputationEvent.create({
+      data: {
+        userId: student2.id,
+        sourceType: 'FORUM_ACCEPTED_ANSWER',
+        sourceId: a1.id,
+        points: 15,
+        reason: 'Accepted answer on B+ Tree indexing',
+      },
+    });
+  }
+
+  // Study Groups seed data
+  const existingSgCount = await prisma.studyGroup.count();
+  if (existingSgCount === 0) {
+    const sg1 = await prisma.studyGroup.create({
+      data: {
+        name: 'CS501 DBMS & Systems Pod',
+        description:
+          'Weekly problem-solving group for DBMS normalization, transactions, and query optimization.',
+        topic: 'Database Management Systems',
+        courseId: cs501.id,
+        departmentId: cse.id,
+        maxSize: 15,
+        privacy: 'PUBLIC',
+        meetingPreference: 'HYBRID',
+        ownerId: student1.id,
+        memberCount: 2,
+        members: {
+          create: [
+            { userId: student1.id, role: 'OWNER' },
+            { userId: student2.id, role: 'MEMBER' },
+          ],
+        },
+        messages: {
+          create: [
+            {
+              senderId: student1.id,
+              content: 'Welcome everyone! Let us tackle normalization sheets before Friday.',
+              isPinned: true,
+              pinnedById: student1.id,
+            },
+          ],
+        },
+        resources: {
+          create: [
+            {
+              addedById: student1.id,
+              title: 'PostgreSQL Indexing Cheatsheet',
+              type: 'LINK',
+              url: 'https://www.postgresql.org/docs/current/indexes.html',
+            },
+          ],
+        },
+        sessions: {
+          create: [
+            {
+              createdById: student1.id,
+              title: 'ER Diagram & BCNF Walkthrough',
+              description: 'Bring past midterm papers.',
+              startsAt: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000),
+              location: 'Library Room 204',
+              isOnline: false,
+            },
+          ],
+        },
+        goals: {
+          create: [
+            {
+              createdById: student1.id,
+              title: 'Finish Unit 3 practice problems',
+              isCompleted: false,
+            },
+            {
+              createdById: student2.id,
+              title: 'Review ACID isolation levels',
+              isCompleted: true,
+              completedById: student2.id,
+              completedAt: new Date(),
+            },
+          ],
+        },
+      },
+    });
+
+    await prisma.studyGroup.create({
+      data: {
+        name: 'OS Kernel & Concurrency Club',
+        description: 'Approval-required deep dive into scheduling, deadlocks, and virtual memory.',
+        topic: 'Operating Systems',
+        courseId: cs502.id,
+        departmentId: cse.id,
+        maxSize: 10,
+        privacy: 'APPROVAL_REQUIRED',
+        meetingPreference: 'ONLINE',
+        ownerId: student2.id,
+        memberCount: 1,
+        members: { create: [{ userId: student2.id, role: 'OWNER' }] },
+      },
+    });
+    void sg1;
+  }
+
+  // Peer Notes seed data
+  const existingPnCount = await prisma.peerNote.count();
+  if (existingPnCount === 0) {
+    const pn1 = await prisma.peerNote.create({
+      data: {
+        title: 'Unit 1-3 Complete DBMS Revision Notes',
+        description:
+          'Concise handwritten-style summary covering ER models, relational algebra, and BCNF.',
+        unitOrTopic: 'Units 1-3: Relational Model & Normalization',
+        courseId: cs501.id,
+        departmentId: cse.id,
+        semester: 5,
+        tags: ['dbms', 'normalization', 'midterm'],
+        authorId: student1.id,
+        externalUrl: 'https://ocw.mit.edu/courses/electrical-engineering-and-computer-science/',
+        acceptedTerms: true,
+        isVerified: true,
+        verifiedById: teacher1.id,
+        verifiedAt: new Date(),
+        downloadCount: 28,
+        averageRating: 5,
+        ratingCount: 1,
+      },
+    });
+
+    await prisma.peerNoteRating.create({
+      data: {
+        noteId: pn1.id,
+        userId: student2.id,
+        rating: 5,
+        review: 'Super clear examples on lossless join decomposition!',
+      },
+    });
+
+    await prisma.peerNoteBookmark.create({
+      data: { noteId: pn1.id, userId: student2.id },
+    });
+  }
+
+  void moderator;
   console.log('Seed completed.');
 }
 

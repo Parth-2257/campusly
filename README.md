@@ -139,6 +139,9 @@ All seeded demo accounts use the password **`Campusly@123`** (configurable via `
 | `chatbot`           | Phase 4 | `server/src/modules/chatbot`          | `client/src/features/chatbot`          | AI/Analytics/i18n      |
 | `analytics`         | Phase 4 | `server/src/modules/analytics`        | `client/src/features/analytics`        | AI/Analytics/i18n      |
 | `dashboard`         | Phase 4 | `server/src/modules/dashboard`        | `client/src/features/dashboard`        | AI/Analytics/i18n      |
+| `forum`             | Phase 4 | `server/src/modules/forum`            | `client/src/features/forum`            | Study/Forum/Notes      |
+| `studygroups`       | Phase 4 | `server/src/modules/studygroups`      | `client/src/features/studygroups`      | Study/Forum/Notes      |
+| `peernotes`         | Phase 4 | `server/src/modules/peernotes`        | `client/src/features/peernotes`        | Study/Forum/Notes      |
 
 > **Note:** Standalone `auth` and `notices` modules listed in early planning docs are not yet merged on `main`; session login is handled via `/api/v1/auth/login` (aliased to `/api/v1/users/session`) and campus announcements appear via Clubs/Hostel announcements.
 

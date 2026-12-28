@@ -10,6 +10,7 @@ datasource db {
 enum Role {
   STUDENT
   TEACHER
+  MODERATOR
   ADMIN
   CANTEEN_STAFF
   LIBRARIAN
@@ -142,6 +143,9 @@ model Department {
   notes            Note[]
   alumniProfiles   AlumniProfile[]  @relation("AlumniDepartment")
   feeStructures    FeeStructure[]
+  forumQuestions   ForumQuestion[]
+  studyGroups      StudyGroup[]
+  peerNotes        PeerNote[]
 }
 
 model User {
@@ -168,6 +172,7 @@ model User {
   tokenVersion      Int                 @default(0)
   lastLogoutAllAt   DateTime?
   isActive          Boolean             @default(true)
+  reputationPoints  Int                 @default(0)
   createdAt         DateTime            @default(now())
   updatedAt         DateTime            @updatedAt
   department        Department?         @relation(fields: [departmentId], references: [id], onDelete: SetNull)
@@ -302,6 +307,38 @@ model User {
   courseQuestions          CourseQuestion[]        @relation("CourseQuestionAuthor")
   courseAnswers            CourseAnswer[]          @relation("CourseAnswerAuthor")
   courseQuestionReports    CourseQuestionReport[]  @relation("CourseQuestionReporter")
+  reputationEvents         ReputationEvent[]
+  forumQuestions           ForumQuestion[]         @relation("ForumQuestionAuthor")
+  forumAnswers             ForumAnswer[]           @relation("ForumAnswerAuthor")
+  verifiedForumAnswers     ForumAnswer[]           @relation("ForumAnswerVerifier")
+  forumComments            ForumComment[]          @relation("ForumCommentAuthor")
+  forumVotes               ForumVote[]
+  forumQuestionFollows     ForumQuestionFollow[]
+  forumTagFollows          ForumTagFollow[]
+  forumReportsFiled        ForumReport[]           @relation("ForumReporter")
+  forumReportsReviewed     ForumReport[]           @relation("ForumReportReviewer")
+  forumSuspensions         ForumSuspension[]       @relation("ForumSuspendedUser")
+  forumSuspensionsIssued   ForumSuspension[]       @relation("ForumSuspensionIssuer")
+  forumModerationLogs      ForumModerationLog[]    @relation("ForumModerationActor")
+  ownedStudyGroups         StudyGroup[]            @relation("StudyGroupOwner")
+  studyGroupMemberships    StudyGroupMember[]
+  studyGroupJoinRequests   StudyGroupJoinRequest[] @relation("StudyGroupRequester")
+  studyGroupJoinReviews    StudyGroupJoinRequest[] @relation("StudyGroupJoinReviewer")
+  studyGroupMessages       StudyGroupMessage[]     @relation("StudyGroupMessageSender")
+  studyGroupPinnedMessages StudyGroupMessage[]     @relation("StudyGroupMessagePinner")
+  studyGroupResources      StudyGroupResource[]    @relation("StudyGroupResourceAdder")
+  studyGroupSessions       StudyGroupSession[]     @relation("StudyGroupSessionCreator")
+  studyGroupRsvps          StudyGroupSessionRsvp[]
+  studyGroupGoalsCreated   StudyGroupGoal[]        @relation("StudyGroupGoalCreator")
+  studyGroupGoalsCompleted StudyGroupGoal[]        @relation("StudyGroupGoalCompleter")
+  studyGroupReportsFiled   StudyGroupReport[]      @relation("StudyGroupReporter")
+  studyGroupReportsReviewed StudyGroupReport[]     @relation("StudyGroupReportReviewer")
+  peerNotes                PeerNote[]              @relation("PeerNoteAuthor")
+  verifiedPeerNotes        PeerNote[]              @relation("PeerNoteVerifier")
+  peerNoteRatings          PeerNoteRating[]
+  peerNoteBookmarks        PeerNoteBookmark[]
+  peerNoteReportsFiled     PeerNoteReport[]        @relation("PeerNoteReporter")
+  peerNoteReportsReviewed  PeerNoteReport[]        @relation("PeerNoteReportReviewer")
 
   @@index([departmentId, semester, section])
   @@index([role, isActive])
@@ -350,6 +387,9 @@ model Course {
   materialVisits     CourseMaterialVisit[]
   announcements      CourseAnnouncement[]
   questions          CourseQuestion[]
+  forumQuestions     ForumQuestion[]
+  studyGroups        StudyGroup[]
+  peerNotes          PeerNote[]
 
   @@index([departmentId, semester])
   @@index([teacherId])
@@ -2937,4 +2977,555 @@ model CourseQuestionReport {
   reporter   User           @relation("CourseQuestionReporter", fields: [reporterId], references: [id], onDelete: Cascade)
 
   @@index([questionId, status])
+}
+
+
+// ============================================================================
+// Shared Reputation Ledger
+// ============================================================================
+
+enum ReputationSourceType {
+  FORUM_QUESTION_UPVOTE
+  FORUM_ANSWER_UPVOTE
+  FORUM_ACCEPTED_ANSWER
+  FORUM_VERIFIED_ANSWER
+  PEER_NOTE_UPLOAD
+  PEER_NOTE_VERIFIED
+  PEER_NOTE_HELPFUL_RATING
+  MODERATION_PENALTY
+}
+
+model ReputationEvent {
+  id         String               @id @default(cuid())
+  userId     String
+  sourceType ReputationSourceType
+  sourceId   String
+  points     Int
+  reason     String
+  createdAt  DateTime             @default(now())
+  user       User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([sourceType, sourceId])
+}
+
+// ============================================================================
+// Campus-Wide Q&A Forum Module
+// ============================================================================
+
+enum ForumReportStatus {
+  OPEN
+  HIDDEN
+  DELETED
+  DISMISSED
+  RESTORED
+}
+
+enum ForumModerationAction {
+  HIDE_QUESTION
+  RESTORE_QUESTION
+  DELETE_QUESTION
+  LOCK_QUESTION
+  UNLOCK_QUESTION
+  HIDE_ANSWER
+  RESTORE_ANSWER
+  DELETE_ANSWER
+  DISMISS_REPORT
+  SUSPEND_USER
+  UNSUSPEND_USER
+}
+
+model ForumQuestion {
+  id               String                @id @default(cuid())
+  title            String
+  body             String
+  tags             String[]              @default([])
+  courseId         String?
+  departmentId     String?
+  authorId         String
+  isAnonymous      Boolean               @default(false)
+  isLocked         Boolean               @default(false)
+  isHidden         Boolean               @default(false)
+  acceptedAnswerId String?               @unique
+  voteScore        Int                   @default(0)
+  answerCount      Int                   @default(0)
+  viewCount        Int                   @default(0)
+  createdAt        DateTime              @default(now())
+  updatedAt        DateTime              @updatedAt
+  course           Course?               @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  department       Department?           @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  author           User                  @relation("ForumQuestionAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  acceptedAnswer   ForumAnswer?          @relation("ForumAcceptedAnswer", fields: [acceptedAnswerId], references: [id], onDelete: SetNull)
+  images           ForumQuestionImage[]
+  answers          ForumAnswer[]         @relation("ForumQuestionAnswers")
+  comments         ForumComment[]
+  votes            ForumVote[]
+  follows          ForumQuestionFollow[]
+  reports          ForumReport[]
+
+  @@index([isHidden, createdAt])
+  @@index([isHidden, voteScore])
+  @@index([isHidden, answerCount, createdAt])
+  @@index([courseId, createdAt])
+  @@index([departmentId, createdAt])
+  @@index([authorId, createdAt])
+}
+
+model ForumQuestionImage {
+  id           String        @id @default(cuid())
+  questionId   String
+  fileUrl      String
+  fileName     String
+  fileMimeType String
+  fileSize     Int
+  createdAt    DateTime      @default(now())
+  question     ForumQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@index([questionId])
+}
+
+model ForumAnswer {
+  id                  String         @id @default(cuid())
+  questionId          String
+  authorId            String
+  body                String
+  voteScore           Int            @default(0)
+  isVerifiedByFaculty Boolean        @default(false)
+  verifiedById        String?
+  verifiedAt          DateTime?
+  isHidden            Boolean        @default(false)
+  createdAt           DateTime       @default(now())
+  updatedAt           DateTime       @updatedAt
+  question            ForumQuestion  @relation("ForumQuestionAnswers", fields: [questionId], references: [id], onDelete: Cascade)
+  acceptedForQuestion ForumQuestion? @relation("ForumAcceptedAnswer")
+  author              User           @relation("ForumAnswerAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  verifiedBy          User?          @relation("ForumAnswerVerifier", fields: [verifiedById], references: [id], onDelete: SetNull)
+  comments            ForumComment[]
+  votes               ForumVote[]
+  reports             ForumReport[]
+
+  @@index([questionId, isHidden, voteScore])
+  @@index([authorId])
+}
+
+model ForumComment {
+  id         String         @id @default(cuid())
+  questionId String?
+  answerId   String?
+  authorId   String
+  body       String
+  isHidden   Boolean        @default(false)
+  createdAt  DateTime       @default(now())
+  updatedAt  DateTime       @updatedAt
+  question   ForumQuestion? @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  answer     ForumAnswer?   @relation(fields: [answerId], references: [id], onDelete: Cascade)
+  author     User           @relation("ForumCommentAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([questionId, createdAt])
+  @@index([answerId, createdAt])
+}
+
+model ForumVote {
+  id         String         @id @default(cuid())
+  questionId String?
+  answerId   String?
+  userId     String
+  value      Int
+  createdAt  DateTime       @default(now())
+  updatedAt  DateTime       @updatedAt
+  question   ForumQuestion? @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  answer     ForumAnswer?   @relation(fields: [answerId], references: [id], onDelete: Cascade)
+  user       User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([questionId, userId])
+  @@unique([answerId, userId])
+  @@index([userId, createdAt])
+}
+
+model ForumQuestionFollow {
+  id         String        @id @default(cuid())
+  questionId String
+  userId     String
+  createdAt  DateTime      @default(now())
+  question   ForumQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  user       User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([questionId, userId])
+  @@index([userId])
+}
+
+model ForumTagFollow {
+  id        String   @id @default(cuid())
+  tag       String
+  userId    String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([tag, userId])
+  @@index([tag])
+}
+
+model ForumReport {
+  id           String            @id @default(cuid())
+  questionId   String?
+  answerId     String?
+  reporterId   String
+  reason       String
+  details      String?
+  status       ForumReportStatus @default(OPEN)
+  reviewedById String?
+  reviewedAt   DateTime?
+  createdAt    DateTime          @default(now())
+  question     ForumQuestion?    @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  answer       ForumAnswer?      @relation(fields: [answerId], references: [id], onDelete: Cascade)
+  reporter     User              @relation("ForumReporter", fields: [reporterId], references: [id], onDelete: Cascade)
+  reviewedBy   User?             @relation("ForumReportReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@index([reporterId])
+}
+
+model ForumSuspension {
+  id         String   @id @default(cuid())
+  userId     String
+  reason     String
+  expiresAt  DateTime
+  bannedById String
+  isActive   Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  user       User     @relation("ForumSuspendedUser", fields: [userId], references: [id], onDelete: Cascade)
+  bannedBy   User     @relation("ForumSuspensionIssuer", fields: [bannedById], references: [id], onDelete: Cascade)
+
+  @@index([userId, isActive, expiresAt])
+}
+
+model ForumModerationLog {
+  id         String                @id @default(cuid())
+  actorId    String
+  action     ForumModerationAction
+  targetType String
+  targetId   String
+  reason     String?
+  metadata   Json?
+  createdAt  DateTime              @default(now())
+  actor      User                  @relation("ForumModerationActor", fields: [actorId], references: [id], onDelete: Cascade)
+
+  @@index([actorId, createdAt])
+  @@index([targetType, targetId])
+}
+
+// ============================================================================
+// Study Groups Module
+// ============================================================================
+
+enum StudyGroupPrivacy {
+  PUBLIC
+  APPROVAL_REQUIRED
+  INVITE_ONLY
+}
+
+enum StudyGroupMeetingPreference {
+  ONLINE
+  ON_CAMPUS
+  HYBRID
+}
+
+enum StudyGroupMemberRole {
+  OWNER
+  ADMIN
+  MEMBER
+}
+
+enum StudyGroupJoinStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum StudyGroupRsvpStatus {
+  GOING
+  MAYBE
+  NOT_GOING
+}
+
+enum StudyGroupResourceType {
+  FILE
+  LINK
+}
+
+model StudyGroup {
+  id                String                      @id @default(cuid())
+  name              String
+  description       String
+  courseId          String?
+  departmentId      String?
+  topic             String
+  maxSize           Int                         @default(12)
+  privacy           StudyGroupPrivacy           @default(PUBLIC)
+  meetingPreference StudyGroupMeetingPreference @default(HYBRID)
+  inviteCode        String?                     @unique
+  ownerId           String
+  isDisbanded       Boolean                     @default(false)
+  memberCount       Int                         @default(1)
+  createdAt         DateTime                    @default(now())
+  updatedAt         DateTime                    @updatedAt
+  course            Course?                     @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  department        Department?                 @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  owner             User                        @relation("StudyGroupOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  members           StudyGroupMember[]
+  joinRequests      StudyGroupJoinRequest[]
+  messages          StudyGroupMessage[]
+  resources         StudyGroupResource[]
+  sessions          StudyGroupSession[]
+  goals             StudyGroupGoal[]
+  reports           StudyGroupReport[]
+
+  @@index([isDisbanded, privacy, createdAt])
+  @@index([courseId])
+  @@index([departmentId])
+  @@index([ownerId])
+}
+
+model StudyGroupMember {
+  id         String               @id @default(cuid())
+  groupId    String
+  userId     String
+  role       StudyGroupMemberRole @default(MEMBER)
+  isMuted    Boolean              @default(false)
+  mutedUntil DateTime?
+  joinedAt   DateTime             @default(now())
+  group      StudyGroup           @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  user       User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([groupId, userId])
+  @@index([userId])
+}
+
+model StudyGroupJoinRequest {
+  id           String               @id @default(cuid())
+  groupId      String
+  userId       String
+  message      String?
+  status       StudyGroupJoinStatus @default(PENDING)
+  reviewedById String?
+  reviewedAt   DateTime?
+  createdAt    DateTime             @default(now())
+  group        StudyGroup           @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  user         User                 @relation("StudyGroupRequester", fields: [userId], references: [id], onDelete: Cascade)
+  reviewedBy   User?                @relation("StudyGroupJoinReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  @@unique([groupId, userId])
+  @@index([groupId, status])
+}
+
+model StudyGroupMessage {
+  id                 String     @id @default(cuid())
+  groupId            String
+  senderId           String
+  content            String
+  isPinned           Boolean    @default(false)
+  pinnedById         String?
+  attachmentUrl      String?
+  attachmentName     String?
+  attachmentMimeType String?
+  attachmentSize     Int?
+  isDeleted          Boolean    @default(false)
+  createdAt          DateTime   @default(now())
+  updatedAt          DateTime   @updatedAt
+  group              StudyGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  sender             User       @relation("StudyGroupMessageSender", fields: [senderId], references: [id], onDelete: Cascade)
+  pinnedBy           User?      @relation("StudyGroupMessagePinner", fields: [pinnedById], references: [id], onDelete: SetNull)
+  reports            StudyGroupReport[]
+
+  @@index([groupId, createdAt])
+  @@index([groupId, isPinned])
+}
+
+model StudyGroupResource {
+  id           String                 @id @default(cuid())
+  groupId      String
+  addedById    String
+  title        String
+  type         StudyGroupResourceType
+  url          String?
+  fileUrl      String?
+  fileName     String?
+  fileMimeType String?
+  fileSize     Int?
+  createdAt    DateTime               @default(now())
+  group        StudyGroup             @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  addedBy      User                   @relation("StudyGroupResourceAdder", fields: [addedById], references: [id], onDelete: Cascade)
+
+  @@index([groupId, createdAt])
+}
+
+model StudyGroupSession {
+  id           String                  @id @default(cuid())
+  groupId      String
+  createdById  String
+  title        String
+  description  String?
+  startsAt     DateTime
+  endsAt       DateTime?
+  location     String
+  isOnline     Boolean                 @default(false)
+  reminderSent Boolean                 @default(false)
+  createdAt    DateTime                @default(now())
+  updatedAt    DateTime                @updatedAt
+  group        StudyGroup              @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  createdBy    User                    @relation("StudyGroupSessionCreator", fields: [createdById], references: [id], onDelete: Cascade)
+  rsvps        StudyGroupSessionRsvp[]
+
+  @@index([groupId, startsAt])
+}
+
+model StudyGroupSessionRsvp {
+  id        String               @id @default(cuid())
+  sessionId String
+  userId    String
+  status    StudyGroupRsvpStatus @default(GOING)
+  updatedAt DateTime             @updatedAt
+  session   StudyGroupSession    @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  user      User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, userId])
+}
+
+model StudyGroupGoal {
+  id            String     @id @default(cuid())
+  groupId       String
+  createdById   String
+  title         String
+  isCompleted   Boolean    @default(false)
+  completedById String?
+  completedAt   DateTime?
+  createdAt     DateTime   @default(now())
+  group         StudyGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  createdBy     User       @relation("StudyGroupGoalCreator", fields: [createdById], references: [id], onDelete: Cascade)
+  completedBy   User?      @relation("StudyGroupGoalCompleter", fields: [completedById], references: [id], onDelete: SetNull)
+
+  @@index([groupId, isCompleted, createdAt])
+}
+
+model StudyGroupReport {
+  id           String             @id @default(cuid())
+  groupId      String
+  messageId    String?
+  reporterId   String
+  reason       String
+  status       String             @default("OPEN")
+  reviewedById String?
+  createdAt    DateTime           @default(now())
+  group        StudyGroup         @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  message      StudyGroupMessage? @relation(fields: [messageId], references: [id], onDelete: SetNull)
+  reporter     User               @relation("StudyGroupReporter", fields: [reporterId], references: [id], onDelete: Cascade)
+  reviewedBy   User?              @relation("StudyGroupReportReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@index([groupId])
+}
+
+// ============================================================================
+// Peer Notes Sharing Module
+// ============================================================================
+
+enum PeerNoteReportReason {
+  COPYRIGHT
+  WRONG_CONTENT
+  SPAM
+  OTHER
+}
+
+enum PeerNoteReportStatus {
+  OPEN
+  REVIEWED
+  DISMISSED
+}
+
+model PeerNote {
+  id            String             @id @default(cuid())
+  title         String
+  description   String?
+  courseId      String?
+  departmentId  String?
+  semester      Int?
+  unitOrTopic   String
+  tags          String[]           @default([])
+  authorId      String
+  fileUrl       String?
+  fileName      String?
+  fileMimeType  String?
+  fileSize      Int?
+  fileHash      String?
+  externalUrl   String?
+  acceptedTerms Boolean            @default(true)
+  isVerified    Boolean            @default(false)
+  verifiedById  String?
+  verifiedAt    DateTime?
+  isHidden      Boolean            @default(false)
+  downloadCount Int                @default(0)
+  averageRating Float              @default(0)
+  ratingCount   Int                @default(0)
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+  course        Course?            @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  department    Department?        @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  author        User               @relation("PeerNoteAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  verifiedBy    User?              @relation("PeerNoteVerifier", fields: [verifiedById], references: [id], onDelete: SetNull)
+  ratings       PeerNoteRating[]
+  bookmarks     PeerNoteBookmark[]
+  reports       PeerNoteReport[]
+
+  @@index([isHidden, createdAt])
+  @@index([isHidden, averageRating])
+  @@index([isHidden, downloadCount])
+  @@index([courseId, semester])
+  @@index([departmentId, semester])
+  @@index([fileHash])
+  @@index([authorId, createdAt])
+}
+
+model PeerNoteRating {
+  id        String   @id @default(cuid())
+  noteId    String
+  userId    String
+  rating    Int
+  review    String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  note      PeerNote @relation(fields: [noteId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([noteId, userId])
+  @@index([noteId, createdAt])
+}
+
+model PeerNoteBookmark {
+  id        String   @id @default(cuid())
+  noteId    String
+  userId    String
+  createdAt DateTime @default(now())
+  note      PeerNote @relation(fields: [noteId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([noteId, userId])
+  @@index([userId, createdAt])
+}
+
+model PeerNoteReport {
+  id           String               @id @default(cuid())
+  noteId       String
+  reporterId   String
+  reason       PeerNoteReportReason
+  details      String?
+  status       PeerNoteReportStatus @default(OPEN)
+  reviewedById String?
+  reviewedAt   DateTime?
+  createdAt    DateTime             @default(now())
+  note         PeerNote             @relation(fields: [noteId], references: [id], onDelete: Cascade)
+  reporter     User                 @relation("PeerNoteReporter", fields: [reporterId], references: [id], onDelete: Cascade)
+  reviewedBy   User?                @relation("PeerNoteReportReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@index([noteId])
 }

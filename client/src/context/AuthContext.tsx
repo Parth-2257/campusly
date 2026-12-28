@@ -6,6 +6,7 @@ import { clearOfflineCaches } from '../lib/offlineQueue';
 export type UserRole =
   | 'STUDENT'
   | 'TEACHER'
+  | 'MODERATOR'
   | 'ADMIN'
   | 'CANTEEN_STAFF'
   | 'LIBRARIAN'

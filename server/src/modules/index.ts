@@ -38,6 +38,9 @@ import idcardRouter from './idcard/idcard.routes.js';
 import chatbotRouter from './chatbot/chatbot.routes.js';
 import analyticsRouter from './analytics/analytics.routes.js';
 import dashboardRouter from './dashboard/dashboard.routes.js';
+import forumRouter from './forum/forum.routes.js';
+import studygroupsRouter from './studygroups/studygroups.routes.js';
+import peernotesRouter from './peernotes/peernotes.routes.js';
 
 const router = Router();
 
@@ -90,5 +93,8 @@ router.use('/idcard', idcardRouter);
 router.use('/chatbot', chatbotRouter);
 router.use('/analytics', analyticsRouter);
 router.use('/dashboard', dashboardRouter);
+router.use('/forum', forumRouter);
+router.use('/studygroups', studygroupsRouter);
+router.use('/peernotes', peernotesRouter);
 
 export default router;

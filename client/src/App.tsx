@@ -71,6 +71,9 @@ import NotificationsPage from './features/notifications/NotificationsPage';
 import DashboardHomePage from './features/dashboard/DashboardHomePage';
 import ChatbotPage from './features/chatbot/ChatbotPage';
 import AnalyticsPage from './features/analytics/AnalyticsPage';
+import ForumPage from './features/forum/ForumPage';
+import StudyGroupsPage from './features/studygroups/StudyGroupsPage';
+import PeerNotesPage from './features/peernotes/PeerNotesPage';
 
 function OverviewPage() {
   const { user } = useAuth();
@@ -503,6 +506,9 @@ export default function App() {
         <Route path="/id-card" element={<IdCardPage />} />
         <Route path="/notes" element={<NotesPage />} />
         <Route path="/doubts" element={<DoubtsPage />} />
+        <Route path="/forum" element={<ForumPage />} />
+        <Route path="/studygroups" element={<StudyGroupsPage />} />
+        <Route path="/peernotes" element={<PeerNotesPage />} />
         <Route path="/clubs" element={<ClubsPage />} />
         <Route path="/events" element={<EventsPage />} />
         <Route path="/lostfound" element={<LostFoundPage />} />

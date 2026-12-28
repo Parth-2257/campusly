@@ -87,3 +87,6 @@ Fill in your team name in the **Owner Team** column before starting work.
 | `analytics`          | Phase 4 | `server/src/modules/analytics`     | `client/src/features/analytics`     |                        |
 | `fees`               | Phase 4 | `server/src/modules/fees`          | `client/src/features/fees`          | Exams/Fees/ID          |
 | `digital-id`         | Phase 4 | `server/src/modules/idcard`        | `client/src/features/idcard`        | Exams/Fees/ID          |
+| `forum`              | Phase 4 | `server/src/modules/forum`         | `client/src/features/forum`         | Study/Forum/Notes      |
+| `studygroups`        | Phase 4 | `server/src/modules/studygroups`   | `client/src/features/studygroups`   | Study/Forum/Notes      |
+| `peernotes`          | Phase 4 | `server/src/modules/peernotes`     | `client/src/features/peernotes`     | Study/Forum/Notes      |

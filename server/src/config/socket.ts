@@ -116,6 +116,27 @@ export function initSocket(httpServer: HttpServer): SocketIOServer {
       }
     });
 
+    socket.on('studygroup:join', async (groupId: unknown) => {
+      if (typeof groupId !== 'string' || !groupId || !userId) return;
+      try {
+        const member = await prisma.studyGroupMember.findUnique({
+          where: { groupId_userId: { groupId, userId } },
+          select: { id: true },
+        });
+        if (member) {
+          void socket.join(`studygroup:${groupId}`);
+        }
+      } catch {
+        // Ignore transient DB errors on room join
+      }
+    });
+
+    socket.on('studygroup:leave', (groupId: unknown) => {
+      if (typeof groupId === 'string' && groupId.length > 0) {
+        void socket.leave(`studygroup:${groupId}`);
+      }
+    });
+
     socket.on('disconnect', () => {
       if (typeof userId === 'string' && userId.length > 0) {
         void markUserOffline(userId, socket.id).then((becameOffline) => {
@@ -157,4 +178,9 @@ export function emitCanteenStaffUpdate(event: string, payload: unknown): void {
 export function emitChatEvent(conversationId: string, event: string, payload: unknown): void {
   if (!io) return;
   io.to(`chat:${conversationId}`).emit(event, payload);
+}
+
+export function emitStudyGroupEvent(groupId: string, event: string, payload: unknown): void {
+  if (!io) return;
+  io.to(`studygroup:${groupId}`).emit(event, payload);
 }

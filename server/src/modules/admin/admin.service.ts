@@ -131,6 +131,7 @@ export async function getAdminDashboard() {
   const usersByRole: Record<Role, number> = {
     STUDENT: 0,
     TEACHER: 0,
+    MODERATOR: 0,
     ADMIN: 0,
     CANTEEN_STAFF: 0,
     LIBRARIAN: 0,
@@ -150,6 +151,7 @@ export async function getAdminDashboard() {
       total:
         usersByRole.STUDENT +
         usersByRole.TEACHER +
+        usersByRole.MODERATOR +
         usersByRole.ADMIN +
         usersByRole.CANTEEN_STAFF +
         usersByRole.LIBRARIAN +
