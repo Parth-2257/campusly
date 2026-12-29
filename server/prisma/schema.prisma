@@ -21,6 +21,8 @@ enum Role {
   SECURITY
   SPORTS_STAFF
   DOCTOR
+  TRANSPORT_MANAGER
+  BUS_DRIVER
 }
 
 enum Gender {
@@ -378,6 +380,28 @@ model User {
   medicalAuditStudentLogs  MedicalRecordAuditLog[] @relation("MedicalAuditStudent")
   medicinesUpdated         MedicineStock[]         @relation("MedicineStockUpdater")
   healthAwarenessPosts     HealthAwarenessPost[]   @relation("HealthAwarenessAuthor")
+  drivenBuses              Bus[]                   @relation("BusDriver")
+  busSubscriptions         BusRouteSubscription[]  @relation("BusSubscriber")
+  busPasses                BusPass[]               @relation("BusPassUser")
+  approvedBusPasses        BusPass[]               @relation("BusPassApprover")
+  drivenBusTrips           BusTrip[]               @relation("BusTripDriver")
+  busBoardings             BusBoardingLog[]        @relation("BusBoardingPassenger")
+  scannedBusBoardings      BusBoardingLog[]        @relation("BusBoardingScanner")
+  reportedBusIncidents     BusIncident[]           @relation("BusIncidentReporter")
+  reviewedBusIncidents     BusIncident[]           @relation("BusIncidentReviewer")
+  hostedVisitors           VisitorPass[]           @relation("VisitorHost")
+  registeredVisitors       VisitorPass[]           @relation("VisitorRegistrar")
+  hostApprovedVisitors     VisitorPass[]           @relation("VisitorHostApprover")
+  wardenApprovedVisitors   VisitorPass[]           @relation("VisitorWardenApprover")
+  checkedInVisitors        VisitorPass[]           @relation("VisitorCheckInBy")
+  checkedOutVisitors       VisitorPass[]           @relation("VisitorCheckOutBy")
+  visitorBlacklistEntries  VisitorBlacklist[]      @relation("VisitorBlacklistAdder")
+  vehicleRegistrations     VehicleRegistration[]   @relation("VehicleOwner")
+  approvedVehicles         VehicleRegistration[]   @relation("VehicleApprover")
+  subjectGateLogs          GateLog[]               @relation("GateLogSubject")
+  recordedGateLogs         GateLog[]               @relation("GateLogRecorder")
+  triggeredCampusAlerts    CampusAlert[]           @relation("CampusAlertTriggerer")
+  resolvedCampusAlerts     CampusAlert[]           @relation("CampusAlertResolver")
 
   @@index([departmentId, semester, section])
   @@index([role, isActive])
@@ -4211,4 +4235,441 @@ model HealthAwarenessPost {
   author      User                @relation("HealthAwarenessAuthor", fields: [authorId], references: [id], onDelete: Cascade)
 
   @@index([type, isPublished, createdAt])
+}
+
+
+// ============================================================================
+// Transport, Visitor & Gate Management
+// ============================================================================
+
+enum BusCondition {
+  GOOD
+  MAINTENANCE
+  OUT_OF_SERVICE
+}
+
+enum BusShift {
+  MORNING
+  AFTERNOON
+  EVENING
+  NIGHT
+}
+
+enum BusPassPeriod {
+  MONTHLY
+  SEMESTER
+  ANNUAL
+}
+
+enum BusPassStatus {
+  PENDING
+  APPROVED
+  WAITLISTED
+  REJECTED
+  EXPIRED
+  CANCELLED
+}
+
+enum BusTripStatus {
+  SCHEDULED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum BusIncidentCategory {
+  LATE
+  UNSAFE_DRIVING
+  CLEANLINESS
+  OTHER
+}
+
+enum BusIncidentStatus {
+  OPEN
+  UNDER_REVIEW
+  RESOLVED
+  DISMISSED
+}
+
+enum VisitorRequestStatus {
+  PENDING_HOST
+  PENDING_WARDEN
+  APPROVED
+  REJECTED
+  CHECKED_IN
+  CHECKED_OUT
+  EXPIRED
+  CANCELLED
+}
+
+enum VehicleType {
+  CAR
+  MOTORCYCLE
+  SCOOTER
+  BICYCLE
+  EV
+  OTHER
+}
+
+enum VehicleRegistrationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  REVOKED
+}
+
+enum GateLogEntityType {
+  PERSON
+  VEHICLE
+  VISITOR
+  OUTPASS
+}
+
+enum GateDirection {
+  ENTRY
+  EXIT
+}
+
+enum CampusAlertSeverity {
+  LOCKDOWN
+  EVACUATION
+  EMERGENCY_NOTICE
+}
+
+model BusRoute {
+  id            String                 @id @default(cuid())
+  code          String                 @unique
+  name          String                 @unique
+  description   String?
+  isActive      Boolean                @default(true)
+  createdAt     DateTime               @default(now())
+  updatedAt     DateTime               @updatedAt
+  stops         BusStop[]
+  schedules     BusSchedule[]
+  subscriptions BusRouteSubscription[]
+  passes        BusPass[]
+  trips         BusTrip[]
+
+  @@index([isActive])
+}
+
+model BusStop {
+  id                 String                 @id @default(cuid())
+  routeId            String
+  name               String
+  sequence           Int
+  latitude           Float
+  longitude          Float
+  scheduledOffsetMin Int                    @default(0)
+  landmark           String?
+  createdAt          DateTime               @default(now())
+  updatedAt          DateTime               @updatedAt
+  route              BusRoute               @relation(fields: [routeId], references: [id], onDelete: Cascade)
+  subscriptions      BusRouteSubscription[]
+  passes             BusPass[]
+  nextStopTrips      BusTrip[]              @relation("BusTripNextStop")
+
+  @@unique([routeId, sequence])
+  @@index([routeId, sequence])
+  @@index([name])
+}
+
+model Bus {
+  id          String        @id @default(cuid())
+  numberPlate String        @unique
+  label       String
+  capacity    Int
+  driverId    String?
+  condition   BusCondition  @default(GOOD)
+  notes       String?
+  isActive    Boolean       @default(true)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  driver      User?         @relation("BusDriver", fields: [driverId], references: [id], onDelete: SetNull)
+  schedules   BusSchedule[]
+  trips       BusTrip[]
+
+  @@index([driverId])
+  @@index([isActive, condition])
+}
+
+model BusSchedule {
+  id            String    @id @default(cuid())
+  routeId       String
+  busId         String?
+  dayOfWeek     DayOfWeek
+  shift         BusShift  @default(MORNING)
+  departureTime String
+  isHoliday     Boolean   @default(false)
+  holidayDate   DateTime?
+  isActive      Boolean   @default(true)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  route         BusRoute  @relation(fields: [routeId], references: [id], onDelete: Cascade)
+  bus           Bus?      @relation(fields: [busId], references: [id], onDelete: SetNull)
+  trips         BusTrip[]
+
+  @@index([routeId, dayOfWeek, shift])
+  @@index([busId])
+}
+
+model BusRouteSubscription {
+  id        String   @id @default(cuid())
+  routeId   String
+  userId    String
+  stopId    String?
+  createdAt DateTime @default(now())
+  route     BusRoute @relation(fields: [routeId], references: [id], onDelete: Cascade)
+  user      User     @relation("BusSubscriber", fields: [userId], references: [id], onDelete: Cascade)
+  stop      BusStop? @relation(fields: [stopId], references: [id], onDelete: SetNull)
+
+  @@unique([routeId, userId])
+  @@index([userId])
+}
+
+model BusPass {
+  id               String           @id @default(cuid())
+  userId           String
+  routeId          String
+  stopId           String
+  period           BusPassPeriod
+  status           BusPassStatus    @default(PENDING)
+  waitlistPosition Int?
+  validFrom        DateTime?
+  validUntil       DateTime?
+  tokenNonce       String?          @unique
+  feeReference     String?
+  approvedById     String?
+  approvedAt       DateTime?
+  rejectionReason  String?
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+  user             User             @relation("BusPassUser", fields: [userId], references: [id], onDelete: Cascade)
+  route            BusRoute         @relation(fields: [routeId], references: [id], onDelete: Cascade)
+  stop             BusStop          @relation(fields: [stopId], references: [id], onDelete: Cascade)
+  approvedBy       User?            @relation("BusPassApprover", fields: [approvedById], references: [id], onDelete: SetNull)
+  boardingLogs     BusBoardingLog[]
+
+  @@index([userId, status])
+  @@index([routeId, status, waitlistPosition])
+}
+
+model BusTrip {
+  id               String           @id @default(cuid())
+  routeId          String
+  busId            String
+  driverId         String
+  scheduleId       String?
+  status           BusTripStatus    @default(IN_PROGRESS)
+  scheduledStartAt DateTime?
+  startedAt        DateTime         @default(now())
+  endedAt          DateTime?
+  lastLatitude     Float?
+  lastLongitude    Float?
+  lastSpeedKmh     Float?
+  lastLocationAt   DateTime?
+  nextStopId       String?
+  etaMinutes       Int?
+  delayMinutes     Int              @default(0)
+  notes            String?
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+  route            BusRoute         @relation(fields: [routeId], references: [id], onDelete: Cascade)
+  bus              Bus              @relation(fields: [busId], references: [id], onDelete: Cascade)
+  driver           User             @relation("BusTripDriver", fields: [driverId], references: [id], onDelete: Cascade)
+  schedule         BusSchedule?     @relation(fields: [scheduleId], references: [id], onDelete: SetNull)
+  nextStop         BusStop?         @relation("BusTripNextStop", fields: [nextStopId], references: [id], onDelete: SetNull)
+  boardingLogs     BusBoardingLog[]
+  incidents        BusIncident[]
+
+  @@index([routeId, status])
+  @@index([busId, status])
+  @@index([driverId, status])
+  @@index([startedAt])
+}
+
+model BusBoardingLog {
+  id          String   @id @default(cuid())
+  tripId      String
+  passId      String
+  userId      String
+  scannedById String
+  boardedAt   DateTime @default(now())
+  trip        BusTrip  @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  pass        BusPass  @relation(fields: [passId], references: [id], onDelete: Cascade)
+  user        User     @relation("BusBoardingPassenger", fields: [userId], references: [id], onDelete: Cascade)
+  scannedBy   User     @relation("BusBoardingScanner", fields: [scannedById], references: [id], onDelete: Cascade)
+
+  @@unique([tripId, passId])
+  @@index([tripId, boardedAt])
+  @@index([userId])
+}
+
+model BusIncident {
+  id             String              @id @default(cuid())
+  tripId         String?
+  routeId        String?
+  reporterId     String
+  category       BusIncidentCategory
+  title          String
+  description    String
+  status         BusIncidentStatus   @default(OPEN)
+  reviewedById   String?
+  resolutionNote String?
+  reviewedAt     DateTime?
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+  trip           BusTrip?            @relation(fields: [tripId], references: [id], onDelete: SetNull)
+  reporter       User                @relation("BusIncidentReporter", fields: [reporterId], references: [id], onDelete: Cascade)
+  reviewedBy     User?               @relation("BusIncidentReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@index([reporterId])
+  @@index([routeId])
+}
+
+model VisitorPass {
+  id                 String               @id @default(cuid())
+  hostId             String
+  registeredById     String
+  isWalkIn           Boolean              @default(false)
+  isHostelVisit      Boolean              @default(false)
+  visitorName        String
+  visitorPhone       String
+  purpose            String
+  visitDate          DateTime
+  windowStart        DateTime
+  windowEnd          DateTime
+  peopleCount        Int                  @default(1)
+  vehicleNumber      String?
+  shortCode          String               @unique
+  tokenNonce         String?              @unique
+  status             VisitorRequestStatus @default(PENDING_HOST)
+  hostApprovedById   String?
+  hostApprovedAt     DateTime?
+  wardenApprovedById String?
+  wardenApprovedAt   DateTime?
+  rejectionReason    String?
+  entryTime          DateTime?
+  exitTime           DateTime?
+  checkedInById      String?
+  checkedOutById     String?
+  overstayFlagged    Boolean              @default(false)
+  anonymizedAt       DateTime?
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime             @updatedAt
+  host               User                 @relation("VisitorHost", fields: [hostId], references: [id], onDelete: Cascade)
+  registeredBy       User                 @relation("VisitorRegistrar", fields: [registeredById], references: [id], onDelete: Cascade)
+  hostApprovedBy     User?                @relation("VisitorHostApprover", fields: [hostApprovedById], references: [id], onDelete: SetNull)
+  wardenApprovedBy   User?                @relation("VisitorWardenApprover", fields: [wardenApprovedById], references: [id], onDelete: SetNull)
+  checkedInBy        User?                @relation("VisitorCheckInBy", fields: [checkedInById], references: [id], onDelete: SetNull)
+  checkedOutBy       User?                @relation("VisitorCheckOutBy", fields: [checkedOutById], references: [id], onDelete: SetNull)
+  gateLogs           GateLog[]
+
+  @@index([hostId, status])
+  @@index([status, windowEnd])
+  @@index([visitDate])
+  @@index([anonymizedAt])
+}
+
+model VisitorBlacklist {
+  id          String   @id @default(cuid())
+  visitorName String
+  phone       String   @unique
+  reason      String
+  addedById   String
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  addedBy     User     @relation("VisitorBlacklistAdder", fields: [addedById], references: [id], onDelete: Cascade)
+
+  @@index([isActive])
+}
+
+model ParkingLot {
+  id           String    @id @default(cuid())
+  code         String    @unique
+  name         String    @unique
+  capacity     Int
+  locationDesc String?
+  latitude     Float?
+  longitude    Float?
+  isActive     Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  gateLogs     GateLog[]
+
+  @@index([isActive])
+}
+
+model VehicleRegistration {
+  id              String                    @id @default(cuid())
+  ownerId         String
+  vehicleType     VehicleType
+  numberPlate     String                    @unique
+  makeModel       String?
+  color           String?
+  documentUrl     String?
+  documentName    String?
+  stickerNumber   String?                   @unique
+  tokenNonce      String?                   @unique
+  status          VehicleRegistrationStatus @default(PENDING)
+  approvedById    String?
+  approvedAt      DateTime?
+  rejectionReason String?
+  createdAt       DateTime                  @default(now())
+  updatedAt       DateTime                  @updatedAt
+  owner           User                      @relation("VehicleOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  approvedBy      User?                     @relation("VehicleApprover", fields: [approvedById], references: [id], onDelete: SetNull)
+  gateLogs        GateLog[]
+
+  @@index([ownerId, status])
+  @@index([status])
+}
+
+model GateLog {
+  id                    String               @id @default(cuid())
+  gateName              String               @default("Main Gate")
+  entityType            GateLogEntityType
+  direction             GateDirection
+  subjectName           String
+  identifier            String?
+  userId                String?
+  vehicleId             String?
+  visitorPassId         String?
+  outpassId             String?
+  parkingLotId          String?
+  isUnregisteredVehicle Boolean              @default(false)
+  loggedById            String
+  notes                 String?
+  loggedAt              DateTime             @default(now())
+  user                  User?                @relation("GateLogSubject", fields: [userId], references: [id], onDelete: SetNull)
+  vehicle               VehicleRegistration? @relation(fields: [vehicleId], references: [id], onDelete: SetNull)
+  visitorPass           VisitorPass?         @relation(fields: [visitorPassId], references: [id], onDelete: SetNull)
+  parkingLot            ParkingLot?          @relation(fields: [parkingLotId], references: [id], onDelete: SetNull)
+  loggedBy              User                 @relation("GateLogRecorder", fields: [loggedById], references: [id], onDelete: Cascade)
+
+  @@index([loggedAt])
+  @@index([entityType, loggedAt])
+  @@index([gateName, loggedAt])
+  @@index([vehicleId, loggedAt])
+  @@index([parkingLotId, direction])
+}
+
+model CampusAlert {
+  id            String              @id @default(cuid())
+  severity      CampusAlertSeverity
+  title         String
+  message       String
+  reason        String
+  isActive      Boolean             @default(true)
+  triggeredById String
+  resolvedById  String?
+  resolvedAt    DateTime?
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+  triggeredBy   User                @relation("CampusAlertTriggerer", fields: [triggeredById], references: [id], onDelete: Cascade)
+  resolvedBy    User?               @relation("CampusAlertResolver", fields: [resolvedById], references: [id], onDelete: SetNull)
+
+  @@index([isActive, createdAt])
 }
