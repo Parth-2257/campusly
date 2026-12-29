@@ -17,6 +17,28 @@ services:
       timeout: 5s
       retries: 10
 
+  postgres-test:
+    image: postgres:16-alpine
+    container_name: campusly-postgres-test
+    profiles: ['test']
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-campusly}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me_local_dev}
+      POSTGRES_DB: ${TEST_POSTGRES_DB:-campusly_test}
+    ports:
+      - '${TEST_POSTGRES_PORT:-5433}:5432'
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test:
+        [
+          'CMD-SHELL',
+          'pg_isready -U ${POSTGRES_USER:-campusly} -d ${TEST_POSTGRES_DB:-campusly_test}',
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
   redis:
     image: redis:7-alpine
     container_name: campusly-redis

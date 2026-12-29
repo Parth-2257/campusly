@@ -12,7 +12,10 @@ export interface RateLimitOptions {
 
 export function rateLimit(options: RateLimitOptions) {
   return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
-    if (process.env.NODE_ENV === 'test' || process.env.VITEST) {
+    if (
+      (process.env.NODE_ENV === 'test' || process.env.VITEST) &&
+      process.env.ENABLE_RATE_LIMIT_IN_TEST !== 'true'
+    ) {
       next();
       return;
     }

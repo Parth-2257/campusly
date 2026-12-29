@@ -183,6 +183,7 @@ export default function TimetablePage() {
         <>
           <div className="grid grid-cols-1 gap-3 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900 sm:grid-cols-3">
             <select
+              aria-label="Filter by day"
               value={dayFilter}
               onChange={(e) => setDayFilter(e.target.value as DayOfWeek | '')}
               className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800"
@@ -196,6 +197,7 @@ export default function TimetablePage() {
             </select>
 
             <select
+              aria-label="Filter by course"
               value={courseFilter}
               onChange={(e) => setCourseFilter(e.target.value)}
               className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800"
@@ -209,6 +211,7 @@ export default function TimetablePage() {
             </select>
 
             <select
+              aria-label="Filter by teacher"
               value={teacherFilter}
               onChange={(e) => setTeacherFilter(e.target.value)}
               className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800"
