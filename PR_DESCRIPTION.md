@@ -1,6 +1,7 @@
 # PR: Add Automated QA, API Integration, Security, Load & Playwright E2E Test Suite
 
 ## Summary
+
 Adds a comprehensive automated regression-protection suite for Campusly across all 45 backend modules and critical frontend journeys, without changing product features:
 
 - **Test Database & Safeguard:** Added `postgres-test` Docker Compose profile (`port 5433`), `server/src/test/dbGuard.ts` (refuses destructive resets on `NODE_ENV=production`, non-`*_test` DBs, or remote hosts), `server/scripts/reset-test-db.ts`, and `server/src/app.ts` (`createApp()` without listening).
@@ -14,6 +15,7 @@ Adds a comprehensive automated regression-protection suite for Campusly across a
 - **CI & Docs:** Updated `.github/workflows/ci.yml` (verify, `api-integration`, and `e2e` jobs with PR `@smoke` + nightly full E2E + artifact upload on failure), added `docs/TESTING.md` and "Definition of done for a module" in `CONTRIBUTING.md`.
 
 ## Verification
+
 - `npm run check`: PASS (Prettier, i18n, ESLint, TypeScript, 43/43 unit test files / 228 tests, client & server build)
 - `npm run test:api`: PASS (7/7 integration & security files / 94 tests, 667/667 endpoint auth coverage)
 - `npm run test:load`: PASS (all 5 smoke targets within thresholds)
