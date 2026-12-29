@@ -1,6 +1,7 @@
 import type { Server as HttpServer } from 'node:http';
 import { Server as SocketIOServer, type Socket } from 'socket.io';
 import { verifyAccessToken } from '../middleware/auth.middleware.js';
+import { canUserTrackRoute } from '../modules/transport/transport.service.js';
 import { prisma } from './db.js';
 import { initRedis, markUserOffline, markUserOnline } from './redis.js';
 
@@ -134,6 +135,26 @@ export function initSocket(httpServer: HttpServer): SocketIOServer {
     socket.on('studygroup:leave', (groupId: unknown) => {
       if (typeof groupId === 'string' && groupId.length > 0) {
         void socket.leave(`studygroup:${groupId}`);
+      }
+    });
+
+    socket.on('transport:route:join', async (routeId: unknown) => {
+      if (typeof routeId !== 'string' || !routeId || !userId || !socket.data.user?.role) return;
+      try {
+        const allowed = await canUserTrackRoute(userId, socket.data.user.role, routeId);
+        if (allowed) {
+          void socket.join(`transport:route:${routeId}`);
+        } else {
+          socket.emit('transport:error', { message: 'Subscribe to route to view live location' });
+        }
+      } catch {
+        // Ignore transient DB errors on room join
+      }
+    });
+
+    socket.on('transport:route:leave', (routeId: unknown) => {
+      if (typeof routeId === 'string' && routeId.length > 0) {
+        void socket.leave(`transport:route:${routeId}`);
       }
     });
 

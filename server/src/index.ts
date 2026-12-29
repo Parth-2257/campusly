@@ -19,6 +19,7 @@ import { startCounsellingReminderCron } from './modules/counselling/counselling.
 import { startExamReminderCron } from './modules/exams/exams.service.js';
 import { startFeeReminderCron } from './modules/fees/fees.service.js';
 import { startSportsMaintenanceCron } from './modules/sports/sports.service.js';
+import { startVisitorRetentionCron } from './modules/visitors/visitors.service.js';
 
 const app = express();
 const server = http.createServer(app);
@@ -106,6 +107,7 @@ startCounsellingReminderCron();
 startExamReminderCron();
 startFeeReminderCron();
 startSportsMaintenanceCron();
+startVisitorRetentionCron();
 
 server.listen(port, () => {
   console.log(`Server listening on http://localhost:${port}`);

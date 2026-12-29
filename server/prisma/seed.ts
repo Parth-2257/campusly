@@ -64,6 +64,15 @@ import {
   GymMembershipStatus,
   SymptomCategory,
   HealthAwarenessType,
+  BusCondition,
+  BusShift,
+  BusPassPeriod,
+  BusPassStatus,
+  VisitorRequestStatus,
+  VehicleType,
+  VehicleRegistrationStatus,
+  GateLogEntityType,
+  GateDirection,
 } from '@prisma/client';
 import { hashPassword } from '../src/utils/password.util.js';
 
@@ -4331,6 +4340,324 @@ async function main() {
           'Free seasonal flu shots available for all students and staff at the Campus Health Centre this Friday (10 AM - 4 PM).',
         location: 'Campus Health Centre Lobby',
         authorId: admin.id,
+      },
+    });
+  }
+
+  // ==========================================================================
+  // Transport, Visitor & Gate Management Seed
+  // ==========================================================================
+  const transportManager = await prisma.user.upsert({
+    where: { email: 'transport@campusly.local' },
+    update: { passwordHash: defaultPasswordHash, role: Role.TRANSPORT_MANAGER },
+    create: {
+      email: 'transport@campusly.local',
+      name: 'Vikram Mehta',
+      passwordHash: defaultPasswordHash,
+      role: Role.TRANSPORT_MANAGER,
+      phone: '+91 98000 00801',
+      designation: 'Transport Manager',
+      employeeId: 'EMP-TRN-001',
+    },
+  });
+
+  const busDriver = await prisma.user.upsert({
+    where: { email: 'driver@campusly.local' },
+    update: { passwordHash: defaultPasswordHash, role: Role.BUS_DRIVER },
+    create: {
+      email: 'driver@campusly.local',
+      name: 'Suresh Kumar',
+      passwordHash: defaultPasswordHash,
+      role: Role.BUS_DRIVER,
+      phone: '+91 98000 00802',
+      designation: 'Senior Bus Driver',
+      employeeId: 'EMP-DRV-001',
+    },
+  });
+
+  const securityGuard = await prisma.user.findUnique({
+    where: { email: 'security@campusly.local' },
+  });
+
+  const routeNorth = await prisma.busRoute.upsert({
+    where: { code: 'R-NORTH' },
+    update: {},
+    create: {
+      code: 'R-NORTH',
+      name: 'North City Express',
+      description: 'Connects North Metro, Sector 14, and Main Campus Gate.',
+      stops: {
+        create: [
+          {
+            name: 'North Metro Station',
+            sequence: 1,
+            latitude: 28.562,
+            longitude: 77.185,
+            scheduledOffsetMin: 0,
+            landmark: 'Gate 2 Metro Exit',
+          },
+          {
+            name: 'Sector 14 Market',
+            sequence: 2,
+            latitude: 28.554,
+            longitude: 77.189,
+            scheduledOffsetMin: 12,
+            landmark: 'Opposite City Mall',
+          },
+          {
+            name: 'Campus Main Gate',
+            sequence: 3,
+            latitude: 28.545,
+            longitude: 77.1926,
+            scheduledOffsetMin: 25,
+            landmark: 'Security Gate 1',
+          },
+        ],
+      },
+    },
+    include: { stops: { orderBy: { sequence: 'asc' } } },
+  });
+
+  const routeSouth = await prisma.busRoute.upsert({
+    where: { code: 'R-SOUTH' },
+    update: {},
+    create: {
+      code: 'R-SOUTH',
+      name: 'South Campus Shuttle',
+      description: 'Covers South Enclave, Tech Park, and Academic Block.',
+      stops: {
+        create: [
+          {
+            name: 'South Enclave',
+            sequence: 1,
+            latitude: 28.532,
+            longitude: 77.198,
+            scheduledOffsetMin: 0,
+          },
+          {
+            name: 'Tech Park Chowk',
+            sequence: 2,
+            latitude: 28.538,
+            longitude: 77.195,
+            scheduledOffsetMin: 10,
+          },
+          {
+            name: 'Campus Main Gate',
+            sequence: 3,
+            latitude: 28.545,
+            longitude: 77.1926,
+            scheduledOffsetMin: 20,
+          },
+        ],
+      },
+    },
+    include: { stops: { orderBy: { sequence: 'asc' } } },
+  });
+
+  const bus1 = await prisma.bus.upsert({
+    where: { numberPlate: 'DL01PC4501' },
+    update: { driverId: busDriver.id },
+    create: {
+      numberPlate: 'DL01PC4501',
+      label: 'Campus Bus 01',
+      capacity: 40,
+      driverId: busDriver.id,
+      condition: BusCondition.GOOD,
+    },
+  });
+
+  const bus2 = await prisma.bus.upsert({
+    where: { numberPlate: 'DL01PC4502' },
+    update: {},
+    create: {
+      numberPlate: 'DL01PC4502',
+      label: 'Campus Bus 02',
+      capacity: 35,
+      condition: BusCondition.GOOD,
+    },
+  });
+
+  if ((await prisma.busSchedule.count()) === 0) {
+    await prisma.busSchedule.createMany({
+      data: [
+        {
+          routeId: routeNorth.id,
+          busId: bus1.id,
+          dayOfWeek: DayOfWeek.MONDAY,
+          shift: BusShift.MORNING,
+          departureTime: '07:30',
+        },
+        {
+          routeId: routeNorth.id,
+          busId: bus1.id,
+          dayOfWeek: DayOfWeek.WEDNESDAY,
+          shift: BusShift.MORNING,
+          departureTime: '07:30',
+        },
+        {
+          routeId: routeSouth.id,
+          busId: bus2.id,
+          dayOfWeek: DayOfWeek.MONDAY,
+          shift: BusShift.MORNING,
+          departureTime: '08:00',
+        },
+      ],
+    });
+  }
+
+  const firstNorthStop = routeNorth.stops[0];
+  if (firstNorthStop) {
+    await prisma.busRouteSubscription.upsert({
+      where: { routeId_userId: { routeId: routeNorth.id, userId: student1.id } },
+      update: {},
+      create: {
+        routeId: routeNorth.id,
+        userId: student1.id,
+        stopId: firstNorthStop.id,
+      },
+    });
+
+    if ((await prisma.busPass.count()) === 0) {
+      const now = new Date();
+      const validUntil = new Date(now);
+      validUntil.setMonth(validUntil.getMonth() + 6);
+      await prisma.busPass.create({
+        data: {
+          userId: student1.id,
+          routeId: routeNorth.id,
+          stopId: firstNorthStop.id,
+          period: BusPassPeriod.SEMESTER,
+          status: BusPassStatus.APPROVED,
+          validFrom: now,
+          validUntil,
+          tokenNonce: 'seed-bus-pass-nonce-001',
+          approvedById: transportManager.id,
+          approvedAt: now,
+        },
+      });
+    }
+  }
+
+  if ((await prisma.visitorPass.count()) === 0) {
+    const now = new Date();
+    const winStart = new Date(now.getTime() - 60 * 60 * 1000);
+    const winEnd = new Date(now.getTime() + 4 * 60 * 60 * 1000);
+    await prisma.visitorPass.createMany({
+      data: [
+        {
+          hostId: teacher1.id,
+          registeredById: teacher1.id,
+          isWalkIn: false,
+          visitorName: 'Rohan Kulkarni',
+          visitorPhone: '+919822000111',
+          purpose: 'Guest Lecture Coordination',
+          visitDate: now,
+          windowStart: winStart,
+          windowEnd: winEnd,
+          peopleCount: 1,
+          shortCode: 'VP-DEMO01',
+          tokenNonce: 'seed-visitor-nonce-001',
+          status: VisitorRequestStatus.APPROVED,
+          hostApprovedById: teacher1.id,
+          hostApprovedAt: now,
+        },
+        {
+          hostId: student1.id,
+          registeredById: securityGuard?.id ?? admin.id,
+          isWalkIn: true,
+          visitorName: 'Neha Patel',
+          visitorPhone: '+919822000222',
+          purpose: 'Family visit at Main Gate',
+          visitDate: now,
+          windowStart: winStart,
+          windowEnd: winEnd,
+          peopleCount: 2,
+          shortCode: 'VP-WALK01',
+          status: VisitorRequestStatus.PENDING_HOST,
+        },
+      ],
+    });
+  }
+
+  await prisma.visitorBlacklist.upsert({
+    where: { phone: '+919999900000' },
+    update: {},
+    create: {
+      visitorName: 'Blocked Demo Person',
+      phone: '+919999900000',
+      reason: 'Repeated unauthorized campus entry attempt',
+      addedById: admin.id,
+    },
+  });
+
+  const lotA = await prisma.parkingLot.upsert({
+    where: { code: 'LOT-A' },
+    update: {},
+    create: {
+      code: 'LOT-A',
+      name: 'Main Gate Visitor & Staff Lot',
+      capacity: 120,
+      locationDesc: 'Near Gate 1 Security Booth',
+      latitude: 28.5455,
+      longitude: 77.1928,
+    },
+  });
+
+  await prisma.parkingLot.upsert({
+    where: { code: 'LOT-B' },
+    update: {},
+    create: {
+      code: 'LOT-B',
+      name: 'Two-Wheeler Student Lot',
+      capacity: 250,
+      locationDesc: 'Adjacent to Academic Block B',
+      latitude: 28.5448,
+      longitude: 77.1915,
+    },
+  });
+
+  const teacherVehicle = await prisma.vehicleRegistration.upsert({
+    where: { numberPlate: 'DL01AB1234' },
+    update: {},
+    create: {
+      ownerId: teacher1.id,
+      vehicleType: VehicleType.CAR,
+      numberPlate: 'DL01AB1234',
+      makeModel: 'Honda City',
+      color: 'Silver',
+      stickerNumber: 'STK-2026-DEMO01',
+      tokenNonce: 'seed-vehicle-nonce-001',
+      status: VehicleRegistrationStatus.APPROVED,
+      approvedById: securityGuard?.id ?? admin.id,
+      approvedAt: new Date(),
+    },
+  });
+
+  await prisma.vehicleRegistration.upsert({
+    where: { numberPlate: 'DL03XY9876' },
+    update: {},
+    create: {
+      ownerId: student1.id,
+      vehicleType: VehicleType.MOTORCYCLE,
+      numberPlate: 'DL03XY9876',
+      makeModel: 'Royal Enfield Classic',
+      color: 'Black',
+      status: VehicleRegistrationStatus.PENDING,
+    },
+  });
+
+  if ((await prisma.gateLog.count()) === 0) {
+    await prisma.gateLog.create({
+      data: {
+        gateName: 'Main Gate',
+        entityType: GateLogEntityType.VEHICLE,
+        direction: GateDirection.ENTRY,
+        subjectName: `${teacher1.name} (DL01AB1234)`,
+        identifier: 'DL01AB1234',
+        userId: teacher1.id,
+        vehicleId: teacherVehicle.id,
+        parkingLotId: lotA.id,
+        loggedById: securityGuard?.id ?? admin.id,
       },
     });
   }

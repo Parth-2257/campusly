@@ -79,6 +79,9 @@ import TournamentsPage from './features/tournaments/TournamentsPage';
 import GymPage from './features/gym/GymPage';
 import HealthPage from './features/health/HealthPage';
 import HealthVerifyPage from './features/health/HealthVerifyPage';
+import TransportPage from './features/transport/TransportPage';
+import VisitorsPage from './features/visitors/VisitorsPage';
+import GatePage from './features/gate/GatePage';
 
 function OverviewPage() {
   const { user } = useAuth();
@@ -536,6 +539,9 @@ export default function App() {
         <Route path="/tournaments" element={<TournamentsPage />} />
         <Route path="/gym" element={<GymPage />} />
         <Route path="/health" element={<HealthPage />} />
+        <Route path="/transport" element={<TransportPage />} />
+        <Route path="/visitors" element={<VisitorsPage />} />
+        <Route path="/gate" element={<GatePage />} />
         <Route path="/map" element={<CampusMapPage />} />
         <Route path="/chat" element={<ChatPage />} />
         <Route path="/notifications" element={<NotificationsPage />} />

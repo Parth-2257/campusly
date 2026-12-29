@@ -7,6 +7,7 @@ import NotificationCenter from '../../features/notifications/NotificationCenter'
 import LanguageSwitcher from '../ui/LanguageSwitcher';
 import OfflineBanner from '../ui/OfflineBanner';
 import FloatingChatWidget from '../../features/chatbot/components/FloatingChatWidget';
+import CampusAlertBanner from '../../features/gate/CampusAlertBanner';
 
 const THEME_KEY = 'campusly_theme';
 
@@ -55,6 +56,7 @@ export default function DashboardLayout() {
         </header>
 
         <OfflineBanner />
+        <CampusAlertBanner />
 
         <main className="flex-1 p-4 lg:p-8">
           <Outlet />

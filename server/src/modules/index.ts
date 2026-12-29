@@ -45,6 +45,9 @@ import sportsRouter from './sports/sports.routes.js';
 import tournamentsRouter from './tournaments/tournaments.routes.js';
 import gymRouter from './gym/gym.routes.js';
 import healthRouter from './health/health.routes.js';
+import transportRouter from './transport/transport.routes.js';
+import visitorsRouter from './visitors/visitors.routes.js';
+import gateRouter from './gate/gate.routes.js';
 
 const router = Router();
 
@@ -104,5 +107,8 @@ router.use('/sports', sportsRouter);
 router.use('/tournaments', tournamentsRouter);
 router.use('/gym', gymRouter);
 router.use('/health', healthRouter);
+router.use('/transport', transportRouter);
+router.use('/visitors', visitorsRouter);
+router.use('/gate', gateRouter);
 
 export default router;
