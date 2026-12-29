@@ -258,6 +258,81 @@ export interface StoredFileMeta {
   size: number;
 }
 
+export const FORUM_IMAGE_POLICY: UploadPolicy = {
+  folder: 'forum',
+  maxBytes: 5 * 1024 * 1024, // 5 MB
+  allowedMimeTypes: ['image/png', 'image/jpeg', 'image/webp', 'image/gif'],
+  allowedExtensions: ['.png', '.jpg', '.jpeg', '.webp', '.gif'],
+  label: 'image (PNG, JPG, WebP, or GIF)',
+};
+
+export const STUDY_GROUP_FILE_POLICY: UploadPolicy = {
+  folder: 'studygroups',
+  maxBytes: 10 * 1024 * 1024, // 10 MB
+  allowedMimeTypes: [
+    'image/png',
+    'image/jpeg',
+    'image/webp',
+    'image/gif',
+    'application/pdf',
+    'application/msword',
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    'application/vnd.ms-powerpoint',
+    'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+    'text/plain',
+    'application/zip',
+    'application/x-zip-compressed',
+  ],
+  allowedExtensions: [
+    '.png',
+    '.jpg',
+    '.jpeg',
+    '.webp',
+    '.gif',
+    '.pdf',
+    '.doc',
+    '.docx',
+    '.ppt',
+    '.pptx',
+    '.txt',
+    '.zip',
+  ],
+  label: 'image, PDF, DOC/DOCX, PPT/PPTX, TXT, or ZIP',
+};
+
+export const PEER_NOTE_UPLOAD_POLICY: UploadPolicy = {
+  folder: 'peernotes',
+  maxBytes: (Number(process.env.PEER_NOTE_MAX_FILE_SIZE_MB) || 15) * 1024 * 1024,
+  allowedMimeTypes: [
+    'application/pdf',
+    'application/msword',
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    'application/vnd.ms-powerpoint',
+    'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+    'image/png',
+    'image/jpeg',
+    'image/webp',
+    'image/gif',
+  ],
+  allowedExtensions: [
+    '.pdf',
+    '.doc',
+    '.docx',
+    '.ppt',
+    '.pptx',
+    '.png',
+    '.jpg',
+    '.jpeg',
+    '.webp',
+    '.gif',
+  ],
+  label: 'PDF, DOC/DOCX, PPT/PPTX, or image (PNG/JPG/WebP/GIF)',
+};
+
+export function computeBufferSha256(buffer: Buffer): string {
+  return crypto.createHash('sha256').update(buffer).digest('hex');
+}
+
 export function validateFileAgainstPolicy(
   file: { originalname: string; mimetype: string; size: number },
   policy: UploadPolicy,
