@@ -76,7 +76,11 @@ export async function generateFixtures(req: Request, res: Response, next: NextFu
 
 export async function updateMatch(req: Request, res: Response, next: NextFunction) {
   try {
-    const match = await tournamentsService.updateMatchScore(req.user!, req.params.matchId, req.body);
+    const match = await tournamentsService.updateMatchScore(
+      req.user!,
+      req.params.matchId,
+      req.body,
+    );
     sendSuccess(res, { message: 'Match score updated', data: match });
   } catch (err) {
     next(err);

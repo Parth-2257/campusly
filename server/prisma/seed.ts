@@ -56,6 +56,14 @@ import {
   OutpassType,
   MealType,
   Gender,
+  SportFacilityType,
+  EquipmentCondition,
+  TournamentFormat,
+  TournamentStatus,
+  TeamRegistrationStatus,
+  GymMembershipStatus,
+  SymptomCategory,
+  HealthAwarenessType,
 } from '@prisma/client';
 import { hashPassword } from '../src/utils/password.util.js';
 
@@ -3954,6 +3962,376 @@ async function main() {
 
     await prisma.peerNoteBookmark.create({
       data: { noteId: pn1.id, userId: student2.id },
+    });
+  }
+
+  // Peer Notes seed data end
+  // ===========================================================================
+  // Sports, Tournaments, Gym & Health Centre Seed Data
+  // ===========================================================================
+  const sportsStaff = await prisma.user.upsert({
+    where: { email: 'sports.staff@campusly.local' },
+    update: { role: Role.SPORTS_STAFF, isActive: true },
+    create: {
+      email: 'sports.staff@campusly.local',
+      name: 'Coach Vikram Rao',
+      passwordHash: defaultPasswordHash,
+      role: Role.SPORTS_STAFF,
+      designation: 'Sports Complex Manager',
+      employeeId: 'EMP-SPT-001',
+    },
+  });
+
+  const doctor1 = await prisma.user.upsert({
+    where: { email: 'dr.sharma@campusly.local' },
+    update: { role: Role.DOCTOR, isActive: true },
+    create: {
+      email: 'dr.sharma@campusly.local',
+      name: 'Dr. Kavita Sharma',
+      passwordHash: defaultPasswordHash,
+      role: Role.DOCTOR,
+      designation: 'Senior Campus Physician',
+      employeeId: 'EMP-MED-001',
+      bio: 'General Medicine & Student Healthcare.',
+    },
+  });
+
+  const facilitySpecs: Array<{
+    name: string;
+    sportType: SportFacilityType;
+    location: string;
+    openTime: string;
+    closeTime: string;
+    slotDurationMinutes: number;
+    capacityPerSlot: number;
+    rules: string;
+  }> = [
+    {
+      name: 'Badminton Court 1',
+      sportType: SportFacilityType.BADMINTON,
+      location: 'Indoor Sports Complex - Hall A',
+      openTime: '06:00',
+      closeTime: '22:00',
+      slotDurationMinutes: 60,
+      capacityPerSlot: 4,
+      rules: 'Non-marking shoes mandatory. Bring your own shuttlecocks.',
+    },
+    {
+      name: 'Basketball Court',
+      sportType: SportFacilityType.BASKETBALL,
+      location: 'North Sports Ground',
+      openTime: '06:00',
+      closeTime: '21:00',
+      slotDurationMinutes: 60,
+      capacityPerSlot: 10,
+      rules: 'Proper sports footwear required. Respect slot changeovers.',
+    },
+    {
+      name: 'Cricket Nets',
+      sportType: SportFacilityType.CRICKET,
+      location: 'Main Stadium Practice Zone',
+      openTime: '06:00',
+      closeTime: '19:00',
+      slotDurationMinutes: 60,
+      capacityPerSlot: 6,
+      rules: 'Protective gear recommended during leather-ball sessions.',
+    },
+    {
+      name: 'Football Ground',
+      sportType: SportFacilityType.FOOTBALL,
+      location: 'Main Athletics Field',
+      openTime: '06:00',
+      closeTime: '20:00',
+      slotDurationMinutes: 90,
+      capacityPerSlot: 22,
+      rules: 'Studs allowed only on turf field. No metal cleats.',
+    },
+    {
+      name: 'Table Tennis Hall',
+      sportType: SportFacilityType.TABLE_TENNIS,
+      location: 'Student Activity Centre - 2F',
+      openTime: '08:00',
+      closeTime: '22:00',
+      slotDurationMinutes: 45,
+      capacityPerSlot: 8,
+      rules: 'Return paddles promptly after play.',
+    },
+    {
+      name: 'Swimming Pool',
+      sportType: SportFacilityType.SWIMMING,
+      location: 'Aquatics Centre',
+      openTime: '06:00',
+      closeTime: '20:00',
+      slotDurationMinutes: 60,
+      capacityPerSlot: 20,
+      rules: 'Swim cap and shower mandatory before entering.',
+    },
+    {
+      name: 'Indoor Games Room',
+      sportType: SportFacilityType.INDOOR_GAMES,
+      location: 'Student Activity Centre - 1F',
+      openTime: '09:00',
+      closeTime: '22:00',
+      slotDurationMinutes: 60,
+      capacityPerSlot: 16,
+      rules: 'Chess, carrom, and foosball available. Keep noise moderate.',
+    },
+  ];
+
+  for (const spec of facilitySpecs) {
+    await prisma.sportsFacility.upsert({
+      where: { name: spec.name },
+      update: {},
+      create: { ...spec, createdById: sportsStaff.id },
+    });
+  }
+
+  const equipmentSpecs = [
+    { name: 'Yonex Badminton Racket', category: 'Racket', totalQuantity: 20, defaultLoanHours: 2 },
+    { name: 'Spalding Basketball', category: 'Ball', totalQuantity: 10, defaultLoanHours: 2 },
+    { name: 'Cricket Bat & Ball Kit', category: 'Kit', totalQuantity: 6, defaultLoanHours: 3 },
+    { name: 'Adidas Match Football', category: 'Ball', totalQuantity: 8, defaultLoanHours: 2 },
+    { name: 'Table Tennis Paddle Set', category: 'Racket', totalQuantity: 16, defaultLoanHours: 2 },
+    { name: 'Badminton Net', category: 'Net', totalQuantity: 6, defaultLoanHours: 4 },
+  ];
+
+  for (const eq of equipmentSpecs) {
+    await prisma.sportsEquipment.upsert({
+      where: { name: eq.name },
+      update: {},
+      create: {
+        ...eq,
+        availableQuantity: eq.totalQuantity,
+        condition: EquipmentCondition.GOOD,
+      },
+    });
+  }
+
+  // Sample Tournament
+  if ((await prisma.tournament.count()) === 0) {
+    const start = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+    const end = new Date(Date.now() + 10 * 24 * 60 * 60 * 1000);
+    const deadline = new Date(Date.now() + 5 * 24 * 60 * 60 * 1000);
+    const tourney = await prisma.tournament.create({
+      data: {
+        name: 'Inter-Department Badminton Cup 2026',
+        sportType: SportFacilityType.BADMINTON,
+        format: TournamentFormat.KNOCKOUT,
+        status: TournamentStatus.REGISTRATION_OPEN,
+        description: 'Annual Campusly knockout doubles badminton championship.',
+        rules: 'Best of 3 games to 21 points. Standard BWF rules apply.',
+        prizes: 'Trophy + Certificates + Campus Sports Merit Points',
+        venue: 'Indoor Sports Complex - Hall A',
+        startDate: start,
+        endDate: end,
+        registrationDeadline: deadline,
+        teamSizeMin: 1,
+        teamSizeMax: 2,
+        maxTeams: 16,
+        createdById: sportsStaff.id,
+      },
+    });
+
+    await prisma.tournamentTeam.create({
+      data: {
+        tournamentId: tourney.id,
+        name: 'CSE Smashers',
+        captainId: student1.id,
+        registrationStatus: TeamRegistrationStatus.APPROVED,
+        seed: 1,
+        reviewedById: sportsStaff.id,
+        reviewedAt: new Date(),
+        members: { create: [{ userId: student1.id }, { userId: student2.id }] },
+      },
+    });
+
+    await prisma.sportsAchievement.create({
+      data: {
+        userId: student1.id,
+        tournamentId: tourney.id,
+        sportType: SportFacilityType.BADMINTON,
+        title: 'Most Promising Player',
+        points: 50,
+        awardedById: sportsStaff.id,
+      },
+    });
+  }
+
+  // Gym plans, slots, workout plan & membership
+  const monthlyPlan = await prisma.gymPlan.upsert({
+    where: { name: 'Monthly Fitness Pass' },
+    update: {},
+    create: {
+      name: 'Monthly Fitness Pass',
+      description: 'Full access to weights, cardio, and group slots for 30 days.',
+      durationDays: 30,
+      pricePaise: 50000,
+      features: ['All gym equipment', '1 slot booking per day', 'Locker access'],
+      createdById: admin.id,
+    },
+  });
+  await prisma.gymPlan.upsert({
+    where: { name: 'Semester Power Plan' },
+    update: {},
+    create: {
+      name: 'Semester Power Plan',
+      description: 'Best value for students covering one full semester.',
+      durationDays: 180,
+      pricePaise: 220000,
+      features: ['All gym equipment', 'Workout tracker & trainer plans', 'Locker access'],
+      createdById: admin.id,
+    },
+  });
+
+  const gymSlots = [
+    { name: 'Morning Batch A', startTime: '06:00', endTime: '07:30', capacity: 30 },
+    { name: 'Morning Batch B', startTime: '07:30', endTime: '09:00', capacity: 30 },
+    { name: 'Afternoon Batch', startTime: '14:00', endTime: '15:30', capacity: 25 },
+    { name: 'Evening Batch A', startTime: '17:00', endTime: '18:30', capacity: 35 },
+    { name: 'Evening Batch B', startTime: '18:30', endTime: '20:00', capacity: 35 },
+  ];
+  for (const gs of gymSlots) {
+    await prisma.gymSlotConfig.upsert({
+      where: { name: gs.name },
+      update: {},
+      create: gs,
+    });
+  }
+
+  if ((await prisma.gymMembership.count({ where: { userId: student1.id } })) === 0) {
+    const start = new Date();
+    const end = new Date(start.getTime() + 30 * 24 * 60 * 60 * 1000);
+    await prisma.gymMembership.create({
+      data: {
+        userId: student1.id,
+        planId: monthlyPlan.id,
+        status: GymMembershipStatus.ACTIVE,
+        startDate: start,
+        endDate: end,
+        approvedById: sportsStaff.id,
+        approvedAt: new Date(),
+      },
+    });
+  }
+
+  if ((await prisma.workoutPlan.count()) === 0) {
+    await prisma.workoutPlan.create({
+      data: {
+        title: 'Beginner Full Body Split',
+        description: '3-day foundational strength program for campus gym starters.',
+        level: 'BEGINNER',
+        exercises: [
+          { name: 'Goblet Squat', sets: 3, reps: '12', restSeconds: 60 },
+          { name: 'Push-Ups', sets: 3, reps: '10-12', restSeconds: 60 },
+          { name: 'Seated Cable Row', sets: 3, reps: '12', restSeconds: 60 },
+          { name: 'Plank Hold', sets: 3, reps: '45s', restSeconds: 45 },
+        ],
+        createdById: sportsStaff.id,
+      },
+    });
+  }
+
+  // Health Centre seed data
+  if ((await prisma.doctorAvailability.count({ where: { doctorId: doctor1.id } })) === 0) {
+    const days: DayOfWeek[] = [
+      DayOfWeek.MONDAY,
+      DayOfWeek.TUESDAY,
+      DayOfWeek.WEDNESDAY,
+      DayOfWeek.THURSDAY,
+      DayOfWeek.FRIDAY,
+    ];
+    for (const day of days) {
+      await prisma.doctorAvailability.create({
+        data: {
+          doctorId: doctor1.id,
+          dayOfWeek: day,
+          startTime: '09:00',
+          endTime: '13:00',
+          slotDurationMinutes: 20,
+          room: 'Room 102 - OPD',
+        },
+      });
+    }
+  }
+
+  if ((await prisma.healthAppointment.count()) === 0) {
+    const apptStart = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000);
+    apptStart.setUTCHours(10, 0, 0, 0);
+    const apptEnd = new Date(apptStart.getTime() + 20 * 60 * 1000);
+    await prisma.healthAppointment.create({
+      data: {
+        studentId: student1.id,
+        doctorId: doctor1.id,
+        startTime: apptStart,
+        endTime: apptEnd,
+        symptomCategory: SymptomCategory.GENERAL,
+        reason: 'Routine seasonal check-up',
+        shareHealthProfile: true,
+      },
+    });
+  }
+
+  await prisma.studentHealthProfile.upsert({
+    where: { userId: student1.id },
+    update: {},
+    create: {
+      userId: student1.id,
+      bloodGroup: 'O+',
+      allergies: 'None known',
+      emergencyContactName: 'Rajesh Patel',
+      emergencyContactPhone: '+91 98000 00001',
+      emergencyContactRelation: 'Father',
+    },
+  });
+
+  const medicines = [
+    {
+      name: 'Paracetamol 500mg',
+      category: 'Fever & Pain',
+      unit: 'tablets',
+      quantity: 200,
+      lowStockThreshold: 30,
+    },
+    {
+      name: 'ORS Sachets',
+      category: 'Hydration',
+      unit: 'sachets',
+      quantity: 12,
+      lowStockThreshold: 20,
+    },
+    {
+      name: 'Antiseptic Solution',
+      category: 'First Aid',
+      unit: 'bottles',
+      quantity: 15,
+      lowStockThreshold: 5,
+    },
+    {
+      name: 'Bandage Rolls',
+      category: 'First Aid',
+      unit: 'rolls',
+      quantity: 40,
+      lowStockThreshold: 10,
+    },
+  ];
+  for (const med of medicines) {
+    await prisma.medicineStock.upsert({
+      where: { name: med.name },
+      update: {},
+      create: { ...med, updatedById: doctor1.id },
+    });
+  }
+
+  if ((await prisma.healthAwarenessPost.count()) === 0) {
+    await prisma.healthAwarenessPost.create({
+      data: {
+        type: HealthAwarenessType.VACCINATION_DRIVE,
+        title: 'Annual Flu Vaccination Camp',
+        content:
+          'Free seasonal flu shots available for all students and staff at the Campus Health Centre this Friday (10 AM - 4 PM).',
+        location: 'Campus Health Centre Lobby',
+        authorId: admin.id,
+      },
     });
   }
 

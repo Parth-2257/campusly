@@ -52,8 +52,7 @@ export function getSportsLimits() {
 }
 
 function getQrSigningSecret(): string {
-  const configured =
-    process.env.SPORTS_QR_SECRET?.trim() || process.env.JWT_ACCESS_SECRET?.trim();
+  const configured = process.env.SPORTS_QR_SECRET?.trim() || process.env.JWT_ACCESS_SECRET?.trim();
   if (configured) return configured;
   if (process.env.NODE_ENV === 'production') {
     throw new AppError(
@@ -334,7 +333,8 @@ export async function getFacilityAvailability(facilityId: string, dateStr: strin
   const dayEnd = new Date(dayStart.getTime() + 24 * 60 * 60 * 1000);
 
   const activeBlock = facility.maintenanceBlocks.find(
-    (b) => b.startDate.getTime() <= dayEnd.getTime() - 1 && b.endDate.getTime() >= dayStart.getTime(),
+    (b) =>
+      b.startDate.getTime() <= dayEnd.getTime() - 1 && b.endDate.getTime() >= dayStart.getTime(),
   );
 
   const bookings = await prisma.sportsBooking.findMany({
@@ -470,7 +470,8 @@ export async function createSportsBooking(authUser: AuthUser, input: CreateSport
     // Check maintenance block
     const dayEnd = new Date(bookingDate.getTime() + 24 * 60 * 60 * 1000 - 1);
     const blocked = facility.maintenanceBlocks.find(
-      (b) => b.startDate.getTime() <= dayEnd.getTime() && b.endDate.getTime() >= bookingDate.getTime(),
+      (b) =>
+        b.startDate.getTime() <= dayEnd.getTime() && b.endDate.getTime() >= bookingDate.getTime(),
     );
     if (blocked) {
       throw new AppError(
@@ -660,11 +661,7 @@ export async function getBookingQr(authUser: AuthUser, bookingId: string) {
   }
 
   const isMember = booking.members.some((m) => m.userId === authUser.id);
-  if (
-    booking.userId !== authUser.id &&
-    !isMember &&
-    !isSportsStaffOrAdmin(authUser.role)
-  ) {
+  if (booking.userId !== authUser.id && !isMember && !isSportsStaffOrAdmin(authUser.role)) {
     throw new AppError('Access denied', 403, 'FORBIDDEN');
   }
 
@@ -745,7 +742,11 @@ export async function rescheduleSportsBooking(
       (b) => b.startDate.getTime() <= dayEnd.getTime() && b.endDate.getTime() >= newDate.getTime(),
     );
     if (blocked) {
-      throw new AppError('Facility is blocked for maintenance on that date.', 409, 'FACILITY_BLOCKED');
+      throw new AppError(
+        'Facility is blocked for maintenance on that date.',
+        409,
+        'FACILITY_BLOCKED',
+      );
     }
 
     const overlap = await tx.sportsBooking.findFirst({
@@ -758,7 +759,11 @@ export async function rescheduleSportsBooking(
       },
     });
     if (overlap) {
-      throw new AppError('You already have another booking in this time slot.', 409, 'DOUBLE_BOOKING');
+      throw new AppError(
+        'You already have another booking in this time slot.',
+        409,
+        'DOUBLE_BOOKING',
+      );
     }
 
     const slotBookings = await tx.sportsBooking.findMany({
@@ -846,7 +851,11 @@ export async function checkInBookingByQr(staff: AuthUser, token: string) {
   const booking = await prisma.sportsBooking.findUnique({
     where: { id: verified.payload.bid },
   });
-  if (!booking || booking.checkInNonce !== verified.payload.n || booking.userId !== verified.payload.uid) {
+  if (
+    !booking ||
+    booking.checkInNonce !== verified.payload.n ||
+    booking.userId !== verified.payload.uid
+  ) {
     throw new AppError('QR token does not match any active booking.', 404, 'QR_MISMATCH');
   }
 
@@ -865,7 +874,11 @@ export async function markBookingNoShow(staff: AuthUser, bookingId: string) {
       throw new AppError('Booking not found', 404, 'BOOKING_NOT_FOUND');
     }
     if (booking.status !== SportsBookingStatus.BOOKED) {
-      throw new AppError('Only BOOKED reservations can be marked as NO_SHOW.', 400, 'INVALID_STATUS');
+      throw new AppError(
+        'Only BOOKED reservations can be marked as NO_SHOW.',
+        400,
+        'INVALID_STATUS',
+      );
     }
 
     const updated = await tx.sportsBooking.update({
@@ -970,10 +983,7 @@ export async function listEquipment(
   });
 }
 
-export async function createEquipment(
-  input: CreateEquipmentInput,
-  photo?: Express.Multer.File,
-) {
+export async function createEquipment(input: CreateEquipmentInput, photo?: Express.Multer.File) {
   const storedPhoto = photo ? await persistUploadedFile(photo, SPORTS_IMAGE_POLICY) : null;
   return prisma.sportsEquipment.create({
     data: {

@@ -1,15 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { io } from 'socket.io-client';
-import {
-  Activity,
-  CheckCircle2,
-  CreditCard,
-  Dumbbell,
-  LogIn,
-  LogOut,
-  Users,
-} from 'lucide-react';
+import { Activity, CheckCircle2, CreditCard, Dumbbell, LogIn, LogOut, Users } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import {
   ResponsiveContainer,
@@ -294,7 +286,9 @@ export default function GymPage() {
             ))}
           </div>
 
-          <h3 className="text-base font-semibold text-slate-900 dark:text-white">My Slot Bookings</h3>
+          <h3 className="text-base font-semibold text-slate-900 dark:text-white">
+            My Slot Bookings
+          </h3>
           <DataTable
             data={myBookingsQuery.data ?? []}
             rowKey={(b) => b.id}
@@ -495,7 +489,11 @@ export default function GymPage() {
               { key: 'date', header: 'Date', render: (l) => l.workoutDate.slice(0, 10) },
               { key: 'ex', header: 'Exercise', render: (l) => l.exercise },
               { key: 'sr', header: 'Sets × Reps', render: (l) => `${l.sets} × ${l.reps}` },
-              { key: 'wt', header: 'Weight', render: (l) => (l.weightKg ? `${l.weightKg} kg` : '-') },
+              {
+                key: 'wt',
+                header: 'Weight',
+                render: (l) => (l.weightKg ? `${l.weightKg} kg` : '-'),
+              },
             ]}
           />
         </div>

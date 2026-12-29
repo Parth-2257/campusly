@@ -41,11 +41,7 @@ router.use(authenticate);
 
 // Doctors & availability
 router.get('/doctors', controller.listDoctors);
-router.get(
-  '/availability/my',
-  requireRole('DOCTOR'),
-  controller.listMyAvailability,
-);
+router.get('/availability/my', requireRole('DOCTOR'), controller.listMyAvailability);
 router.post(
   '/availability',
   requireRole('DOCTOR'),
@@ -58,18 +54,10 @@ router.delete(
   validate({ params: idParamSchema }),
   controller.deleteAvailability,
 );
-router.get(
-  '/slots',
-  validate({ query: doctorSlotsQuerySchema }),
-  controller.getDoctorSlots,
-);
+router.get('/slots', validate({ query: doctorSlotsQuerySchema }), controller.getDoctorSlots);
 
 // Appointments
-router.post(
-  '/appointments',
-  validate({ body: bookAppointmentSchema }),
-  controller.bookAppointment,
-);
+router.post('/appointments', validate({ body: bookAppointmentSchema }), controller.bookAppointment);
 router.get('/appointments/my', controller.listMyAppointments);
 router.post(
   '/appointments/:id/cancel',
@@ -128,11 +116,7 @@ router.get(
 );
 
 // Medicine stock (DOCTOR or ADMIN)
-router.get(
-  '/medicines',
-  requireRole('DOCTOR', 'ADMIN'),
-  controller.listMedicines,
-);
+router.get('/medicines', requireRole('DOCTOR', 'ADMIN'), controller.listMedicines);
 router.post(
   '/medicines',
   requireRole('DOCTOR', 'ADMIN'),

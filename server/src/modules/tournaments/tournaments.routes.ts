@@ -31,11 +31,7 @@ router.get('/', validate({ query: listTournamentsQuerySchema }), controller.list
 
 router.get('/profile/me', controller.getMyProfile);
 router.get('/profile/:userId', validate({ params: userIdParamSchema }), controller.getUserProfile);
-router.get(
-  '/leaderboard',
-  validate({ query: leaderboardQuerySchema }),
-  controller.getLeaderboard,
-);
+router.get('/leaderboard', validate({ query: leaderboardQuerySchema }), controller.getLeaderboard);
 
 router.post(
   '/achievements',

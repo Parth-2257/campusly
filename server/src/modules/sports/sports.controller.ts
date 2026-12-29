@@ -71,10 +71,7 @@ export async function removeBlock(req: Request, res: Response, next: NextFunctio
 
 export async function getAvailability(req: Request, res: Response, next: NextFunction) {
   try {
-    const grid = await sportsService.getFacilityAvailability(
-      req.params.id,
-      String(req.query.date),
-    );
+    const grid = await sportsService.getFacilityAvailability(req.params.id, String(req.query.date));
     sendSuccess(res, { data: grid });
   } catch (err) {
     next(err);

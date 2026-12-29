@@ -471,7 +471,11 @@ export default function HealthPage() {
                 header: 'Time',
                 render: (a) => a.startTime.slice(0, 16).replace('T', ' '),
               },
-              { key: 'cat', header: 'Category', render: (a) => a.symptomCategory.replace(/_/g, ' ') },
+              {
+                key: 'cat',
+                header: 'Category',
+                render: (a) => a.symptomCategory.replace(/_/g, ' '),
+              },
               { key: 'status', header: 'Status', render: (a) => a.status },
               {
                 key: 'act',
@@ -602,11 +606,16 @@ export default function HealthPage() {
           rowKey={(c) => c.id}
           emptyMessage="No medical leave certificates issued yet."
           columns={[
-            { key: 'num', header: 'Certificate #', render: (c) => <strong>{c.certificateNumber}</strong> },
+            {
+              key: 'num',
+              header: 'Certificate #',
+              render: (c) => <strong>{c.certificateNumber}</strong>,
+            },
             {
               key: 'valid',
               header: 'Validity',
-              render: (c) => `${c.validFrom.slice(0, 10)} → ${c.validUntil.slice(0, 10)} (${c.restDays}d)`,
+              render: (c) =>
+                `${c.validFrom.slice(0, 10)} → ${c.validUntil.slice(0, 10)} (${c.restDays}d)`,
             },
             {
               key: 'act',
@@ -811,8 +820,8 @@ export default function HealthPage() {
       {tab === 'stats' && isAdmin && statsQuery.data && (
         <div className="space-y-4">
           <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200">
-            Privacy Notice: Administrators see only aggregated statistics. Individual visit
-            records, diagnoses, and student health profiles are strictly inaccessible.
+            Privacy Notice: Administrators see only aggregated statistics. Individual visit records,
+            diagnoses, and student health profiles are strictly inaccessible.
           </div>
           <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
             <div className="rounded-2xl border bg-white p-5 dark:border-slate-800 dark:bg-slate-900">

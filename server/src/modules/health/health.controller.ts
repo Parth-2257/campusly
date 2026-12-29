@@ -74,11 +74,7 @@ export async function listMyAppointments(req: Request, res: Response, next: Next
 
 export async function cancelAppointment(req: Request, res: Response, next: NextFunction) {
   try {
-    const data = await healthService.cancelAppointment(
-      req.user!,
-      req.params.id,
-      req.body?.reason,
-    );
+    const data = await healthService.cancelAppointment(req.user!, req.params.id, req.body?.reason);
     sendSuccess(res, { message: 'Appointment cancelled', data });
   } catch (err) {
     next(err);

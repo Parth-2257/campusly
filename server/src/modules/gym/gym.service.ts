@@ -137,7 +137,8 @@ export async function reviewMembership(
     where: { id: membershipId },
     data: {
       status: input.status,
-      rejectionReason: input.status === GymMembershipStatus.REJECTED ? input.rejectionReason ?? null : null,
+      rejectionReason:
+        input.status === GymMembershipStatus.REJECTED ? (input.rejectionReason ?? null) : null,
       feeReferenceId: input.feeReferenceId ?? existing.feeReferenceId,
       approvedById: staff.id,
       approvedAt: new Date(),
@@ -182,11 +183,16 @@ export async function getLiveOccupancy() {
       select: { capacity: true },
     }),
   ]);
-  const maxCapacity =
-    activeSlots.length > 0 ? Math.max(...activeSlots.map((s) => s.capacity)) : 30;
+  const maxCapacity = activeSlots.length > 0 ? Math.max(...activeSlots.map((s) => s.capacity)) : 30;
   const percent = Math.min(100, Math.round((checkedInCount / maxCapacity) * 100));
   const level = percent >= 85 ? 'CROWDED' : percent >= 50 ? 'MODERATE' : 'QUIET';
-  return { currentCount: checkedInCount, maxCapacity, percent, level, updatedAt: new Date().toISOString() };
+  return {
+    currentCount: checkedInCount,
+    maxCapacity,
+    percent,
+    level,
+    updatedAt: new Date().toISOString(),
+  };
 }
 
 export async function createSlotConfig(input: CreateSlotConfigInput) {
@@ -278,10 +284,7 @@ export async function bookGymSlot(authUser: AuthUser, slotConfigId: string, date
         },
       },
     });
-    if (
-      existingUserBooking &&
-      existingUserBooking.status !== GymSlotBookingStatus.CANCELLED
-    ) {
+    if (existingUserBooking && existingUserBooking.status !== GymSlotBookingStatus.CANCELLED) {
       throw new AppError('You have already booked this gym slot.', 409, 'DOUBLE_BOOKING');
     }
 
@@ -449,7 +452,10 @@ export async function listWorkoutLogs(authUser: AuthUser, exercise?: string) {
   });
 
   // Simple progress series by date (total volume = sets * reps * weightKg)
-  const dailyMap = new Map<string, { date: string; totalVolume: number; sessions: number; maxWeight: number }>();
+  const dailyMap = new Map<
+    string,
+    { date: string; totalVolume: number; sessions: number; maxWeight: number }
+  >();
   for (const log of [...logs].reverse()) {
     const key = log.workoutDate.toISOString().slice(0, 10);
     const entry = dailyMap.get(key) ?? { date: key, totalVolume: 0, sessions: 0, maxWeight: 0 };

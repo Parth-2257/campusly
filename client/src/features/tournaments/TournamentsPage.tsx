@@ -307,7 +307,7 @@ export default function TournamentsPage() {
                           {
                             key: 'act',
                             header: 'Review',
-                            render: (tm: typeof detail.teams[number]) =>
+                            render: (tm: (typeof detail.teams)[number]) =>
                               tm.registrationStatus === 'PENDING' ? (
                                 <div className="flex gap-1.5">
                                   <button

@@ -308,8 +308,7 @@ export default function SportsPage() {
   });
 
   const reserveEqMut = useMutation({
-    mutationFn: () =>
-      reserveEquipment({ equipmentId: reserveTarget!.id, quantity: reserveQty }),
+    mutationFn: () => reserveEquipment({ equipmentId: reserveTarget!.id, quantity: reserveQty }),
     onSuccess: () => {
       notifyUser('ok', 'Equipment reserved! Pick up at the sports desk.');
       setReserveTarget(null);
@@ -618,8 +617,8 @@ export default function SportsPage() {
               header: 'Slot',
               render: (b) => (
                 <span className="text-xs">
-                  {b.startTime.slice(0, 10)} • {b.startTime.slice(11, 16)}–
-                  {b.endTime.slice(11, 16)} UTC
+                  {b.startTime.slice(0, 10)} • {b.startTime.slice(11, 16)}–{b.endTime.slice(11, 16)}{' '}
+                  UTC
                 </span>
               ),
             },
@@ -760,7 +759,9 @@ export default function SportsPage() {
               {
                 key: 'due',
                 header: 'Due Back',
-                render: (l) => <span className="text-xs">{l.dueAt.slice(0, 16).replace('T', ' ')}</span>,
+                render: (l) => (
+                  <span className="text-xs">{l.dueAt.slice(0, 16).replace('T', ' ')}</span>
+                ),
               },
               {
                 key: 'status',
@@ -782,7 +783,9 @@ export default function SportsPage() {
                     {
                       key: 'staffAct',
                       header: 'Staff',
-                      render: (l: typeof myLoansQuery.data extends Array<infer U> | undefined ? U : never) => (
+                      render: (
+                        l: typeof myLoansQuery.data extends Array<infer U> | undefined ? U : never,
+                      ) => (
                         <div className="flex gap-2">
                           {l.status === 'RESERVED' && (
                             <button

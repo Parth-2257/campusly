@@ -1,10 +1,7 @@
 import { Router } from 'express';
 import { authenticate, requireRole } from '../../middleware/auth.middleware.js';
 import { validate } from '../../middleware/validate.middleware.js';
-import {
-  createSingleUploadMiddleware,
-  SPORTS_IMAGE_POLICY,
-} from '../../utils/storage.util.js';
+import { createSingleUploadMiddleware, SPORTS_IMAGE_POLICY } from '../../utils/storage.util.js';
 import * as controller from './sports.controller.js';
 import {
   availabilityQuerySchema,
@@ -117,11 +114,7 @@ router.get('/bookings/my', controller.listMyBookings);
  *     tags: [Sports]
  *     summary: Book a sports facility slot (solo or group)
  */
-router.post(
-  '/bookings',
-  validate({ body: createSportsBookingSchema }),
-  controller.createBooking,
-);
+router.post('/bookings', validate({ body: createSportsBookingSchema }), controller.createBooking);
 
 router.get('/bookings/:id/qr', validate({ params: bookingIdParamSchema }), controller.getBookingQr);
 
@@ -166,18 +159,10 @@ router.post(
   controller.markNoShow,
 );
 
-router.get(
-  '/restrictions',
-  requireRole('ADMIN', 'SPORTS_STAFF'),
-  controller.listRestrictions,
-);
+router.get('/restrictions', requireRole('ADMIN', 'SPORTS_STAFF'), controller.listRestrictions);
 
 // Equipment inventory & loans
-router.get(
-  '/equipment',
-  validate({ query: listEquipmentQuerySchema }),
-  controller.listEquipment,
-);
+router.get('/equipment', validate({ query: listEquipmentQuerySchema }), controller.listEquipment);
 
 router.post(
   '/equipment',
@@ -220,10 +205,6 @@ router.post(
   controller.returnLoan,
 );
 
-router.post(
-  '/loans/flag-overdue',
-  requireRole('ADMIN', 'SPORTS_STAFF'),
-  controller.flagOverdue,
-);
+router.post('/loans/flag-overdue', requireRole('ADMIN', 'SPORTS_STAFF'), controller.flagOverdue);
 
 export default router;

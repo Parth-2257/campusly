@@ -187,7 +187,10 @@ export function emitStudyGroupEvent(groupId: string, event: string, payload: unk
 
 export function emitTournamentUpdate(tournamentId: string, event: string, payload: unknown): void {
   if (!io) return;
-  io.emit(event, { tournamentId, ...(typeof payload === 'object' && payload !== null ? payload : { data: payload }) });
+  io.emit(event, {
+    tournamentId,
+    ...(typeof payload === 'object' && payload !== null ? payload : { data: payload }),
+  });
 }
 
 export function emitGymOccupancyUpdate(payload: unknown): void {

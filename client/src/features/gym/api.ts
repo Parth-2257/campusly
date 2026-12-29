@@ -82,9 +82,10 @@ export async function fetchGymPlans() {
 }
 
 export async function fetchMyMembership() {
-  const { data } = await api.get<
-    ApiResponse<{ active: GymMembership | null; history: GymMembership[] }>
-  >('/gym/memberships/me');
+  const { data } =
+    await api.get<ApiResponse<{ active: GymMembership | null; history: GymMembership[] }>>(
+      '/gym/memberships/me',
+    );
   return data.data;
 }
 
@@ -153,9 +154,10 @@ export async function fetchWorkoutPlans() {
 }
 
 export async function fetchMyWorkouts() {
-  const { data } = await api.get<
-    ApiResponse<{ logs: WorkoutLog[]; progress: WorkoutProgressPoint[] }>
-  >('/gym/workouts/my');
+  const { data } =
+    await api.get<ApiResponse<{ logs: WorkoutLog[]; progress: WorkoutProgressPoint[] }>>(
+      '/gym/workouts/my',
+    );
   return data.data;
 }
 

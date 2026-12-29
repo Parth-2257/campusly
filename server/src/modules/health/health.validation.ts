@@ -78,12 +78,7 @@ export const issueCertificateSchema = z
     visitRecordId: z.string().min(1).optional().nullable(),
     validFrom: z.string().regex(dateRegex, 'Use YYYY-MM-DD format'),
     validUntil: z.string().regex(dateRegex, 'Use YYYY-MM-DD format'),
-    remarks: z
-      .string()
-      .trim()
-      .min(3)
-      .max(300)
-      .default('Advised medical rest for recovery.'),
+    remarks: z.string().trim().min(3).max(300).default('Advised medical rest for recovery.'),
   })
   .refine((d) => d.validUntil >= d.validFrom, {
     message: 'validUntil must be on or after validFrom',

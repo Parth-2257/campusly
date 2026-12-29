@@ -38,7 +38,11 @@ export interface GeneratedFixture {
  */
 export function generateKnockoutFixtures(teamIds: string[]): GeneratedFixture[] {
   if (teamIds.length < 2) {
-    throw new AppError('At least 2 approved teams are required to generate fixtures.', 400, 'TOO_FEW_TEAMS');
+    throw new AppError(
+      'At least 2 approved teams are required to generate fixtures.',
+      400,
+      'TOO_FEW_TEAMS',
+    );
   }
 
   let bracketSize = 1;
@@ -113,7 +117,11 @@ export function generateKnockoutFixtures(teamIds: string[]): GeneratedFixture[] 
  */
 export function generateRoundRobinFixtures(teamIds: string[]): GeneratedFixture[] {
   if (teamIds.length < 2) {
-    throw new AppError('At least 2 approved teams are required to generate fixtures.', 400, 'TOO_FEW_TEAMS');
+    throw new AppError(
+      'At least 2 approved teams are required to generate fixtures.',
+      400,
+      'TOO_FEW_TEAMS',
+    );
   }
 
   const teams: Array<string | null> = [...teamIds];
@@ -279,7 +287,8 @@ function computePointsTable(
   }
 
   return Array.from(stats.values()).sort(
-    (a, b) => b.points - a.points || b.scored - b.conceded - (a.scored - a.conceded) || b.won - a.won,
+    (a, b) =>
+      b.points - a.points || b.scored - b.conceded - (a.scored - a.conceded) || b.won - a.won,
   );
 }
 
@@ -351,7 +360,10 @@ export async function registerTeam(
   }
 
   const allMemberIds = Array.from(new Set([authUser.id, ...(input.memberIds ?? [])]));
-  if (allMemberIds.length < tournament.teamSizeMin || allMemberIds.length > tournament.teamSizeMax) {
+  if (
+    allMemberIds.length < tournament.teamSizeMin ||
+    allMemberIds.length > tournament.teamSizeMax
+  ) {
     throw new AppError(
       `Team size must be between ${tournament.teamSizeMin} and ${tournament.teamSizeMax} players (including captain).`,
       400,
@@ -525,7 +537,9 @@ export async function generateFixtures(tournamentId: string) {
     link: `/tournaments?id=${tournamentId}`,
   }).catch(() => {});
 
-  emitTournamentUpdate(tournamentId, 'tournament:fixtures', { matchesCount: createdMatches.length });
+  emitTournamentUpdate(tournamentId, 'tournament:fixtures', {
+    matchesCount: createdMatches.length,
+  });
 
   return createdMatches;
 }
@@ -553,11 +567,7 @@ export async function updateMatchScore(
       else if (input.awayScore > input.homeScore) winnerTeamId = match.awayTeamId;
     }
 
-    if (
-      winnerTeamId &&
-      winnerTeamId !== match.homeTeamId &&
-      winnerTeamId !== match.awayTeamId
-    ) {
+    if (winnerTeamId && winnerTeamId !== match.homeTeamId && winnerTeamId !== match.awayTeamId) {
       throw new AppError('Winner must be one of the competing teams.', 400, 'INVALID_WINNER');
     }
 
@@ -616,7 +626,14 @@ export async function updateMatchScore(
 export async function getSportsProfile(userId: string) {
   const user = await prisma.user.findUnique({
     where: { id: userId },
-    select: { id: true, name: true, email: true, rollNumber: true, avatarUrl: true, department: { select: { name: true, code: true } } },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      rollNumber: true,
+      avatarUrl: true,
+      department: { select: { name: true, code: true } },
+    },
   });
   if (!user) {
     throw new AppError('User not found', 404, 'USER_NOT_FOUND');

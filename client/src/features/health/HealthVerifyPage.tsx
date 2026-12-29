@@ -35,8 +35,8 @@ export default function HealthVerifyPage() {
                 <strong>Issued By:</strong> {data.doctorName}
               </p>
               <p>
-                <strong>Valid Period:</strong> {data.validFrom} to {data.validUntil} ({data.restDays}{' '}
-                day(s))
+                <strong>Valid Period:</strong> {data.validFrom} to {data.validUntil} (
+                {data.restDays} day(s))
               </p>
             </div>
             <p className="text-[11px] text-slate-500">No medical diagnosis is disclosed.</p>

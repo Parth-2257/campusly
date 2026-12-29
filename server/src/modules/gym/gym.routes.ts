@@ -47,11 +47,7 @@ router.post(
   validate({ body: requestMembershipSchema }),
   controller.requestMembership,
 );
-router.get(
-  '/memberships',
-  requireRole('ADMIN', 'SPORTS_STAFF'),
-  controller.listMemberships,
-);
+router.get('/memberships', requireRole('ADMIN', 'SPORTS_STAFF'), controller.listMemberships);
 router.patch(
   '/memberships/:id/review',
   requireRole('ADMIN', 'SPORTS_STAFF'),
@@ -76,11 +72,7 @@ router.get(
   validate({ query: slotsQuerySchema }),
   controller.listStaffBookings,
 );
-router.post(
-  '/bookings/:id/cancel',
-  validate({ params: idParamSchema }),
-  controller.cancelBooking,
-);
+router.post('/bookings/:id/cancel', validate({ params: idParamSchema }), controller.cancelBooking);
 router.post(
   '/bookings/:id/check-in',
   requireRole('ADMIN', 'SPORTS_STAFF'),

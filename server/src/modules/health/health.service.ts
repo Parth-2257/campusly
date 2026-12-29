@@ -1,11 +1,6 @@
 import crypto from 'node:crypto';
 import QRCode from 'qrcode';
-import {
-  DayOfWeek,
-  HealthAppointmentStatus,
-  MedicalRecordAuditAction,
-  Role,
-} from '@prisma/client';
+import { DayOfWeek, HealthAppointmentStatus, MedicalRecordAuditAction, Role } from '@prisma/client';
 import { prisma } from '../../config/db.js';
 import type { AuthUser } from '../../types/express.js';
 import { AppError } from '../../utils/AppError.js';
@@ -558,7 +553,11 @@ export async function upsertVisitRecord(
 
 export async function getMyHealthProfile(authUser: AuthUser) {
   if (authUser.role === Role.ADMIN) {
-    throw new AppError('Admins cannot read student health profiles.', 403, 'CONFIDENTIAL_ACCESS_DENIED');
+    throw new AppError(
+      'Admins cannot read student health profiles.',
+      403,
+      'CONFIDENTIAL_ACCESS_DENIED',
+    );
   }
   return prisma.studentHealthProfile.findUnique({
     where: { userId: authUser.id },
@@ -728,7 +727,10 @@ export async function generateCertificatePdf(authUser: AuthUser, certId: string)
     badge: cert.isRevoked ? 'REVOKED' : 'VERIFIED',
     metadata: [
       { label: 'Student Name', value: cert.student.name },
-      { label: 'Roll Number', value: cert.student.rollNumber || cert.student.enrollmentNumber || 'N/A' },
+      {
+        label: 'Roll Number',
+        value: cert.student.rollNumber || cert.student.enrollmentNumber || 'N/A',
+      },
       { label: 'Issued By', value: cert.doctor.name },
       { label: 'Designation', value: cert.doctor.designation || 'Campus Physician' },
       { label: 'Valid From', value: cert.validFrom.toISOString().slice(0, 10) },
@@ -821,7 +823,9 @@ export async function verifyCertificatePublic(token: string) {
 // =============================================================================
 
 export async function listMedicines() {
-  const items = await prisma.medicineStock.findMany({ orderBy: [{ category: 'asc' }, { name: 'asc' }] });
+  const items = await prisma.medicineStock.findMany({
+    orderBy: [{ category: 'asc' }, { name: 'asc' }],
+  });
   return items.map((item) => ({
     ...item,
     isLowStock: item.quantity <= item.lowStockThreshold,
