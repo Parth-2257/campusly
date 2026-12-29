@@ -601,6 +601,12 @@ export async function listVisitors(user: AuthUser, query: ListVisitorsQuery) {
   return rows.map((row) => sanitizeVisitorPass(row, user));
 }
 
+function csvEscape(value: string | number): string {
+  const raw = String(value);
+  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+  return `"${safe.replace(/"/g, '""')}"`;
+}
+
 export async function exportVisitorsCsv(user: AuthUser, query: ListVisitorsQuery): Promise<string> {
   const rows = await listVisitors(user, query);
   const header = [
@@ -618,10 +624,10 @@ export async function exportVisitorsCsv(user: AuthUser, query: ListVisitorsQuery
   ].join(',');
   const lines = rows.map((r) =>
     [
-      r.shortCode,
-      `"${r.visitorName.replace(/"/g, '""')}"`,
-      `"${r.purpose.replace(/"/g, '""')}"`,
-      `"${r.host.name.replace(/"/g, '""')}"`,
+      csvEscape(r.shortCode),
+      csvEscape(r.visitorName),
+      csvEscape(r.purpose),
+      csvEscape(r.host.name),
       r.status,
       r.peopleCount,
       r.windowStart.toISOString(),

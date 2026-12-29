@@ -51,6 +51,8 @@ const baseNavItems = [
   { to: '/timetable', labelKey: 'timetable', icon: CalendarDays },
   { to: '/attendance', labelKey: 'attendance', icon: ClipboardCheck },
   { to: '/assignments', labelKey: 'assignments', icon: FileText },
+  { to: '/materials', labelKey: 'materials', icon: BookOpen },
+  { to: '/coursehub', labelKey: 'courseHub', icon: GraduationCap },
   { to: '/exams', labelKey: 'exams', icon: Award },
   { to: '/fees', labelKey: 'fees', icon: CreditCard },
   { to: '/id-card', labelKey: 'idCard', icon: IdCard },
@@ -138,7 +140,7 @@ export default function Sidebar({ open, onClose, darkMode, onToggleDarkMode }: S
           </button>
         </div>
 
-        <nav className="flex-1 space-y-1 p-3">
+        <nav className="flex-1 space-y-1 overflow-y-auto p-3">
           {navItems.map((item) => {
             const Icon = item.icon;
             return (

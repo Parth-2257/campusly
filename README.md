@@ -99,6 +99,12 @@ All seeded demo accounts use the password **`Campusly@123`** (configurable via `
 | `PLACEMENT_OFFICER` | Vikram Deshmukh    | `placement@campusly.local`    | `Campusly@123` |
 | `ALUMNI`            | Rohan Kapoor       | `rohan.kapoor@campusly.local` | `Campusly@123` |
 | `COUNSELLOR`        | Dr. Meera Nair     | `counsellor@campusly.local`   | `Campusly@123` |
+| `MODERATOR`         | Forum Moderator    | `moderator@campusly.local`    | `Campusly@123` |
+| `SECURITY`          | Campus Security    | `security@campusly.local`     | `Campusly@123` |
+| `SPORTS_STAFF`      | Coach Vikram Rao   | `sports.staff@campusly.local` | `Campusly@123` |
+| `DOCTOR`            | Dr. Kavita Sharma  | `dr.sharma@campusly.local`    | `Campusly@123` |
+| `TRANSPORT_MANAGER` | Transport Manager  | `transport@campusly.local`    | `Campusly@123` |
+| `BUS_DRIVER`        | Bus Driver         | `driver@campusly.local`       | `Campusly@123` |
 
 ---
 

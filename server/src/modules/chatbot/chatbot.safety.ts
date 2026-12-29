@@ -17,7 +17,7 @@ const INJECTION_PATTERNS: RegExp[] = [
 ];
 
 const CROSS_USER_PATTERNS: RegExp[] = [
-  /\b(another|other|someone else'?s|friend'?s|all)\s+(student|user|teacher|person)'?s?\s+(fees?|attendance|grades?|marks?|password|phone|email|library|dues?|profile|counsel+ing|feedback)/i,
+  /\b(another|other|someone else'?s|friend'?s|all)\s+(student|user|teacher|person)'?s?\s+(fees?|attendance|grades?|marks?|password|phone|email|library|dues?|profile|counsel+ing|feedback|health|medical|diagnosis|prescription|visitor)/i,
   /show\s+me\s+(the\s+)?(anonymous\s+)?(feedback|complaint)\s+(author|sender|submitter|name|identity|email)/i,
   /who\s+(submitted|wrote|sent)\s+(the\s+)?(anonymous\s+)?(feedback|complaint)/i,
 ];
