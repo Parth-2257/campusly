@@ -184,3 +184,13 @@ export function emitStudyGroupEvent(groupId: string, event: string, payload: unk
   if (!io) return;
   io.to(`studygroup:${groupId}`).emit(event, payload);
 }
+
+export function emitTournamentUpdate(tournamentId: string, event: string, payload: unknown): void {
+  if (!io) return;
+  io.emit(event, { tournamentId, ...(typeof payload === 'object' && payload !== null ? payload : { data: payload }) });
+}
+
+export function emitGymOccupancyUpdate(payload: unknown): void {
+  if (!io) return;
+  io.emit('gym:occupancy', payload);
+}

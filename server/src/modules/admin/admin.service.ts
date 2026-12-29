@@ -140,6 +140,8 @@ export async function getAdminDashboard() {
     ALUMNI: 0,
     COUNSELLOR: 0,
     SECURITY: 0,
+    SPORTS_STAFF: 0,
+    DOCTOR: 0,
   };
   for (const row of roleGroups) {
     usersByRole[row.role] = row._count._all;
@@ -159,7 +161,9 @@ export async function getAdminDashboard() {
         usersByRole.PLACEMENT_OFFICER +
         usersByRole.ALUMNI +
         usersByRole.COUNSELLOR +
-        usersByRole.SECURITY,
+        usersByRole.SECURITY +
+        usersByRole.SPORTS_STAFF +
+        usersByRole.DOCTOR,
       active: activeCount,
       inactive: inactiveCount,
     },

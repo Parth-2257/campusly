@@ -19,6 +19,8 @@ enum Role {
   ALUMNI
   COUNSELLOR
   SECURITY
+  SPORTS_STAFF
+  DOCTOR
 }
 
 enum Gender {
@@ -339,6 +341,43 @@ model User {
   peerNoteBookmarks        PeerNoteBookmark[]
   peerNoteReportsFiled     PeerNoteReport[]        @relation("PeerNoteReporter")
   peerNoteReportsReviewed  PeerNoteReport[]        @relation("PeerNoteReportReviewer")
+  sportsFacilitiesCreated  SportsFacility[]        @relation("SportsFacilityCreator")
+  sportsBlocksCreated      SportsFacilityBlock[]   @relation("SportsBlockCreator")
+  sportsBookings           SportsBooking[]         @relation("SportsBookingUser")
+  sportsBookingsCheckedIn  SportsBooking[]         @relation("SportsBookingChecker")
+  sportsNoShowsMarked      SportsBooking[]         @relation("SportsNoShowMarker")
+  sportsBookingMemberships SportsBookingMember[]   @relation("SportsBookingMemberUser")
+  sportsRestrictions       SportsRestriction[]     @relation("SportsRestrictedUser")
+  sportsRestrictionsIssued SportsRestriction[]     @relation("SportsRestrictionIssuer")
+  equipmentLoans           EquipmentLoan[]         @relation("EquipmentBorrower")
+  equipmentIssued          EquipmentLoan[]         @relation("EquipmentIssuer")
+  equipmentReturned        EquipmentLoan[]         @relation("EquipmentReturner")
+  createdTournaments       Tournament[]            @relation("TournamentCreator")
+  captainedTeams           TournamentTeam[]        @relation("TournamentTeamCaptain")
+  reviewedTeams            TournamentTeam[]        @relation("TournamentTeamReviewer")
+  tournamentMemberships    TournamentTeamMember[]  @relation("TournamentTeamMemberUser")
+  updatedMatches           TournamentMatch[]       @relation("TournamentMatchUpdater")
+  sportsAchievements       SportsAchievement[]     @relation("SportsAchievementUser")
+  awardedAchievements      SportsAchievement[]     @relation("SportsAchievementAwarder")
+  gymPlansCreated          GymPlan[]               @relation("GymPlanCreator")
+  gymMemberships           GymMembership[]         @relation("GymMembershipUser")
+  gymMembershipsApproved   GymMembership[]         @relation("GymMembershipApprover")
+  gymSlotBookings          GymSlotBooking[]        @relation("GymSlotBookingUser")
+  gymSlotCheckIns          GymSlotBooking[]        @relation("GymSlotChecker")
+  workoutPlansCreated      WorkoutPlan[]           @relation("WorkoutPlanCreator")
+  workoutLogs              WorkoutLog[]            @relation("WorkoutLogUser")
+  doctorAvailabilities     DoctorAvailability[]    @relation("DoctorAvailabilityUser")
+  healthAsStudent          HealthAppointment[]     @relation("HealthAppointmentStudent")
+  healthAsDoctor           HealthAppointment[]     @relation("HealthAppointmentDoctor")
+  visitRecordsAsStudent    HealthVisitRecord[]     @relation("VisitRecordStudent")
+  visitRecordsAsDoctor     HealthVisitRecord[]     @relation("VisitRecordDoctor")
+  studentHealthProfile     StudentHealthProfile?   @relation("StudentHealthProfileUser")
+  certificatesAsStudent    MedicalCertificate[]    @relation("MedicalCertificateStudent")
+  certificatesAsDoctor     MedicalCertificate[]    @relation("MedicalCertificateDoctor")
+  medicalAuditActorLogs    MedicalRecordAuditLog[] @relation("MedicalAuditActor")
+  medicalAuditStudentLogs  MedicalRecordAuditLog[] @relation("MedicalAuditStudent")
+  medicinesUpdated         MedicineStock[]         @relation("MedicineStockUpdater")
+  healthAwarenessPosts     HealthAwarenessPost[]   @relation("HealthAwarenessAuthor")
 
   @@index([departmentId, semester, section])
   @@index([role, isActive])
@@ -3528,4 +3567,648 @@ model PeerNoteReport {
 
   @@index([status, createdAt])
   @@index([noteId])
+}
+
+// =============================================================================
+// Sports Facility Booking & Equipment
+// =============================================================================
+
+enum SportFacilityType {
+  BADMINTON
+  BASKETBALL
+  CRICKET
+  FOOTBALL
+  TABLE_TENNIS
+  SWIMMING
+  INDOOR_GAMES
+  OTHER
+}
+
+enum SportsBookingStatus {
+  BOOKED
+  CHECKED_IN
+  CANCELLED
+  NO_SHOW
+  COMPLETED
+}
+
+enum EquipmentCondition {
+  GOOD
+  FAIR
+  DAMAGED
+  MAINTENANCE
+}
+
+enum EquipmentLoanStatus {
+  RESERVED
+  ISSUED
+  RETURNED
+  CANCELLED
+  OVERDUE
+}
+
+model SportsFacility {
+  id                  String                @id @default(cuid())
+  name                String                @unique
+  sportType           SportFacilityType
+  description         String?
+  location            String?
+  rules               String?
+  photoUrl            String?
+  photoName           String?
+  photoMimeType       String?
+  openTime            String                @default("06:00")
+  closeTime           String                @default("22:00")
+  slotDurationMinutes Int                   @default(60)
+  capacityPerSlot     Int                   @default(4)
+  isActive            Boolean               @default(true)
+  createdById         String?
+  createdAt           DateTime              @default(now())
+  updatedAt           DateTime              @updatedAt
+  createdBy           User?                 @relation("SportsFacilityCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  maintenanceBlocks   SportsFacilityBlock[]
+  bookings            SportsBooking[]
+
+  @@index([sportType, isActive])
+  @@index([isActive, name])
+}
+
+model SportsFacilityBlock {
+  id          String         @id @default(cuid())
+  facilityId  String
+  startDate   DateTime
+  endDate     DateTime
+  reason      String?
+  createdById String?
+  createdAt   DateTime       @default(now())
+  facility    SportsFacility @relation(fields: [facilityId], references: [id], onDelete: Cascade)
+  createdBy   User?          @relation("SportsBlockCreator", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([facilityId, startDate, endDate])
+}
+
+model SportsBooking {
+  id               String                @id @default(cuid())
+  facilityId       String
+  userId           String
+  bookingDate      DateTime
+  startTime        DateTime
+  endTime          DateTime
+  status           SportsBookingStatus   @default(BOOKED)
+  isGroup          Boolean               @default(false)
+  partySize        Int                   @default(1)
+  notes            String?
+  checkInNonce     String                @unique
+  checkedInAt      DateTime?
+  checkedInById    String?
+  cancelledAt      DateTime?
+  noShowMarkedAt   DateTime?
+  noShowMarkedById String?
+  createdAt        DateTime              @default(now())
+  updatedAt        DateTime              @updatedAt
+  facility         SportsFacility        @relation(fields: [facilityId], references: [id], onDelete: Cascade)
+  user             User                  @relation("SportsBookingUser", fields: [userId], references: [id], onDelete: Cascade)
+  checkedInBy      User?                 @relation("SportsBookingChecker", fields: [checkedInById], references: [id], onDelete: SetNull)
+  noShowMarkedBy   User?                 @relation("SportsNoShowMarker", fields: [noShowMarkedById], references: [id], onDelete: SetNull)
+  members          SportsBookingMember[]
+
+  @@index([facilityId, startTime, endTime, status])
+  @@index([userId, startTime, status])
+  @@index([bookingDate, status])
+}
+
+model SportsBookingMember {
+  id        String        @id @default(cuid())
+  bookingId String
+  userId    String
+  createdAt DateTime      @default(now())
+  booking   SportsBooking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  user      User          @relation("SportsBookingMemberUser", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([bookingId, userId])
+  @@index([userId])
+}
+
+model SportsRestriction {
+  id          String   @id @default(cuid())
+  userId      String
+  reason      String
+  noShowCount Int      @default(0)
+  startsAt    DateTime @default(now())
+  endsAt      DateTime
+  isActive    Boolean  @default(true)
+  createdById String?
+  createdAt   DateTime @default(now())
+  user        User     @relation("SportsRestrictedUser", fields: [userId], references: [id], onDelete: Cascade)
+  createdBy   User?    @relation("SportsRestrictionIssuer", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([userId, isActive, endsAt])
+}
+
+model SportsEquipment {
+  id                String             @id @default(cuid())
+  name              String             @unique
+  category          String
+  description       String?
+  photoUrl          String?
+  totalQuantity     Int
+  availableQuantity Int
+  condition         EquipmentCondition @default(GOOD)
+  defaultLoanHours  Int                @default(2)
+  isActive          Boolean            @default(true)
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  loans             EquipmentLoan[]
+
+  @@index([category, isActive])
+  @@index([isActive, availableQuantity])
+}
+
+model EquipmentLoan {
+  id                String              @id @default(cuid())
+  equipmentId       String
+  userId            String
+  quantity          Int                 @default(1)
+  status            EquipmentLoanStatus @default(RESERVED)
+  requestedAt       DateTime            @default(now())
+  dueAt             DateTime
+  issuedAt          DateTime?
+  issuedById        String?
+  returnedAt        DateTime?
+  returnedById      String?
+  notes             String?
+  overdueNotifiedAt DateTime?
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+  equipment         SportsEquipment     @relation(fields: [equipmentId], references: [id], onDelete: Cascade)
+  user              User                @relation("EquipmentBorrower", fields: [userId], references: [id], onDelete: Cascade)
+  issuedBy          User?               @relation("EquipmentIssuer", fields: [issuedById], references: [id], onDelete: SetNull)
+  returnedBy        User?               @relation("EquipmentReturner", fields: [returnedById], references: [id], onDelete: SetNull)
+
+  @@index([equipmentId, status])
+  @@index([userId, status])
+  @@index([status, dueAt])
+}
+
+// =============================================================================
+// Tournaments & Teams
+// =============================================================================
+
+enum TournamentFormat {
+  KNOCKOUT
+  ROUND_ROBIN
+}
+
+enum TournamentStatus {
+  DRAFT
+  REGISTRATION_OPEN
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum TeamRegistrationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  WITHDRAWN
+}
+
+enum MatchStatus {
+  SCHEDULED
+  LIVE
+  COMPLETED
+  WALKOVER
+}
+
+model Tournament {
+  id                   String              @id @default(cuid())
+  name                 String
+  sportType            SportFacilityType
+  format               TournamentFormat    @default(KNOCKOUT)
+  status               TournamentStatus    @default(REGISTRATION_OPEN)
+  description          String?
+  rules                String?
+  prizes               String?
+  venue                String?
+  startDate            DateTime
+  endDate              DateTime
+  registrationDeadline DateTime
+  teamSizeMin          Int                 @default(1)
+  teamSizeMax          Int                 @default(11)
+  maxTeams             Int                 @default(16)
+  createdById          String
+  createdAt            DateTime            @default(now())
+  updatedAt            DateTime            @updatedAt
+  createdBy            User                @relation("TournamentCreator", fields: [createdById], references: [id], onDelete: Cascade)
+  teams                TournamentTeam[]
+  matches              TournamentMatch[]
+  achievements         SportsAchievement[]
+
+  @@index([sportType, status])
+  @@index([startDate, status])
+}
+
+model TournamentTeam {
+  id                 String                 @id @default(cuid())
+  tournamentId       String
+  name               String
+  captainId          String
+  registrationStatus TeamRegistrationStatus @default(PENDING)
+  seed               Int?
+  reviewNote         String?
+  reviewedById       String?
+  reviewedAt         DateTime?
+  createdAt          DateTime               @default(now())
+  updatedAt          DateTime               @updatedAt
+  tournament         Tournament             @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  captain            User                   @relation("TournamentTeamCaptain", fields: [captainId], references: [id], onDelete: Cascade)
+  reviewedBy         User?                  @relation("TournamentTeamReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+  members            TournamentTeamMember[]
+  homeMatches        TournamentMatch[]      @relation("MatchHomeTeam")
+  awayMatches        TournamentMatch[]      @relation("MatchAwayTeam")
+  wonMatches         TournamentMatch[]      @relation("MatchWinnerTeam")
+
+  @@unique([tournamentId, name])
+  @@index([tournamentId, registrationStatus])
+  @@index([captainId])
+}
+
+model TournamentTeamMember {
+  id           String         @id @default(cuid())
+  teamId       String
+  userId       String
+  jerseyNumber Int?
+  createdAt    DateTime       @default(now())
+  team         TournamentTeam @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  user         User           @relation("TournamentTeamMemberUser", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([teamId, userId])
+  @@index([userId])
+}
+
+model TournamentMatch {
+  id              String          @id @default(cuid())
+  tournamentId    String
+  round           Int
+  matchNumber     Int
+  bracketPosition String?
+  homeTeamId      String?
+  awayTeamId      String?
+  winnerTeamId    String?
+  homeScore       Int?
+  awayScore       Int?
+  status          MatchStatus     @default(SCHEDULED)
+  scheduledAt     DateTime?
+  venue           String?
+  nextMatchId     String?
+  nextMatchSlot   String?
+  notes           String?
+  updatedById     String?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+  tournament      Tournament      @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  homeTeam        TournamentTeam? @relation("MatchHomeTeam", fields: [homeTeamId], references: [id], onDelete: SetNull)
+  awayTeam        TournamentTeam? @relation("MatchAwayTeam", fields: [awayTeamId], references: [id], onDelete: SetNull)
+  winnerTeam      TournamentTeam? @relation("MatchWinnerTeam", fields: [winnerTeamId], references: [id], onDelete: SetNull)
+  updatedBy       User?           @relation("TournamentMatchUpdater", fields: [updatedById], references: [id], onDelete: SetNull)
+
+  @@index([tournamentId, round, matchNumber])
+  @@index([status, scheduledAt])
+}
+
+model SportsAchievement {
+  id           String            @id @default(cuid())
+  userId       String
+  tournamentId String?
+  sportType    SportFacilityType
+  title        String
+  description  String?
+  points       Int               @default(10)
+  awardedAt    DateTime          @default(now())
+  awardedById  String?
+  createdAt    DateTime          @default(now())
+  user         User              @relation("SportsAchievementUser", fields: [userId], references: [id], onDelete: Cascade)
+  tournament   Tournament?       @relation(fields: [tournamentId], references: [id], onDelete: SetNull)
+  awardedBy    User?             @relation("SportsAchievementAwarder", fields: [awardedById], references: [id], onDelete: SetNull)
+
+  @@index([userId, sportType])
+  @@index([sportType, points])
+}
+
+// =============================================================================
+// Gym & Fitness
+// =============================================================================
+
+enum GymMembershipStatus {
+  PENDING
+  ACTIVE
+  EXPIRED
+  REJECTED
+  CANCELLED
+}
+
+enum GymSlotBookingStatus {
+  BOOKED
+  CHECKED_IN
+  CHECKED_OUT
+  CANCELLED
+  NO_SHOW
+}
+
+model GymPlan {
+  id           String          @id @default(cuid())
+  name         String          @unique
+  description  String?
+  durationDays Int
+  pricePaise   Int
+  features     String[]        @default([])
+  isActive     Boolean         @default(true)
+  createdById  String?
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+  createdBy    User?           @relation("GymPlanCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  memberships  GymMembership[]
+
+  @@index([isActive, pricePaise])
+}
+
+model GymMembership {
+  id              String              @id @default(cuid())
+  userId          String
+  planId          String
+  status          GymMembershipStatus @default(PENDING)
+  startDate       DateTime
+  endDate         DateTime
+  approvedById    String?
+  approvedAt      DateTime?
+  rejectionReason String?
+  feeReferenceId  String?
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+  user            User                @relation("GymMembershipUser", fields: [userId], references: [id], onDelete: Cascade)
+  plan            GymPlan             @relation(fields: [planId], references: [id], onDelete: Restrict)
+  approvedBy      User?               @relation("GymMembershipApprover", fields: [approvedById], references: [id], onDelete: SetNull)
+
+  @@index([userId, status])
+  @@index([status, endDate])
+}
+
+model GymSlotConfig {
+  id        String           @id @default(cuid())
+  name      String           @unique
+  startTime String
+  endTime   String
+  capacity  Int              @default(30)
+  isActive  Boolean          @default(true)
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+  bookings  GymSlotBooking[]
+
+  @@index([isActive, startTime])
+}
+
+model GymSlotBooking {
+  id           String               @id @default(cuid())
+  slotConfigId String
+  userId       String
+  bookingDate  DateTime
+  status       GymSlotBookingStatus @default(BOOKED)
+  checkedInAt  DateTime?
+  checkedOutAt DateTime?
+  checkedById  String?
+  createdAt    DateTime             @default(now())
+  updatedAt    DateTime             @updatedAt
+  slotConfig   GymSlotConfig        @relation(fields: [slotConfigId], references: [id], onDelete: Cascade)
+  user         User                 @relation("GymSlotBookingUser", fields: [userId], references: [id], onDelete: Cascade)
+  checkedBy    User?                @relation("GymSlotChecker", fields: [checkedById], references: [id], onDelete: SetNull)
+
+  @@unique([slotConfigId, userId, bookingDate])
+  @@index([slotConfigId, bookingDate, status])
+  @@index([userId, bookingDate])
+}
+
+model WorkoutPlan {
+  id          String       @id @default(cuid())
+  title       String
+  description String?
+  level       String       @default("BEGINNER")
+  exercises   Json
+  isPublished Boolean      @default(true)
+  createdById String
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  createdBy   User         @relation("WorkoutPlanCreator", fields: [createdById], references: [id], onDelete: Cascade)
+  logs        WorkoutLog[]
+
+  @@index([isPublished, level])
+}
+
+model WorkoutLog {
+  id              String       @id @default(cuid())
+  userId          String
+  planId          String?
+  workoutDate     DateTime     @default(now())
+  exercise        String
+  sets            Int
+  reps            Int
+  weightKg        Float?
+  durationMinutes Int?
+  notes           String?
+  createdAt       DateTime     @default(now())
+  user            User         @relation("WorkoutLogUser", fields: [userId], references: [id], onDelete: Cascade)
+  plan            WorkoutPlan? @relation(fields: [planId], references: [id], onDelete: SetNull)
+
+  @@index([userId, workoutDate])
+  @@index([userId, exercise, workoutDate])
+}
+
+// =============================================================================
+// Health Centre
+// =============================================================================
+
+enum SymptomCategory {
+  GENERAL
+  FEVER_COLD
+  INJURY
+  STOMACH
+  RESPIRATORY
+  SKIN
+  DENTAL
+  EYE
+  MENTAL_WELLBEING
+  FOLLOW_UP
+  OTHER
+}
+
+enum HealthAppointmentStatus {
+  BOOKED
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
+enum HealthAwarenessType {
+  TIP
+  VACCINATION_DRIVE
+  HEALTH_CAMP
+  ALERT
+}
+
+enum MedicalRecordAuditAction {
+  VIEW
+  CREATE
+  UPDATE
+  CERTIFICATE_ISSUE
+  CERTIFICATE_VIEW
+  PROFILE_VIEW
+}
+
+model DoctorAvailability {
+  id                  String    @id @default(cuid())
+  doctorId            String
+  dayOfWeek           DayOfWeek
+  startTime           String
+  endTime             String
+  slotDurationMinutes Int       @default(20)
+  room                String?
+  isActive            Boolean   @default(true)
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+  doctor              User      @relation("DoctorAvailabilityUser", fields: [doctorId], references: [id], onDelete: Cascade)
+
+  @@index([doctorId, dayOfWeek, isActive])
+}
+
+model HealthAppointment {
+  id                 String                  @id @default(cuid())
+  studentId          String
+  doctorId           String
+  startTime          DateTime
+  endTime            DateTime
+  symptomCategory    SymptomCategory         @default(GENERAL)
+  reason             String
+  status             HealthAppointmentStatus @default(BOOKED)
+  shareHealthProfile Boolean                 @default(false)
+  cancelledAt        DateTime?
+  cancellationReason String?
+  createdAt          DateTime                @default(now())
+  updatedAt          DateTime                @updatedAt
+  student            User                    @relation("HealthAppointmentStudent", fields: [studentId], references: [id], onDelete: Cascade)
+  doctor             User                    @relation("HealthAppointmentDoctor", fields: [doctorId], references: [id], onDelete: Cascade)
+  visitRecord        HealthVisitRecord?
+  certificates       MedicalCertificate[]
+
+  @@index([doctorId, startTime, endTime, status])
+  @@index([studentId, startTime, status])
+}
+
+model HealthVisitRecord {
+  id            String               @id @default(cuid())
+  appointmentId String               @unique
+  studentId     String
+  doctorId      String
+  diagnosis     String
+  prescription  String
+  advice        String?
+  followUpDate  DateTime?
+  createdAt     DateTime             @default(now())
+  updatedAt     DateTime             @updatedAt
+  appointment   HealthAppointment    @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  student       User                 @relation("VisitRecordStudent", fields: [studentId], references: [id], onDelete: Cascade)
+  doctor        User                 @relation("VisitRecordDoctor", fields: [doctorId], references: [id], onDelete: Cascade)
+  certificates  MedicalCertificate[]
+
+  @@index([studentId, createdAt])
+  @@index([doctorId, createdAt])
+}
+
+model StudentHealthProfile {
+  id                       String   @id @default(cuid())
+  userId                   String   @unique
+  bloodGroup               String?
+  allergies                String?
+  chronicConditions        String?
+  medications              String?
+  emergencyContactName     String?
+  emergencyContactPhone    String?
+  emergencyContactRelation String?
+  createdAt                DateTime @default(now())
+  updatedAt                DateTime @updatedAt
+  user                     User     @relation("StudentHealthProfileUser", fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model MedicalCertificate {
+  id                String             @id @default(cuid())
+  certificateNumber String             @unique
+  appointmentId     String?
+  visitRecordId     String?
+  studentId         String
+  doctorId          String
+  validFrom         DateTime
+  validUntil        DateTime
+  restDays          Int                @default(1)
+  remarks           String
+  tokenNonce        String             @unique
+  isRevoked         Boolean            @default(false)
+  issuedAt          DateTime           @default(now())
+  createdAt         DateTime           @default(now())
+  appointment       HealthAppointment? @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+  visitRecord       HealthVisitRecord? @relation(fields: [visitRecordId], references: [id], onDelete: SetNull)
+  student           User               @relation("MedicalCertificateStudent", fields: [studentId], references: [id], onDelete: Cascade)
+  doctor            User               @relation("MedicalCertificateDoctor", fields: [doctorId], references: [id], onDelete: Cascade)
+
+  @@index([studentId, issuedAt])
+  @@index([doctorId, issuedAt])
+}
+
+model MedicalRecordAuditLog {
+  id         String                   @id @default(cuid())
+  actorId    String
+  targetType String
+  targetId   String
+  studentId  String
+  action     MedicalRecordAuditAction
+  metadata   Json?
+  createdAt  DateTime                 @default(now())
+  actor      User                     @relation("MedicalAuditActor", fields: [actorId], references: [id], onDelete: Cascade)
+  student    User                     @relation("MedicalAuditStudent", fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([targetType, targetId, createdAt])
+  @@index([studentId, createdAt])
+  @@index([actorId, createdAt])
+}
+
+model MedicineStock {
+  id                String    @id @default(cuid())
+  name              String    @unique
+  category          String
+  unit              String    @default("tablets")
+  quantity          Int       @default(0)
+  lowStockThreshold Int       @default(10)
+  batchNumber       String?
+  expiryDate        DateTime?
+  updatedById       String?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+  updatedBy         User?     @relation("MedicineStockUpdater", fields: [updatedById], references: [id], onDelete: SetNull)
+
+  @@index([category])
+  @@index([quantity, lowStockThreshold])
+}
+
+model HealthAwarenessPost {
+  id          String              @id @default(cuid())
+  type        HealthAwarenessType @default(TIP)
+  title       String
+  content     String
+  eventDate   DateTime?
+  location    String?
+  isPublished Boolean             @default(true)
+  authorId    String
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+  author      User                @relation("HealthAwarenessAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([type, isPublished, createdAt])
 }
