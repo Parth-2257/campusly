@@ -30,7 +30,16 @@ WORKDIR /app
 
 ENV NODE_ENV=production
 
-RUN addgroup -S -g 1001 campusly \
+RUN apk upgrade --no-cache \
+  && rm -rf /usr/local/lib/node_modules/npm \
+            /usr/local/lib/node_modules/corepack \
+            /usr/local/bin/npm \
+            /usr/local/bin/npx \
+            /usr/local/bin/corepack \
+            /usr/local/bin/yarn \
+            /usr/local/bin/yarnpkg \
+            /opt/yarn* \
+  && addgroup -S -g 1001 campusly \
   && adduser -S -u 1001 -G campusly campusly
 
 COPY --from=prod-deps /app/package.json ./package.json

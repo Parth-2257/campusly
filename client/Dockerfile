@@ -20,6 +20,9 @@ RUN npm run build --workspace=client
 
 FROM nginxinc/nginx-unprivileged:1.30.6-alpine3.24 AS runtime
 
+USER 0
+RUN apk upgrade --no-cache
+
 COPY client/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=builder --chown=101:101 /app/client/dist /usr/share/nginx/html
 
