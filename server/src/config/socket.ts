@@ -33,9 +33,14 @@ export function authenticateSocket(socket: Socket, next: (err?: Error) => void):
 export function initSocket(httpServer: HttpServer): SocketIOServer {
   initRedis();
 
+  const allowedOrigins = (process.env.CLIENT_URL || 'http://localhost:5173')
+    .split(',')
+    .map((o) => o.trim().replace(/\/$/, ''))
+    .filter(Boolean);
+
   io = new SocketIOServer(httpServer, {
     cors: {
-      origin: process.env.CLIENT_URL || 'http://localhost:5173',
+      origin: allowedOrigins,
       credentials: true,
     },
   });

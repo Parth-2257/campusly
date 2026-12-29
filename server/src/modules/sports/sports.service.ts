@@ -1217,9 +1217,13 @@ export async function flagOverdueEquipment(now: Date = new Date()) {
   return { flaggedCount };
 }
 
+let sportsMaintenanceTimer: ReturnType<typeof setInterval> | null = null;
+
 export function startSportsMaintenanceCron(): void {
+  if (sportsMaintenanceTimer) return;
   const intervalMs = 15 * 60 * 1000;
-  setInterval(() => {
+  sportsMaintenanceTimer = setInterval(() => {
     void flagOverdueEquipment().catch(() => {});
-  }, intervalMs).unref();
+  }, intervalMs);
+  sportsMaintenanceTimer.unref();
 }

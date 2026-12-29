@@ -2,6 +2,23 @@
 
 All notable changes and integrated modules in Campusly are documented here.
 
+## [0.2.0] - 2026-12-29 (Post-Merge Integration & Release Readiness)
+
+### Newly Integrated Modules (PRs #16–#20)
+
+- **Hostel Management (`hostel`, `outpass`, `hostelcomplaints`, `mess`):** Expanded room allotment, applications, blocks, clearance, CSV export, QR-signed outpass with public parent confirmation (`/outpass/parent-confirm`), complaints with timelines/photo uploads/SLA stats, weekly mess menu/skips/ratings/issues, `SECURITY` role, and `Gender` enum.
+- **LMS-Lite (`materials`, `coursehub`, `assignments`):** Course materials repository, Course Hub overview, and extended assignments policy/similarity checks.
+- **Peer Academics (`forum`, `studygroups`, `peernotes`):** Q&A Forum with moderation and reputation, Study Groups with real-time Socket.IO room messaging, and Peer Notes sharing/leaderboards/reports; `MODERATOR` role.
+- **Sports, Gym & Health (`sports`, `tournaments`, `gym`, `health`):** Sports facility booking/QR check-in/equipment loans, tournaments & leaderboards, gym memberships/live occupancy/workouts, confidential health appointments/visit records/audit logs/QR leave certificates (`/health/verify`); `SPORTS_STAFF` and `DOCTOR` roles.
+- **Transport, Visitors & Gate (`transport`, `visitors`, `gate`):** Bus routes/stops/passes/live Socket.IO tracking/incidents, pre-registered & walk-in visitor passes/blacklist/retention anonymization, vehicle registration/parking/inside-campus log/campus alert banner; `TRANSPORT_MANAGER` and `BUS_DRIVER` roles.
+
+### Integration & Release Fixes
+
+- **Navigation & Mobile UX:** Added missing `/materials` and `/coursehub` links to `Sidebar.tsx` (with EN/HI `nav.json` translations) and added `overflow-y-auto` to `<nav>` so all 40+ links scroll cleanly on mobile and short viewports.
+- **Scheduled Jobs:** Added idempotency guard to `startSportsMaintenanceCron()` in `sports.service.ts` to prevent duplicate intervals.
+- **Security & Privacy Hardening:** Added CSV formula injection neutralization in `visitors.service.ts` (`exportVisitorsCsv`), expanded `chatbot.safety.ts` cross-user guard to cover `health`/`medical`/`diagnosis`/`prescription`/`visitor` queries, and aligned Socket.IO CORS origin parsing in `socket.ts` with the comma-separated `CLIENT_URL` list in `index.ts`.
+- **Code Quality & Docs:** Resolved the remaining ESLint `react-hooks/exhaustive-deps` warning in `SportsPage.tsx`, added all 15 seeded role credentials to `README.md`, and added `docs/ARCHITECTURE.md`.
+
 ## [0.1.0] - 2026-12-27 (Integration & Release Readiness)
 
 ### Release Hardening & Integration Fixes

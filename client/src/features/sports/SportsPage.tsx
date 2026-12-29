@@ -135,6 +135,7 @@ export default function SportsPage() {
   const [scanning, setScanning] = useState(false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const qrCheckInRef = useRef<(token: string) => void>(() => {});
 
   const notifyUser = (type: 'ok' | 'err', msg: string) => {
     setToast({ type, msg });
@@ -228,7 +229,7 @@ export default function SportsPage() {
               if (code?.data) {
                 setQrTokenInput(code.data);
                 setScanning(false);
-                qrCheckInMut.mutate(code.data);
+                qrCheckInRef.current(code.data);
                 return;
               }
             }
@@ -326,6 +327,7 @@ export default function SportsPage() {
     },
     onError: (err) => notifyUser('err', extractApiErrorMessage(err)),
   });
+  qrCheckInRef.current = qrCheckInMut.mutate;
 
   const checkInMut = useMutation({
     mutationFn: checkInBooking,
