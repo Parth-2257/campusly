@@ -74,6 +74,11 @@ import AnalyticsPage from './features/analytics/AnalyticsPage';
 import ForumPage from './features/forum/ForumPage';
 import StudyGroupsPage from './features/studygroups/StudyGroupsPage';
 import PeerNotesPage from './features/peernotes/PeerNotesPage';
+import SportsPage from './features/sports/SportsPage';
+import TournamentsPage from './features/tournaments/TournamentsPage';
+import GymPage from './features/gym/GymPage';
+import HealthPage from './features/health/HealthPage';
+import HealthVerifyPage from './features/health/HealthVerifyPage';
 
 function OverviewPage() {
   const { user } = useAuth();
@@ -490,6 +495,7 @@ export default function App() {
   return (
     <Routes>
       <Route path="/id-verify" element={<IdVerifyPage />} />
+      <Route path="/health/verify" element={<HealthVerifyPage />} />
       <Route path="/outpass/parent-confirm" element={<ParentConfirmPage />} />
       <Route element={<DashboardLayout />}>
         <Route path="/" element={<DashboardHomePage />} />
@@ -526,6 +532,10 @@ export default function App() {
         <Route path="/carpool" element={<CarpoolPage />} />
         <Route path="/feedback" element={<FeedbackPage />} />
         <Route path="/counselling" element={<CounsellingPage />} />
+        <Route path="/sports" element={<SportsPage />} />
+        <Route path="/tournaments" element={<TournamentsPage />} />
+        <Route path="/gym" element={<GymPage />} />
+        <Route path="/health" element={<HealthPage />} />
         <Route path="/map" element={<CampusMapPage />} />
         <Route path="/chat" element={<ChatPage />} />
         <Route path="/notifications" element={<NotificationsPage />} />
