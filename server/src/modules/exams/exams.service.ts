@@ -2,6 +2,7 @@ import { ReEvaluationStatus, Role } from '@prisma/client';
 import { prisma } from '../../config/db.js';
 import type { AuthUser } from '../../types/express.js';
 import { AppError } from '../../utils/AppError.js';
+import { registerScheduledJob } from '../../utils/jobRunner.util.js';
 import { generateSimplePdf } from '../../utils/pdf.util.js';
 import { notify } from '../notifications/notifications.service.js';
 import type {
@@ -1225,8 +1226,6 @@ export async function reviewReEvaluationRequest(
   return updated;
 }
 
-let examReminderInterval: ReturnType<typeof setInterval> | null = null;
-
 export async function dispatchUpcomingExamReminders() {
   const now = new Date();
   const in24h = new Date(now.getTime() + 24 * 60 * 60 * 1000);
@@ -1265,11 +1264,11 @@ export async function dispatchUpcomingExamReminders() {
 }
 
 export function startExamReminderCron() {
-  if (examReminderInterval) return;
-  examReminderInterval = setInterval(
-    () => {
-      void dispatchUpcomingExamReminders().catch(() => {});
-    },
-    60 * 60 * 1000,
-  );
+  registerScheduledJob({
+    name: 'exam-reminders',
+    intervalMs: 60 * 60 * 1000,
+    intervalEnvVar: 'CRON_EXAM_INTERVAL_MS',
+    enabledEnvVar: 'CRON_EXAM_ENABLED',
+    run: dispatchUpcomingExamReminders,
+  });
 }

@@ -1,12 +1,44 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { Readable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
+import {
+  DeleteObjectCommand,
+  GetObjectCommand,
+  PutObjectCommand,
+  S3Client,
+} from '@aws-sdk/client-s3';
 import type { NextFunction, Request, Response } from 'express';
 import multer from 'multer';
 import { AppError } from './AppError.js';
 
 export const UPLOADS_ROOT = path.resolve(process.cwd(), 'uploads');
 export const LOCAL_PREFIX = 'local:';
+export const S3_PREFIX = 's3:';
+
+export type StorageDriverName = 'local' | 's3' | 'cloudinary';
+
+export interface StoragePutInput {
+  buffer: Buffer;
+  fileName: string;
+  mimeType: string;
+  folder: string;
+}
+
+export interface StorageSendOptions {
+  url: string;
+  name: string;
+  mimeType: string;
+  inline?: boolean;
+}
+
+export interface StorageDriver {
+  readonly name: StorageDriverName;
+  putObject(input: StoragePutInput): Promise<string>;
+  deleteObject(fileUrl: string): Promise<void>;
+  sendObject(res: Response, options: StorageSendOptions): Promise<void>;
+}
 
 export interface UploadPolicy {
   folder: string;
@@ -507,6 +539,63 @@ function isCloudinaryConfigured(): boolean {
   );
 }
 
+export function resolveStorageDriverName(): StorageDriverName {
+  const configured = process.env.STORAGE_DRIVER?.trim().toLowerCase();
+  if (configured === 's3') return 's3';
+  if (configured === 'cloudinary') return 'cloudinary';
+  if (configured === 'local') return 'local';
+  return isCloudinaryConfigured() ? 'cloudinary' : 'local';
+}
+
+let cachedS3Client: S3Client | null = null;
+let cachedS3Signature = '';
+
+function getS3Config() {
+  const bucket = process.env.S3_BUCKET?.trim();
+  const accessKeyId = process.env.S3_ACCESS_KEY_ID?.trim();
+  const secretAccessKey = process.env.S3_SECRET_ACCESS_KEY?.trim();
+  const region = process.env.S3_REGION?.trim() || 'us-east-1';
+  const endpoint = process.env.S3_ENDPOINT?.trim() || undefined;
+  const forcePathStyle = process.env.S3_FORCE_PATH_STYLE === 'true';
+
+  if (!bucket || !accessKeyId || !secretAccessKey) {
+    throw new AppError(
+      'S3 storage is selected but S3_BUCKET, S3_ACCESS_KEY_ID, or S3_SECRET_ACCESS_KEY is missing',
+      500,
+      'STORAGE_CONFIG_ERROR',
+    );
+  }
+
+  return { bucket, accessKeyId, secretAccessKey, region, endpoint, forcePathStyle };
+}
+
+function getS3Client(): { client: S3Client; bucket: string } {
+  const cfg = getS3Config();
+  const signature = `${cfg.endpoint || ''}|${cfg.region}|${cfg.bucket}|${cfg.accessKeyId}|${cfg.forcePathStyle}`;
+  if (!cachedS3Client || cachedS3Signature !== signature) {
+    cachedS3Client = new S3Client({
+      region: cfg.region,
+      endpoint: cfg.endpoint,
+      forcePathStyle: cfg.forcePathStyle,
+      credentials: {
+        accessKeyId: cfg.accessKeyId,
+        secretAccessKey: cfg.secretAccessKey,
+      },
+    });
+    cachedS3Signature = signature;
+  }
+  return { client: cachedS3Client, bucket: cfg.bucket };
+}
+
+export function resolveSafeS3Key(fileUrl: string): string | null {
+  if (!fileUrl.startsWith(S3_PREFIX)) return null;
+  const key = fileUrl.slice(S3_PREFIX.length).replace(/^\/+/, '');
+  if (!key || key.includes('\0') || key.includes('..')) {
+    throw new AppError('Invalid S3 object key', 400, 'INVALID_FILE_PATH');
+  }
+  return key;
+}
+
 async function uploadToCloudinary(
   buffer: Buffer,
   fileName: string,
@@ -545,6 +634,132 @@ async function uploadToCloudinary(
   return data.secure_url;
 }
 
+function setDownloadHeaders(res: Response, options: StorageSendOptions): void {
+  const safeName = sanitizeOriginalName(options.name).replace(/"/g, '');
+  res.setHeader('Content-Type', options.mimeType || 'application/octet-stream');
+  res.setHeader(
+    'Content-Disposition',
+    `${options.inline ? 'inline' : 'attachment'}; filename="${safeName}"`,
+  );
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+}
+
+const localStorageDriver: StorageDriver = {
+  name: 'local',
+  async putObject({ buffer, fileName, folder }) {
+    const ext = path.extname(fileName).toLowerCase();
+    const storedName = `${crypto.randomUUID()}${ext}`;
+    const targetDir = path.join(UPLOADS_ROOT, folder);
+    await fs.mkdir(targetDir, { recursive: true });
+    const targetPath = path.join(targetDir, storedName);
+    await fs.writeFile(targetPath, buffer);
+    return `${LOCAL_PREFIX}${folder}/${storedName}`;
+  },
+  async deleteObject(fileUrl) {
+    const localPath = resolveSafeLocalPath(fileUrl);
+    if (!localPath) return;
+    try {
+      await fs.unlink(localPath);
+    } catch {
+      // File may already be missing on local disk; ignore cleanup errors.
+    }
+  },
+  async sendObject(res, options) {
+    const localPath = resolveSafeLocalPath(options.url);
+    if (!localPath) {
+      throw new AppError('Invalid local file URL', 404, 'FILE_NOT_FOUND');
+    }
+    try {
+      await fs.access(localPath);
+    } catch {
+      throw new AppError('Stored file not found on server', 404, 'FILE_NOT_FOUND');
+    }
+    setDownloadHeaders(res, options);
+    res.sendFile(localPath);
+  },
+};
+
+const s3StorageDriver: StorageDriver = {
+  name: 's3',
+  async putObject({ buffer, fileName, mimeType, folder }) {
+    const { client, bucket } = getS3Client();
+    const ext = path.extname(fileName).toLowerCase();
+    const key = `${folder}/${crypto.randomUUID()}${ext}`;
+
+    await client.send(
+      new PutObjectCommand({
+        Bucket: bucket,
+        Key: key,
+        Body: buffer,
+        ContentType: mimeType || 'application/octet-stream',
+      }),
+    );
+
+    return `${S3_PREFIX}${key}`;
+  },
+  async deleteObject(fileUrl) {
+    const key = resolveSafeS3Key(fileUrl);
+    if (!key) return;
+    try {
+      const { client, bucket } = getS3Client();
+      await client.send(new DeleteObjectCommand({ Bucket: bucket, Key: key }));
+    } catch {
+      // Ignore missing or transient cleanup failures
+    }
+  },
+  async sendObject(res, options) {
+    const key = resolveSafeS3Key(options.url);
+    if (!key) {
+      throw new AppError('Invalid S3 file URL', 404, 'FILE_NOT_FOUND');
+    }
+    const { client, bucket } = getS3Client();
+    try {
+      const output = await client.send(new GetObjectCommand({ Bucket: bucket, Key: key }));
+      if (!output.Body) {
+        throw new AppError('Stored file not found in object storage', 404, 'FILE_NOT_FOUND');
+      }
+      setDownloadHeaders(res, options);
+      if (typeof output.ContentLength === 'number') {
+        res.setHeader('Content-Length', String(output.ContentLength));
+      }
+      const stream =
+        output.Body instanceof Readable
+          ? output.Body
+          : Readable.fromWeb(output.Body.transformToWebStream() as never);
+      await pipeline(stream, res);
+    } catch (err) {
+      if (err instanceof AppError) throw err;
+      const status = (err as { $metadata?: { httpStatusCode?: number } })?.$metadata
+        ?.httpStatusCode;
+      if (status === 404) {
+        throw new AppError('Stored file not found in object storage', 404, 'FILE_NOT_FOUND');
+      }
+      throw new AppError('Failed to fetch file from object storage', 502, 'STORAGE_ERROR');
+    }
+  },
+};
+
+const cloudinaryStorageDriver: StorageDriver = {
+  name: 'cloudinary',
+  async putObject({ buffer, fileName, mimeType, folder }) {
+    return uploadToCloudinary(buffer, fileName, mimeType, folder);
+  },
+  async deleteObject() {
+    // Cloudinary remote deletion is intentionally a no-op without public_id tracking.
+  },
+  async sendObject(res, options) {
+    res.redirect(302, options.url);
+  },
+};
+
+export function getStorageDriver(
+  name: StorageDriverName = resolveStorageDriverName(),
+): StorageDriver {
+  if (name === 's3') return s3StorageDriver;
+  if (name === 'cloudinary') return cloudinaryStorageDriver;
+  return localStorageDriver;
+}
+
 export async function persistUploadedFile(
   file: Express.Multer.File,
   policy: UploadPolicy,
@@ -555,31 +770,16 @@ export async function persistUploadedFile(
   }
 
   const cleanName = sanitizeOriginalName(file.originalname);
-
-  if (isCloudinaryConfigured()) {
-    const secureUrl = await uploadToCloudinary(
-      file.buffer,
-      cleanName,
-      file.mimetype,
-      policy.folder,
-    );
-    return {
-      url: secureUrl,
-      name: cleanName,
-      mimeType: file.mimetype,
-      size: file.size,
-    };
-  }
-
-  const ext = path.extname(cleanName).toLowerCase();
-  const storedName = `${crypto.randomUUID()}${ext}`;
-  const targetDir = path.join(UPLOADS_ROOT, policy.folder);
-  await fs.mkdir(targetDir, { recursive: true });
-  const targetPath = path.join(targetDir, storedName);
-  await fs.writeFile(targetPath, file.buffer);
+  const driver = getStorageDriver();
+  const url = await driver.putObject({
+    buffer: file.buffer,
+    fileName: cleanName,
+    mimeType: file.mimetype,
+    folder: policy.folder,
+  });
 
   return {
-    url: `${LOCAL_PREFIX}${policy.folder}/${storedName}`,
+    url,
     name: cleanName,
     mimeType: file.mimetype,
     size: file.size,
@@ -601,40 +801,28 @@ export function resolveSafeLocalPath(fileUrl: string): string | null {
 
 export async function removeStoredFile(fileUrl: string | null | undefined): Promise<void> {
   if (!fileUrl) return;
-  const localPath = resolveSafeLocalPath(fileUrl);
-  if (!localPath) return;
-  try {
-    await fs.unlink(localPath);
-  } catch {
-    // File may already be missing on local disk; ignore cleanup errors.
+  if (fileUrl.startsWith(LOCAL_PREFIX)) {
+    await localStorageDriver.deleteObject(fileUrl);
+    return;
+  }
+  if (fileUrl.startsWith(S3_PREFIX)) {
+    await s3StorageDriver.deleteObject(fileUrl);
   }
 }
 
-export async function sendStoredFile(
-  res: Response,
-  options: { url: string; name: string; mimeType: string; inline?: boolean },
-): Promise<void> {
-  const localPath = resolveSafeLocalPath(options.url);
-  if (localPath) {
-    try {
-      await fs.access(localPath);
-    } catch {
-      throw new AppError('Stored file not found on server', 404, 'FILE_NOT_FOUND');
-    }
+export async function sendStoredFile(res: Response, options: StorageSendOptions): Promise<void> {
+  if (options.url.startsWith(LOCAL_PREFIX)) {
+    await localStorageDriver.sendObject(res, options);
+    return;
+  }
 
-    const safeName = sanitizeOriginalName(options.name).replace(/"/g, '');
-    res.setHeader('Content-Type', options.mimeType || 'application/octet-stream');
-    res.setHeader(
-      'Content-Disposition',
-      `${options.inline ? 'inline' : 'attachment'}; filename="${safeName}"`,
-    );
-    res.setHeader('X-Content-Type-Options', 'nosniff');
-    res.sendFile(localPath);
+  if (options.url.startsWith(S3_PREFIX)) {
+    await s3StorageDriver.sendObject(res, options);
     return;
   }
 
   if (options.url.startsWith('https://') || options.url.startsWith('http://')) {
-    res.redirect(302, options.url);
+    await cloudinaryStorageDriver.sendObject(res, options);
     return;
   }
 

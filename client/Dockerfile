@@ -1,12 +1,13 @@
-FROM node:22-alpine AS builder
+# syntax=docker/dockerfile:1.7
 
+FROM node:22.24.0-alpine3.25 AS builder
 WORKDIR /app
 
-COPY package.json package-lock.json* ./
+COPY package.json package-lock.json ./
 COPY client/package.json ./client/
 COPY server/package.json ./server/
 
-RUN npm ci
+RUN npm ci --workspace=client --include-workspace-root
 
 COPY client ./client
 
@@ -17,14 +18,18 @@ ENV VITE_SOCKET_URL=${VITE_SOCKET_URL}
 
 RUN npm run build --workspace=client
 
-FROM nginx:1.27-alpine
+FROM nginxinc/nginx-unprivileged:1.30.6-alpine3.24 AS runtime
+
+USER 0
+RUN apk upgrade --no-cache
 
 COPY client/nginx.conf /etc/nginx/conf.d/default.conf
-COPY --from=builder /app/client/dist /usr/share/nginx/html
+COPY --from=builder --chown=101:101 /app/client/dist /usr/share/nginx/html
 
-EXPOSE 80
+USER 101
+EXPOSE 8080
 
 HEALTHCHECK --interval=15s --timeout=5s --start-period=10s --retries=3 \
-  CMD wget -qO- http://127.0.0.1:80/ >/dev/null || exit 1
+  CMD wget -qO- http://127.0.0.1:8080/ >/dev/null || exit 1
 
 CMD ["nginx", "-g", "daemon off;"]

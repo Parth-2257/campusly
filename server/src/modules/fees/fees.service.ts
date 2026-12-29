@@ -3,6 +3,7 @@ import { FeePaymentMethod, FeePaymentStatus, Role, StudentFeeStatus } from '@pri
 import { prisma } from '../../config/db.js';
 import type { AuthUser } from '../../types/express.js';
 import { AppError } from '../../utils/AppError.js';
+import { registerScheduledJob } from '../../utils/jobRunner.util.js';
 import { generateSimplePdf } from '../../utils/pdf.util.js';
 import { notify } from '../notifications/notifications.service.js';
 import { getPaymentProvider, type PaymentProvider } from './payment.provider.js';
@@ -733,8 +734,6 @@ export async function exportDefaultersCsv(authUser: AuthUser): Promise<string> {
   return [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
 }
 
-let feeReminderInterval: ReturnType<typeof setInterval> | null = null;
-
 export async function dispatchFeeDueReminders() {
   const now = new Date();
   const in3Days = new Date(now.getTime() + 3 * 24 * 60 * 60 * 1000);
@@ -771,11 +770,11 @@ export async function dispatchFeeDueReminders() {
 }
 
 export function startFeeReminderCron() {
-  if (feeReminderInterval) return;
-  feeReminderInterval = setInterval(
-    () => {
-      void dispatchFeeDueReminders().catch(() => {});
-    },
-    6 * 60 * 60 * 1000,
-  );
+  registerScheduledJob({
+    name: 'fee-reminders',
+    intervalMs: 6 * 60 * 60 * 1000,
+    intervalEnvVar: 'CRON_FEE_INTERVAL_MS',
+    enabledEnvVar: 'CRON_FEE_ENABLED',
+    run: dispatchFeeDueReminders,
+  });
 }

@@ -13,6 +13,9 @@ interface RouteEntry {
  */
 const PUBLIC_ROUTES_ALLOWLIST = new Set<string>([
   'GET /health',
+  'GET /ready',
+  // Protected by protectMetricsEndpoint (bearer METRICS_TOKEN or internal/loopback IP only)
+  'GET /metrics',
   'POST /api/v1/auth/login',
   'POST /api/v1/users/session',
   'GET /api/v1/feedback/track/:trackingCode',

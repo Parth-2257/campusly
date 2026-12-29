@@ -1,0 +1,25 @@
+{$SITE_ADDRESS::80} {
+  encode zstd gzip
+
+  # Security headers at the edge proxy
+  header {
+    X-Content-Type-Options "nosniff"
+    X-Frame-Options "SAMEORIGIN"
+    Referrer-Policy "strict-origin-when-cross-origin"
+    -Server
+  }
+
+  # Block public access to internal Prometheus metrics
+  @metrics path /metrics /metrics/*
+  respond @metrics 403
+
+  # Proxy API, Socket.IO (with WebSocket upgrade), and health probes to Express backend
+  @backend path /api/* /socket.io/* /health /ready
+  reverse_proxy @backend server:4000 {
+    header_up X-Real-IP {remote_host}
+    header_up X-Forwarded-Proto {scheme}
+  }
+
+  # Everything else goes to the Nginx static/PWA container
+  reverse_proxy client:8080
+}

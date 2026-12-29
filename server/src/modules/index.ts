@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { getRuntimeConfig } from '../config/env.js';
 import { rateLimit } from '../middleware/rateLimit.middleware.js';
 import { validate } from '../middleware/validate.middleware.js';
 import * as usersController from './users/users.controller.js';
@@ -51,10 +52,12 @@ import gateRouter from './gate/gate.routes.js';
 
 const router = Router();
 
+const runtimeConfig = getRuntimeConfig();
+
 const authLoginRateLimit = rateLimit({
   prefix: 'auth:login',
-  limit: 20,
-  windowSeconds: 15 * 60,
+  limit: runtimeConfig.rateLimits.authMax,
+  windowSeconds: runtimeConfig.rateLimits.authWindowSeconds,
   message: 'Too many login attempts. Please try again in 15 minutes.',
 });
 

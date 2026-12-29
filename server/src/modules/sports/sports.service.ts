@@ -10,6 +10,7 @@ import {
 import { prisma } from '../../config/db.js';
 import type { AuthUser } from '../../types/express.js';
 import { AppError } from '../../utils/AppError.js';
+import { registerScheduledJob } from '../../utils/jobRunner.util.js';
 import {
   persistUploadedFile,
   removeStoredFile,
@@ -1217,13 +1218,12 @@ export async function flagOverdueEquipment(now: Date = new Date()) {
   return { flaggedCount };
 }
 
-let sportsMaintenanceTimer: ReturnType<typeof setInterval> | null = null;
-
 export function startSportsMaintenanceCron(): void {
-  if (sportsMaintenanceTimer) return;
-  const intervalMs = 15 * 60 * 1000;
-  sportsMaintenanceTimer = setInterval(() => {
-    void flagOverdueEquipment().catch(() => {});
-  }, intervalMs);
-  sportsMaintenanceTimer.unref();
+  registerScheduledJob({
+    name: 'sports-maintenance',
+    intervalMs: 15 * 60 * 1000,
+    intervalEnvVar: 'CRON_SPORTS_INTERVAL_MS',
+    enabledEnvVar: 'CRON_SPORTS_ENABLED',
+    run: flagOverdueEquipment,
+  });
 }

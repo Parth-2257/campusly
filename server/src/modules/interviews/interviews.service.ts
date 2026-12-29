@@ -8,6 +8,7 @@ import {
 import { prisma } from '../../config/db.js';
 import type { AuthUser } from '../../types/express.js';
 import { AppError } from '../../utils/AppError.js';
+import { registerScheduledJob } from '../../utils/jobRunner.util.js';
 import { notify } from '../notifications/notifications.service.js';
 import type {
   CancelBookingInput,
@@ -1082,15 +1083,12 @@ export async function sendUpcomingInterviewReminders(now = new Date()) {
   return { remindedCount };
 }
 
-let interviewReminderTimer: NodeJS.Timeout | null = null;
 export function startInterviewReminderCron(): void {
-  if (interviewReminderTimer || process.env.NODE_ENV === 'test' || process.env.VITEST) return;
-  interviewReminderTimer = setInterval(
-    () => {
-      void sendUpcomingInterviewReminders().catch((err) => {
-        console.error('Interview reminder job error:', err);
-      });
-    },
-    5 * 60 * 1000,
-  );
+  registerScheduledJob({
+    name: 'interview-reminders',
+    intervalMs: 5 * 60 * 1000,
+    intervalEnvVar: 'CRON_INTERVIEW_INTERVAL_MS',
+    enabledEnvVar: 'CRON_INTERVIEW_ENABLED',
+    run: sendUpcomingInterviewReminders,
+  });
 }

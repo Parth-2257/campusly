@@ -10,6 +10,7 @@ import {
 import { prisma } from '../../config/db.js';
 import type { AuthUser } from '../../types/express.js';
 import { AppError } from '../../utils/AppError.js';
+import { registerScheduledJob } from '../../utils/jobRunner.util.js';
 import { notify } from '../notifications/notifications.service.js';
 import type {
   CreateBlacklistInput,
@@ -702,15 +703,12 @@ export async function runVisitorRetentionCleanup(
   return { anonymizedCount: result.count };
 }
 
-let retentionTimer: NodeJS.Timeout | null = null;
 export function startVisitorRetentionCron(): void {
-  if (retentionTimer) return;
-  // Run once per 24 hours
-  retentionTimer = setInterval(
-    () => {
-      void runVisitorRetentionCleanup().catch(() => {});
-    },
-    24 * 60 * 60 * 1000,
-  );
-  retentionTimer.unref();
+  registerScheduledJob({
+    name: 'visitor-retention',
+    intervalMs: 24 * 60 * 60 * 1000,
+    intervalEnvVar: 'CRON_VISITOR_INTERVAL_MS',
+    enabledEnvVar: 'CRON_VISITOR_ENABLED',
+    run: () => runVisitorRetentionCleanup(),
+  });
 }

@@ -6,6 +6,7 @@ import {
 } from '@prisma/client';
 import { prisma } from '../../config/db.js';
 import { AppError } from '../../utils/AppError.js';
+import { registerScheduledJob } from '../../utils/jobRunner.util.js';
 import { notify } from '../notifications/notifications.service.js';
 import type {
   CreateBookInput,
@@ -540,15 +541,12 @@ export async function runLibraryScheduledJobs() {
   }
 }
 
-let libraryCronTimer: NodeJS.Timeout | null = null;
 export function startLibraryCron() {
-  if (libraryCronTimer) return;
-  libraryCronTimer = setInterval(
-    () => {
-      void runLibraryScheduledJobs().catch((err) => {
-        console.error('Library scheduled job error:', err);
-      });
-    },
-    15 * 60 * 1000,
-  );
+  registerScheduledJob({
+    name: 'library-maintenance',
+    intervalMs: 15 * 60 * 1000,
+    intervalEnvVar: 'CRON_LIBRARY_INTERVAL_MS',
+    enabledEnvVar: 'CRON_LIBRARY_ENABLED',
+    run: runLibraryScheduledJobs,
+  });
 }
