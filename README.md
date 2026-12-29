@@ -74,11 +74,51 @@ Runs Prettier check, i18n key parity (`check:i18n`), ESLint, TypeScript typechec
 
 ```bash
 cp .env.example .env
-# Update JWT_ACCESS_SECRET, ID_CARD_TOKEN_SECRET, FEE_MOCK_PAYMENT_SECRET, and CLIENT_URL for production
-docker compose up --build
+# Update JWT secrets, module signing secrets, POSTGRES_PASSWORD, CLIENT_URL, and SITE_ADDRESS
+docker compose -f docker-compose.prod.yml up --build -d
 ```
 
-Starts PostgreSQL (`5432`), Redis (`6379`), the compiled production Express API (`4000`, running `prisma migrate deploy` on boot), and Nginx serving the production Vite PWA bundle (`5173 -> 80`, proxying `/api/` and `/socket.io/`). See [docs/DEPLOYMENT.md](./docs/DEPLOYMENT.md) for full production instructions.
+Starts PostgreSQL (`postgres:16.8-alpine`), Redis (`redis:7.4-alpine`), the multi-stage non-root Express API (`4000`, running `prisma migrate deploy` on boot via `server/docker-entrypoint.sh`), Nginx serving the production Vite PWA bundle (`8080`), and Caddy (`80`/`443`) as the reverse proxy with WebSocket support and automatic HTTPS.
+
+Optional Compose profiles on `docker-compose.prod.yml`:
+
+- `--profile s3`: adds local MinIO S3-compatible object storage (`9000` / console `9001`)
+- `--profile observability`: adds Prometheus (`127.0.0.1:9090`) and Grafana (`127.0.0.1:3001`) with a starter dashboard
+
+### Operations & Deployment Docs
+
+- [Production Deployment Guide](./docs/DEPLOYMENT.md) — VPS setup, Caddy/Let's Encrypt HTTPS, firewall, migrations, updates, rollbacks, and managed platform notes
+- [Operations & Disaster Recovery Runbook](./docs/OPERATIONS.md) — Structured logging, `/health` & `/ready` & `/metrics`, Prometheus/Grafana, backups & restores, secret rotation, and DR checklist
+- [Scheduled Jobs & Socket.IO Scaling](./docs/JOBS.md) — Inventory of all 8 background jobs, Redis distributed locks, and multi-instance WebSocket scaling
+
+### Production Checklist
+
+- [ ] Copy `.env.example` to `.env` and replace all `replace_with_*` / `change_me_*` secrets (`openssl rand -hex 32`)
+- [ ] Run `npm run env:check` and `npm run check` with zero errors
+- [ ] Set `NODE_ENV=production`, exact HTTPS `CLIENT_URL`, and `SITE_ADDRESS` (domain)
+- [ ] Configure persistent uploads (`uploads_data` volume, `STORAGE_DRIVER=s3`, or Cloudinary)
+- [ ] Enable automated off-site PostgreSQL backups (`scripts/backup-db.sh`) and test `scripts/restore-db.sh`
+- [ ] Set `SENTRY_DSN` and configure GitHub repository secrets (`DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY`) if using automated deploys
+
+Optional Compose profiles on `docker-compose.prod.yml`:
+
+- `--profile s3`: adds local MinIO S3-compatible object storage (`9000` / console `9001`)
+- `--profile observability`: adds Prometheus (`127.0.0.1:9090`) and Grafana (`127.0.0.1:3001`) with a starter dashboard
+
+### Operations & Deployment Docs
+
+- [Production Deployment Guide](./docs/DEPLOYMENT.md) — VPS setup, Caddy/Let's Encrypt HTTPS, firewall, migrations, updates, rollbacks, and managed platform notes
+- [Operations & Disaster Recovery Runbook](./docs/OPERATIONS.md) — Structured logging, `/health` & `/ready` & `/metrics`, Prometheus/Grafana, backups & restores, secret rotation, and DR checklist
+- [Scheduled Jobs & Socket.IO Scaling](./docs/JOBS.md) — Inventory of all 8 background jobs, Redis distributed locks, and multi-instance WebSocket scaling
+
+### Production Checklist
+
+- [ ] Copy `.env.example` to `.env` and replace all `replace_with_*` / `change_me_*` secrets (`openssl rand -hex 32`)
+- [ ] Run `npm run env:check` and `npm run check` with zero errors
+- [ ] Set `NODE_ENV=production`, exact HTTPS `CLIENT_URL`, and `SITE_ADDRESS` (domain)
+- [ ] Configure persistent uploads (`uploads_data` volume, `STORAGE_DRIVER=s3`, or Cloudinary)
+- [ ] Enable automated off-site PostgreSQL backups (`scripts/backup-db.sh`) and test `scripts/restore-db.sh`
+- [ ] Set `SENTRY_DSN` and configure GitHub repository secrets (`DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY`) if using automated deploys
 
 ---
 
@@ -167,6 +207,7 @@ All seeded demo accounts use the password **`Campusly@123`** (configurable via `
 | `npm run format`       | Format code with Prettier                                              |
 | `npm run format:check` | Check Prettier formatting                                              |
 | `npm run check:i18n`   | Verify English & Hindi locale parity                                   |
+| `npm run env:check`    | Verify all code env vars are documented in `.env.example` files        |
 | `npm run check`        | Run all checks: format, i18n, lint, typecheck, server tests, and build |
 
 ---
