@@ -355,6 +355,7 @@ export default function ForumPage() {
 
               <div className="grid grid-cols-2 gap-2">
                 <select
+                  aria-label="Sort forum questions"
                   value={sort}
                   onChange={(e) => setSort(e.target.value as typeof sort)}
                   className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
@@ -365,6 +366,7 @@ export default function ForumPage() {
                   <option value="unanswered">Unanswered</option>
                 </select>
                 <select
+                  aria-label="Filter by department"
                   value={departmentId}
                   onChange={(e) => setDepartmentId(e.target.value)}
                   className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
@@ -380,6 +382,7 @@ export default function ForumPage() {
 
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <select
+                  aria-label="Filter by course"
                   value={courseId}
                   onChange={(e) => setCourseId(e.target.value)}
                   className="flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"

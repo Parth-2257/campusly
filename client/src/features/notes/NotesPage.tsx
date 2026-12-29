@@ -273,6 +273,7 @@ export default function NotesPage() {
               />
             </div>
             <select
+              aria-label="Filter by department"
               value={departmentId}
               onChange={(e) => setDepartmentId(e.target.value)}
               className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
@@ -285,6 +286,7 @@ export default function NotesPage() {
               ))}
             </select>
             <select
+              aria-label="Filter by course"
               value={courseId}
               onChange={(e) => setCourseId(e.target.value)}
               className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
@@ -297,6 +299,7 @@ export default function NotesPage() {
               ))}
             </select>
             <select
+              aria-label="Filter by semester"
               value={semester}
               onChange={(e) => setSemester(e.target.value)}
               className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
@@ -309,6 +312,7 @@ export default function NotesPage() {
               ))}
             </select>
             <select
+              aria-label="Sort notes"
               value={sort}
               onChange={(e) => setSort(e.target.value as NoteSortOption)}
               className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
