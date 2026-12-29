@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.7
 
-FROM node:22.14.0-alpine3.21 AS builder
+FROM node:22.24.0-alpine3.25 AS builder
 WORKDIR /app
 
 COPY package.json package-lock.json ./
@@ -18,7 +18,7 @@ ENV VITE_SOCKET_URL=${VITE_SOCKET_URL}
 
 RUN npm run build --workspace=client
 
-FROM nginxinc/nginx-unprivileged:1.27.3-alpine AS runtime
+FROM nginxinc/nginx-unprivileged:1.30.6-alpine3.24 AS runtime
 
 COPY client/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=builder --chown=101:101 /app/client/dist /usr/share/nginx/html

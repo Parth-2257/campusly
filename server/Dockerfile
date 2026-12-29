@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.7
 
-FROM node:22.14.0-alpine3.21 AS deps
+FROM node:22.24.0-alpine3.25 AS deps
 WORKDIR /app
 
 COPY package.json package-lock.json ./
@@ -16,7 +16,7 @@ COPY server ./server
 
 RUN npm run prisma:generate --workspace=server && npm run build --workspace=server
 
-FROM node:22.14.0-alpine3.21 AS prod-deps
+FROM node:22.24.0-alpine3.25 AS prod-deps
 WORKDIR /app
 
 COPY package.json package-lock.json ./
@@ -25,7 +25,7 @@ COPY client/package.json ./client/
 
 RUN npm ci --omit=dev --ignore-scripts --workspace=server --include-workspace-root
 
-FROM node:22.14.0-alpine3.21 AS runtime
+FROM node:22.24.0-alpine3.25 AS runtime
 WORKDIR /app
 
 ENV NODE_ENV=production
