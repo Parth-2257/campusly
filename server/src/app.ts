@@ -5,21 +5,37 @@ import helmet from 'helmet';
 import swaggerUi from 'swagger-ui-express';
 import apiRouter from './modules/index.js';
 import { prisma } from './config/db.js';
-import { isRedisAvailable } from './config/redis.js';
+import { getRuntimeConfig } from './config/env.js';
+import {
+  ensureMetricsInitialized,
+  metricsHandler,
+  protectMetricsEndpoint,
+} from './config/metrics.js';
+import { getRedisClient, pingRedis } from './config/redis.js';
 import { swaggerSpec } from './config/swagger.js';
 import { errorHandler, notFoundHandler } from './middleware/error.middleware.js';
 import { rateLimit } from './middleware/rateLimit.middleware.js';
+import { requestLoggerMiddleware } from './middleware/requestLogger.middleware.js';
 import { sendError, sendSuccess } from './utils/apiResponse.js';
+
+let shuttingDown = false;
+
+export function setShuttingDown(value: boolean): void {
+  shuttingDown = value;
+}
+
+export function isShuttingDown(): boolean {
+  return shuttingDown;
+}
 
 export function createApp(): Express {
   const app = express();
+  const runtime = getRuntimeConfig();
+
+  ensureMetricsInitialized();
 
   app.set('trust proxy', 1);
-
-  const allowedOrigins = (process.env.CLIENT_URL || 'http://localhost:5173')
-    .split(',')
-    .map((o) => o.trim().replace(/\/$/, ''))
-    .filter(Boolean);
+  app.use(requestLoggerMiddleware);
 
   app.use(
     helmet({
@@ -43,7 +59,7 @@ export function createApp(): Express {
           return;
         }
         const normalized = origin.replace(/\/$/, '');
-        if (allowedOrigins.includes(normalized)) {
+        if (runtime.corsOrigins.includes(normalized)) {
           callback(null, true);
           return;
         }
@@ -55,33 +71,71 @@ export function createApp(): Express {
 
   app.use(express.json({ limit: '2mb' }));
 
-  app.get('/health', async (_req, res) => {
-    try {
-      await prisma.$queryRaw`SELECT 1`;
-      sendSuccess(res, {
-        message: 'Campusly API is running',
-        data: {
-          status: 'ok',
-          database: 'connected',
-          redis: isRedisAvailable() ? 'connected' : 'fallback',
-          uptimeSeconds: Math.round(process.uptime()),
-        },
-      });
-    } catch {
-      sendError(res, 503, 'Database unavailable', 'SERVICE_UNAVAILABLE', {
-        status: 'degraded',
-        database: 'disconnected',
-        redis: isRedisAvailable() ? 'connected' : 'fallback',
-      });
-    }
+  // Liveness probe: confirms the Node.js HTTP process is responsive
+  app.get('/health', (_req, res) => {
+    sendSuccess(res, {
+      message: 'Campusly API is alive',
+      data: {
+        status: 'ok',
+        uptimeSeconds: Math.round(process.uptime()),
+      },
+    });
   });
 
-  app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
+  // Readiness probe: confirms PostgreSQL (and Redis when required) are reachable
+  app.get('/ready', async (_req, res) => {
+    if (shuttingDown) {
+      sendError(res, 503, 'Server is shutting down', 'SERVICE_UNAVAILABLE', {
+        status: 'shutting_down',
+      });
+      return;
+    }
+
+    let dbOk = false;
+    try {
+      await prisma.$queryRaw`SELECT 1`;
+      dbOk = true;
+    } catch {
+      dbOk = false;
+    }
+
+    const redisClient = getRedisClient();
+    const redisOk = redisClient ? await pingRedis() : false;
+    const redisStatus = redisOk ? 'connected' : runtime.redisRequired ? 'disconnected' : 'fallback';
+    const ready = dbOk && (!runtime.redisRequired || redisOk);
+
+    if (!ready) {
+      sendError(res, 503, 'Service dependencies not ready', 'SERVICE_UNAVAILABLE', {
+        status: 'degraded',
+        database: dbOk ? 'connected' : 'disconnected',
+        redis: redisStatus,
+      });
+      return;
+    }
+
+    sendSuccess(res, {
+      message: 'Campusly API is ready',
+      data: {
+        status: 'ready',
+        database: 'connected',
+        redis: redisStatus,
+        uptimeSeconds: Math.round(process.uptime()),
+      },
+    });
+  });
+
+  app.get('/metrics', protectMetricsEndpoint, (req, res, next) => {
+    void metricsHandler(req, res).catch(next);
+  });
+
+  if (!runtime.isProduction || process.env.ENABLE_SWAGGER_IN_PROD === 'true') {
+    app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
+  }
 
   const globalApiRateLimit = rateLimit({
     prefix: 'api:global',
-    limit: 600,
-    windowSeconds: 60,
+    limit: runtime.rateLimits.globalMax,
+    windowSeconds: runtime.rateLimits.globalWindowSeconds,
   });
   app.use('/api/v1', globalApiRateLimit, apiRouter);
 

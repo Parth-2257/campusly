@@ -8,6 +8,7 @@ import {
 } from '@prisma/client';
 import { prisma } from '../../config/db.js';
 import { AppError } from '../../utils/AppError.js';
+import { registerScheduledJob } from '../../utils/jobRunner.util.js';
 import { notify } from '../notifications/notifications.service.js';
 import type { AuthUser } from '../../types/express.js';
 import type {
@@ -991,17 +992,12 @@ export async function sendUpcomingCounsellingReminders(now = new Date()) {
   return { remindedCount: due.length };
 }
 
-let reminderTimer: NodeJS.Timeout | null = null;
-
 export function startCounsellingReminderCron(): void {
-  if (reminderTimer || process.env.NODE_ENV === 'test' || process.env.VITEST) return;
-  reminderTimer = setInterval(
-    () => {
-      void sendUpcomingCounsellingReminders().catch(() => {
-        // swallow transient errors
-      });
-    },
-    5 * 60 * 1000,
-  );
-  reminderTimer.unref();
+  registerScheduledJob({
+    name: 'counselling-reminders',
+    intervalMs: 5 * 60 * 1000,
+    intervalEnvVar: 'CRON_COUNSELLING_INTERVAL_MS',
+    enabledEnvVar: 'CRON_COUNSELLING_ENABLED',
+    run: sendUpcomingCounsellingReminders,
+  });
 }

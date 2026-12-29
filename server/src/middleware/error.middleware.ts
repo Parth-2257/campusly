@@ -1,6 +1,8 @@
 import type { Request, Response, NextFunction } from 'express';
 import { Prisma } from '@prisma/client';
 import { ZodError } from 'zod';
+import { logger } from '../config/logger.js';
+import { captureException } from '../config/sentry.js';
 import { AppError } from '../utils/AppError.js';
 import { sendError } from '../utils/apiResponse.js';
 
@@ -8,14 +10,37 @@ export function notFoundHandler(req: Request, res: Response): void {
   sendError(res, 404, `Route not found: ${req.method} ${req.originalUrl}`, 'NOT_FOUND');
 }
 
-export function errorHandler(
-  err: unknown,
-  _req: Request,
-  res: Response,
-  _next: NextFunction,
-): void {
+export function errorHandler(err: unknown, req: Request, res: Response, _next: NextFunction): void {
   if (err instanceof AppError) {
-    sendError(res, err.statusCode, err.message, err.code, err.details);
+    if (err.statusCode >= 500) {
+      logger.error(
+        {
+          err,
+          requestId: req.requestId,
+          method: req.method,
+          path: req.originalUrl,
+          code: err.code,
+        },
+        err.message,
+      );
+      captureException(err, {
+        requestId: req.requestId,
+        method: req.method,
+        path: req.originalUrl,
+        code: err.code,
+      });
+    }
+    const message =
+      process.env.NODE_ENV === 'production' && err.statusCode >= 500
+        ? 'Internal server error'
+        : err.message;
+    sendError(
+      res,
+      err.statusCode,
+      message,
+      err.code,
+      process.env.NODE_ENV === 'production' && err.statusCode >= 500 ? undefined : err.details,
+    );
     return;
   }
 
@@ -58,6 +83,21 @@ export function errorHandler(
     }
   }
 
-  console.error('Unhandled error:', err);
+  logger.error(
+    {
+      err,
+      requestId: req.requestId,
+      method: req.method,
+      path: req.originalUrl,
+    },
+    'Unhandled error',
+  );
+  captureException(err, {
+    requestId: req.requestId,
+    method: req.method,
+    path: req.originalUrl,
+  });
+
+  // Never leak internal error details or stack traces in responses
   sendError(res, 500, 'Internal server error', 'INTERNAL_ERROR');
 }

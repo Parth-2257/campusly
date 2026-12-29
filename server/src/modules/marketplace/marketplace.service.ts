@@ -11,6 +11,7 @@ import { prisma } from '../../config/db.js';
 import { emitUserNotification } from '../../config/socket.js';
 import type { AuthUser } from '../../types/express.js';
 import { AppError } from '../../utils/AppError.js';
+import { registerScheduledJob } from '../../utils/jobRunner.util.js';
 import {
   MARKETPLACE_IMAGE_POLICY,
   persistUploadedFile,
@@ -173,17 +174,14 @@ export async function expireOverdueListings(now = new Date()): Promise<{ expired
   return { expiredCount: result.count };
 }
 
-let marketplaceExpiryTimer: NodeJS.Timeout | null = null;
 export function startMarketplaceExpiryCron(): void {
-  if (marketplaceExpiryTimer || process.env.NODE_ENV === 'test' || process.env.VITEST) return;
-  marketplaceExpiryTimer = setInterval(
-    () => {
-      void expireOverdueListings().catch((err) => {
-        console.error('Marketplace expiry job error:', err);
-      });
-    },
-    60 * 60 * 1000,
-  );
+  registerScheduledJob({
+    name: 'marketplace-expiry',
+    intervalMs: 60 * 60 * 1000,
+    intervalEnvVar: 'CRON_MARKETPLACE_INTERVAL_MS',
+    enabledEnvVar: 'CRON_MARKETPLACE_ENABLED',
+    run: () => expireOverdueListings(),
+  });
 }
 
 export function getMeta() {

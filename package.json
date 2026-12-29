@@ -15,6 +15,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "check:i18n": "node scripts/check-i18n.mjs",
+    "env:check": "node scripts/check-env.mjs",
     "check:endpoints": "npx tsx server/scripts/check-endpoint-coverage.ts",
     "test:db:reset": "npx tsx server/scripts/reset-test-db.ts",
     "test:api": "npm run test:db:reset && npm --workspace=server exec -- vitest run --config vitest.integration.config.ts && npm run check:endpoints",
