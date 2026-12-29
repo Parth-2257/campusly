@@ -52,6 +52,18 @@ Use [Conventional Commits](https://www.conventionalcommits.org/):
 
 Follow [MODULE_TEMPLATE.md](./MODULE_TEMPLATE.md) so every backend module and frontend feature uses the exact same structure.
 
+## Definition of Done for a Module
+
+Before marking a module complete or opening a PR, verify every item below:
+
+- [ ] **Auth & RBAC:** All non-public endpoints use `authenticate` and `requireRole(...)`; `npm run check:endpoints` passes.
+- [ ] **Validation:** All inputs (`body`, `query`, `params`) are validated with Zod schemas returning `400` on invalid input.
+- [ ] **Unit Tests:** Service business logic is covered in `server/src/modules/<module>/<module>.service.test.ts`.
+- [ ] **Integration Tests:** API integration tests cover 401, 403, 400, CRUD, ownership, capacity/concurrency rules, and privacy rules against `campusly_test`.
+- [ ] **E2E & Accessibility:** Critical user journeys are covered in `e2e/` with zero critical `axe` accessibility violations.
+- [ ] **i18n & Checks:** Both `en` and `hi` locale keys are in sync (`npm run check:i18n`), and `npm run check` passes cleanly.
+- [ ] **Documentation:** New routes have OpenAPI JSDoc annotations and `docs/TESTING.md` is updated if new seeded roles/data are added.
+
 ## Module Ownership
 
 Fill in your team name in the **Owner Team** column before starting work.
