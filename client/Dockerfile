@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.7
 
-FROM node:22.24.0-alpine3.25 AS builder
+FROM node:26.15.1-alpine3.25 AS builder
 WORKDIR /app
 
 COPY package.json package-lock.json ./
@@ -18,7 +18,7 @@ ENV VITE_SOCKET_URL=${VITE_SOCKET_URL}
 
 RUN npm run build --workspace=client
 
-FROM nginxinc/nginx-unprivileged:1.30.6-alpine3.24 AS runtime
+FROM nginxinc/nginx-unprivileged:1.31.7-alpine3.24 AS runtime
 
 USER 0
 RUN apk upgrade --no-cache
