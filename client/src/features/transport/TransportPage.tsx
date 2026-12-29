@@ -238,7 +238,9 @@ export default function TransportPage() {
         fillColor: '#6366f1',
         fillOpacity: 0.9,
       })
-        .bindPopup(`<strong>${stop.sequence}. ${stop.name}</strong><br/>+${stop.scheduledOffsetMin} min`)
+        .bindPopup(
+          `<strong>${stop.sequence}. ${stop.name}</strong><br/>+${stop.scheduledOffsetMin} min`,
+        )
         .addTo(layer);
     }
     if (coords.length >= 2) {
@@ -274,9 +276,7 @@ export default function TransportPage() {
 
   const subscribeMut = useMutation({
     mutationFn: ({ routeId, subscribed }: { routeId: string; subscribed: boolean }) =>
-      subscribed
-        ? transportApi.unsubscribeRoute(routeId)
-        : transportApi.subscribeRoute(routeId),
+      subscribed ? transportApi.unsubscribeRoute(routeId) : transportApi.subscribeRoute(routeId),
     onSuccess: () => {
       invalidate();
       setToast({ type: 'success', message: 'Route subscription updated.' });
@@ -593,7 +593,10 @@ export default function TransportPage() {
 
                 {(liveLocations[selectedRoute.id] || selectedRoute.activeTrip?.etaMinutes) && (
                   <div className="mt-3 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200">
-                    Live: {liveLocations[selectedRoute.id]?.busLabel ?? selectedRoute.activeTrip?.bus?.label} • Next stop:{' '}
+                    Live:{' '}
+                    {liveLocations[selectedRoute.id]?.busLabel ??
+                      selectedRoute.activeTrip?.bus?.label}{' '}
+                    • Next stop:{' '}
                     <strong>
                       {liveLocations[selectedRoute.id]?.nextStopName ??
                         selectedRoute.activeTrip?.nextStop?.name ??
@@ -609,15 +612,22 @@ export default function TransportPage() {
 
                 <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div>
-                    <h3 className="text-xs font-semibold uppercase text-slate-500">Ordered Stops</h3>
+                    <h3 className="text-xs font-semibold uppercase text-slate-500">
+                      Ordered Stops
+                    </h3>
                     <ul className="mt-2 space-y-1.5 text-sm">
                       {selectedRoute.stops.map((s) => (
-                        <li key={s.id} className="flex items-center gap-2 text-slate-700 dark:text-slate-300">
+                        <li
+                          key={s.id}
+                          className="flex items-center gap-2 text-slate-700 dark:text-slate-300"
+                        >
                           <MapPin className="h-3.5 w-3.5 text-indigo-500" />
                           <span>
                             {s.sequence}. {s.name}
                           </span>
-                          <span className="ml-auto text-xs text-slate-400">+{s.scheduledOffsetMin}m</span>
+                          <span className="ml-auto text-xs text-slate-400">
+                            +{s.scheduledOffsetMin}m
+                          </span>
                         </li>
                       ))}
                     </ul>
@@ -626,7 +636,10 @@ export default function TransportPage() {
                     <h3 className="text-xs font-semibold uppercase text-slate-500">Timetable</h3>
                     <ul className="mt-2 space-y-1.5 text-sm">
                       {selectedRoute.schedules.map((sc) => (
-                        <li key={sc.id} className="flex items-center justify-between text-slate-700 dark:text-slate-300">
+                        <li
+                          key={sc.id}
+                          className="flex items-center justify-between text-slate-700 dark:text-slate-300"
+                        >
                           <span>
                             {sc.dayOfWeek.slice(0, 3)} ({sc.shift})
                           </span>
@@ -692,9 +705,7 @@ export default function TransportPage() {
               </label>
               <select
                 value={passPeriod}
-                onChange={(e) =>
-                  setPassPeriod(e.target.value as 'MONTHLY' | 'SEMESTER' | 'ANNUAL')
-                }
+                onChange={(e) => setPassPeriod(e.target.value as 'MONTHLY' | 'SEMESTER' | 'ANNUAL')}
                 className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
               >
                 <option value="MONTHLY">Monthly</option>
@@ -1155,9 +1166,7 @@ export default function TransportPage() {
               }}
               className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900"
             >
-              <h3 className="font-semibold text-slate-900 dark:text-white">
-                Send Route Alert
-              </h3>
+              <h3 className="font-semibold text-slate-900 dark:text-white">Send Route Alert</h3>
               <select
                 value={annCategory}
                 onChange={(e) => setAnnCategory(e.target.value as typeof annCategory)}

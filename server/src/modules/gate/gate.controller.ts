@@ -77,10 +77,7 @@ export async function lookupVehicle(req: Request, res: Response, next: NextFunct
 
 export async function logVehicleGate(req: Request, res: Response, next: NextFunction) {
   try {
-    const data = await gateService.logVehicleGateEvent(
-      req.user!,
-      req.body as LogVehicleGateInput,
-    );
+    const data = await gateService.logVehicleGateEvent(req.user!, req.body as LogVehicleGateInput);
     sendSuccess(res, { statusCode: 201, message: 'Vehicle gate event logged', data });
   } catch (err) {
     next(err);

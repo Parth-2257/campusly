@@ -41,9 +41,7 @@ export interface VehicleTokenPayload {
 
 function getGateQrSecret(override?: string): string {
   const secret =
-    override?.trim() ||
-    process.env.GATE_QR_SECRET?.trim() ||
-    process.env.JWT_ACCESS_SECRET?.trim();
+    override?.trim() || process.env.GATE_QR_SECRET?.trim() || process.env.JWT_ACCESS_SECRET?.trim();
   if (secret) return secret;
   if (process.env.NODE_ENV === 'production') {
     throw new AppError(
@@ -83,7 +81,9 @@ export function verifyVehicleToken(
     return { ok: false, reason: 'INVALID_SIGNATURE' };
   }
   try {
-    const payload = JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8')) as VehicleTokenPayload;
+    const payload = JSON.parse(
+      Buffer.from(encoded, 'base64url').toString('utf8'),
+    ) as VehicleTokenPayload;
     if (!payload.vid || !payload.plate || !payload.stk || !payload.n) {
       return { ok: false, reason: 'MALFORMED' };
     }
@@ -107,7 +107,11 @@ export async function registerVehicle(
     where: { numberPlate: normalized },
   });
   if (existing) {
-    throw new AppError('A vehicle with this number plate is already registered', 409, 'DUPLICATE_PLATE');
+    throw new AppError(
+      'A vehicle with this number plate is already registered',
+      409,
+      'DUPLICATE_PLATE',
+    );
   }
 
   let documentUrl: string | null = null;

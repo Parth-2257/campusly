@@ -1,15 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import {
-  AlertOctagon,
-  Car,
-  MapPin,
-  ParkingSquare,
-  QrCode,
-  Search,
-  Shield,
-} from 'lucide-react';
+import { AlertOctagon, Car, MapPin, ParkingSquare, QrCode, Search, Shield } from 'lucide-react';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import DataTable from '../../components/ui/DataTable';
 import FormModal from '../../components/ui/FormModal';
@@ -57,9 +49,9 @@ export default function GatePage() {
   } | null>(null);
 
   // Emergency alert form + confirmation
-  const [alertSeverity, setAlertSeverity] = useState<'LOCKDOWN' | 'EVACUATION' | 'EMERGENCY_NOTICE'>(
-    'LOCKDOWN',
-  );
+  const [alertSeverity, setAlertSeverity] = useState<
+    'LOCKDOWN' | 'EVACUATION' | 'EMERGENCY_NOTICE'
+  >('LOCKDOWN');
   const [alertTitle, setAlertTitle] = useState('');
   const [alertMessage, setAlertMessage] = useState('');
   const [alertReason, setAlertReason] = useState('');

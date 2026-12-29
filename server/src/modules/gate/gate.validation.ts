@@ -1,10 +1,5 @@
 import { z } from 'zod';
-import {
-  CampusAlertSeverity,
-  GateDirection,
-  GateLogEntityType,
-  VehicleType,
-} from '@prisma/client';
+import { CampusAlertSeverity, GateDirection, GateLogEntityType, VehicleType } from '@prisma/client';
 
 export const idParamsSchema = z.object({
   id: z.string().min(1),
@@ -59,7 +54,10 @@ export const listGateLogsQuerySchema = z.object({
   entityType: z.nativeEnum(GateLogEntityType).optional(),
   direction: z.nativeEnum(GateDirection).optional(),
   gateName: z.string().trim().max(80).optional(),
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  date: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .optional(),
   search: z.string().trim().max(100).optional(),
 });
 

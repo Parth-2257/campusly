@@ -35,10 +35,7 @@ export default function CampusAlertBanner() {
   return (
     <div className="space-y-1 bg-rose-600 px-4 py-2.5 text-white shadow-sm">
       {alerts.map((alert) => (
-        <div
-          key={alert.id}
-          className="mx-auto flex max-w-6xl flex-wrap items-center gap-2 text-sm"
-        >
+        <div key={alert.id} className="mx-auto flex max-w-6xl flex-wrap items-center gap-2 text-sm">
           <AlertOctagon className="h-4 w-4 shrink-0" />
           <span className="rounded bg-rose-800 px-1.5 py-0.5 text-xs font-bold">
             {alert.severity}

@@ -71,11 +71,7 @@ router.get(
   controller.listBuses,
 );
 
-router.get(
-  '/drivers',
-  requireRole(Role.TRANSPORT_MANAGER, Role.ADMIN),
-  controller.listDrivers,
-);
+router.get('/drivers', requireRole(Role.TRANSPORT_MANAGER, Role.ADMIN), controller.listDrivers);
 
 router.post(
   '/buses',

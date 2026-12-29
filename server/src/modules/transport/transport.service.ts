@@ -809,16 +809,19 @@ export async function updateTripLocation(
   let nearestStop = trip.route.stops[0] ?? null;
   let minDist = Infinity;
   for (const stop of trip.route.stops) {
-    const d = haversineDistanceMeters(input.latitude, input.longitude, stop.latitude, stop.longitude);
+    const d = haversineDistanceMeters(
+      input.latitude,
+      input.longitude,
+      stop.latitude,
+      stop.longitude,
+    );
     if (d < minDist) {
       minDist = d;
       nearestStop = stop;
     }
   }
   const etaMinutes =
-    nearestStop && Number.isFinite(minDist)
-      ? estimateEtaMinutes(minDist, input.speedKmh)
-      : null;
+    nearestStop && Number.isFinite(minDist) ? estimateEtaMinutes(minDist, input.speedKmh) : null;
 
   const updated = await prisma.busTrip.update({
     where: { id: tripId },
@@ -832,19 +835,21 @@ export async function updateTripLocation(
     },
   });
 
-  getIO()?.to(`transport:route:${trip.routeId}`).emit('transport:location', {
-    tripId: trip.id,
-    routeId: trip.routeId,
-    bus: trip.bus,
-    latitude: input.latitude,
-    longitude: input.longitude,
-    speedKmh: input.speedKmh ?? null,
-    nextStop: nearestStop
-      ? { id: nearestStop.id, name: nearestStop.name, sequence: nearestStop.sequence }
-      : null,
-    etaMinutes,
-    updatedAt: updated.lastLocationAt,
-  });
+  getIO()
+    ?.to(`transport:route:${trip.routeId}`)
+    .emit('transport:location', {
+      tripId: trip.id,
+      routeId: trip.routeId,
+      bus: trip.bus,
+      latitude: input.latitude,
+      longitude: input.longitude,
+      speedKmh: input.speedKmh ?? null,
+      nextStop: nearestStop
+        ? { id: nearestStop.id, name: nearestStop.name, sequence: nearestStop.sequence }
+        : null,
+      etaMinutes,
+      updatedAt: updated.lastLocationAt,
+    });
 
   // Notify subscribers if bus is approaching their stop (< 500m)
   if (nearestStop && minDist <= APPROACHING_RADIUS_METERS) {

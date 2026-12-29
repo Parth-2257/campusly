@@ -112,7 +112,12 @@ export const gateApi = {
       data: {
         visitorsInsideCount: number;
         vehiclesInsideCount: number;
-        visitorsInside: Array<{ id: string; visitorName: string; shortCode: string; entryTime: string }>;
+        visitorsInside: Array<{
+          id: string;
+          visitorName: string;
+          shortCode: string;
+          entryTime: string;
+        }>;
         vehiclesInside: GateLogRecord[];
       };
     }>('/gate/inside');

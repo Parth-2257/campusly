@@ -57,7 +57,10 @@ describe('Gate & Vehicle Service', () => {
 
   it('logs unregistered vehicles as visitor vehicles at the gate', async () => {
     mockPrisma.vehicleRegistration.findUnique.mockResolvedValueOnce(null);
-    mockPrisma.gateLog.create.mockImplementationOnce(async ({ data }) => ({ id: 'log-1', ...data }));
+    mockPrisma.gateLog.create.mockImplementationOnce(async ({ data }) => ({
+      id: 'log-1',
+      ...data,
+    }));
 
     const log = await logVehicleGateEvent(security, {
       numberPlate: 'UP16AB0001',

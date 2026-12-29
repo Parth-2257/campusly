@@ -483,7 +483,8 @@ export default function VisitorsPage() {
               <div className="space-y-3 rounded-xl border border-slate-200 p-4 text-sm dark:border-slate-700">
                 {verifyResult.blacklisted && (
                   <div className="flex items-center gap-2 rounded-lg bg-rose-100 p-2.5 text-rose-800">
-                    <ShieldAlert className="h-4 w-4" /> BLACKLISTED: {verifyResult.blacklisted.reason}
+                    <ShieldAlert className="h-4 w-4" /> BLACKLISTED:{' '}
+                    {verifyResult.blacklisted.reason}
                   </div>
                 )}
                 {verifyResult.isExpired && (

@@ -74,11 +74,7 @@ router.post(
   controller.checkOut,
 );
 
-router.get(
-  '/blacklist',
-  requireRole(Role.ADMIN, Role.SECURITY),
-  controller.listBlacklist,
-);
+router.get('/blacklist', requireRole(Role.ADMIN, Role.SECURITY), controller.listBlacklist);
 
 router.post(
   '/blacklist',

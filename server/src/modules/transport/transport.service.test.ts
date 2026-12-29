@@ -42,9 +42,7 @@ describe('Transport Service', () => {
 
   it('places pass on waitlist when route capacity is full and promotes on cancellation', async () => {
     // Route has 1 bus with capacity 2
-    mockPrisma.busSchedule.findMany.mockResolvedValue([
-      { bus: { id: 'bus-1', capacity: 2 } },
-    ]);
+    mockPrisma.busSchedule.findMany.mockResolvedValue([{ bus: { id: 'bus-1', capacity: 2 } }]);
     mockPrisma.busPass.findUnique.mockResolvedValue({
       id: 'pass-3',
       userId: 'stu-3',
@@ -83,7 +81,10 @@ describe('Transport Service', () => {
       waitlistPosition: 1,
       route: { name: 'North Express' },
     });
-    mockPrisma.busPass.update.mockImplementationOnce(async ({ data }) => ({ id: 'pass-3', ...data }));
+    mockPrisma.busPass.update.mockImplementationOnce(async ({ data }) => ({
+      id: 'pass-3',
+      ...data,
+    }));
     mockPrisma.busPass.findMany.mockResolvedValueOnce([]);
 
     await cancelPass(student, 'pass-1');

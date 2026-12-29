@@ -101,10 +101,9 @@ function canSeeVisitorPhone(user: AuthUser, hostId: string): boolean {
   return user.role === Role.SECURITY || user.role === Role.ADMIN || user.id === hostId;
 }
 
-function sanitizeVisitorPass<T extends { hostId: string; visitorPhone: string; windowEnd: Date; status: VisitorRequestStatus }>(
-  pass: T,
-  viewer: AuthUser,
-) {
+function sanitizeVisitorPass<
+  T extends { hostId: string; visitorPhone: string; windowEnd: Date; status: VisitorRequestStatus },
+>(pass: T, viewer: AuthUser) {
   const isOverstay =
     pass.status === VisitorRequestStatus.CHECKED_IN && pass.windowEnd.getTime() < Date.now();
   const isExpired =
@@ -123,11 +122,7 @@ async function assertNotBlacklisted(phone: string) {
     where: { phone: normalized, isActive: true },
   });
   if (entry) {
-    throw new AppError(
-      `Visitor is blacklisted: ${entry.reason}`,
-      403,
-      'BLACKLISTED_VISITOR',
-    );
+    throw new AppError(`Visitor is blacklisted: ${entry.reason}`, 403, 'BLACKLISTED_VISITOR');
   }
 }
 
@@ -142,9 +137,7 @@ export async function createPreRegisteredVisitor(user: AuthUser, input: CreateVi
   await assertNotBlacklisted(normalizedPhone);
 
   const needsWarden = input.isHostelVisit;
-  const status = needsWarden
-    ? VisitorRequestStatus.PENDING_WARDEN
-    : VisitorRequestStatus.APPROVED;
+  const status = needsWarden ? VisitorRequestStatus.PENDING_WARDEN : VisitorRequestStatus.APPROVED;
   const shortCode = generateShortCode();
   const tokenNonce = needsWarden ? null : crypto.randomBytes(12).toString('hex');
 
@@ -251,11 +244,7 @@ export async function createWalkInVisitor(actor: AuthUser, input: WalkInVisitorI
   return sanitizeVisitorPass(pass, actor);
 }
 
-export async function hostReviewVisitor(
-  user: AuthUser,
-  id: string,
-  input: ReviewVisitorInput,
-) {
+export async function hostReviewVisitor(user: AuthUser, id: string, input: ReviewVisitorInput) {
   const pass = await prisma.visitorPass.findUnique({ where: { id } });
   if (!pass) throw new AppError('Visitor pass not found', 404, 'NOT_FOUND');
   if (pass.hostId !== user.id && user.role !== Role.ADMIN) {
@@ -330,11 +319,7 @@ export async function hostReviewVisitor(
   return sanitizeVisitorPass(updated, user);
 }
 
-export async function wardenReviewVisitor(
-  user: AuthUser,
-  id: string,
-  input: ReviewVisitorInput,
-) {
+export async function wardenReviewVisitor(user: AuthUser, id: string, input: ReviewVisitorInput) {
   if (user.role !== Role.WARDEN && user.role !== Role.ADMIN) {
     throw new AppError('Only warden or admin can review hostel visitors', 403, 'FORBIDDEN');
   }
@@ -460,7 +445,8 @@ export async function verifyVisitorCodeOrToken(actor: AuthUser, codeOrToken: str
   const blacklisted = await prisma.visitorBlacklist.findFirst({
     where: { phone: pass.visitorPhone, isActive: true },
   });
-  const isExpired = pass.windowEnd.getTime() < Date.now() && pass.status === VisitorRequestStatus.APPROVED;
+  const isExpired =
+    pass.windowEnd.getTime() < Date.now() && pass.status === VisitorRequestStatus.APPROVED;
   const isOverstay =
     pass.status === VisitorRequestStatus.CHECKED_IN && pass.windowEnd.getTime() < Date.now();
 
@@ -714,8 +700,11 @@ let retentionTimer: NodeJS.Timeout | null = null;
 export function startVisitorRetentionCron(): void {
   if (retentionTimer) return;
   // Run once per 24 hours
-  retentionTimer = setInterval(() => {
-    void runVisitorRetentionCleanup().catch(() => {});
-  }, 24 * 60 * 60 * 1000);
+  retentionTimer = setInterval(
+    () => {
+      void runVisitorRetentionCleanup().catch(() => {});
+    },
+    24 * 60 * 60 * 1000,
+  );
   retentionTimer.unref();
 }

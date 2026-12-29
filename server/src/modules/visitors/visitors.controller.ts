@@ -143,10 +143,7 @@ export async function listBlacklist(_req: Request, res: Response, next: NextFunc
 
 export async function addBlacklist(req: Request, res: Response, next: NextFunction) {
   try {
-    const data = await visitorsService.addToBlacklist(
-      req.user!,
-      req.body as CreateBlacklistInput,
-    );
+    const data = await visitorsService.addToBlacklist(req.user!, req.body as CreateBlacklistInput);
     sendSuccess(res, { statusCode: 201, message: 'Added to visitor blacklist', data });
   } catch (err) {
     next(err);
