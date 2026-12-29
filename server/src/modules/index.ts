@@ -41,6 +41,10 @@ import dashboardRouter from './dashboard/dashboard.routes.js';
 import forumRouter from './forum/forum.routes.js';
 import studygroupsRouter from './studygroups/studygroups.routes.js';
 import peernotesRouter from './peernotes/peernotes.routes.js';
+import sportsRouter from './sports/sports.routes.js';
+import tournamentsRouter from './tournaments/tournaments.routes.js';
+import gymRouter from './gym/gym.routes.js';
+import healthRouter from './health/health.routes.js';
 
 const router = Router();
 
@@ -96,5 +100,9 @@ router.use('/dashboard', dashboardRouter);
 router.use('/forum', forumRouter);
 router.use('/studygroups', studygroupsRouter);
 router.use('/peernotes', peernotesRouter);
+router.use('/sports', sportsRouter);
+router.use('/tournaments', tournamentsRouter);
+router.use('/gym', gymRouter);
+router.use('/health', healthRouter);
 
 export default router;
